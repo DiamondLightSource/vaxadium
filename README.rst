@@ -20,7 +20,7 @@ Grimpeur
 
 
 
-Grimpeur is auses simulations to normalise x-ray scattering data and can scale anything. 
+Grimpeur uses simulations to normalise x-ray scattering data, and can scale anything. 
 
 
 * Free software: BSD license

@@ -31,7 +31,7 @@ setup(
         'Programming Language :: Python :: 3.7',
         'Programming Language :: Python :: 3.8',
     ],
-    description="Grimpeur is auses simulations to normalise x-ray scattering data and can scale anything. ",
+    description="Grimpeur uses simulations to normalise x-ray scattering data, and can scale anything. ",
     entry_points={
         'console_scripts': [
             'grimpeur=grimpeur.cli:main',
