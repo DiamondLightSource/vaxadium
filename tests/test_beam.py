@@ -3,18 +3,16 @@ Created on 14 Mar 2019
 
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 '''
-import unittest
-import numpy as np
+import pytest
+
 from grimpeur.transmission.beam import Beam
 
-class Test(unittest.TestCase):
 
-    def test_beam_shape(self):
-        dx = 0.1
-        dy = 0.2
-        beam = Beam({"energy": 76.6, "direction": np.array([0., 0., 1.]), "elliptical":True, "dimensions":(dx, dy)})
-        self.assertNotEqual(beam.beam_x(dy-0.02), 2*dx, "Beam shape looks rectangular")
+def test_beam_x_function(beam):
+    assert beam.beam_x == beam.elliptical_beam_x
 
-if __name__ == "__main__":
-    #import sys;sys.argv = ['', 'Test.test_beam_shape']
-    unittest.main()
+def test_beam_shape(beam):
+    "test that the width of an elliptical beam is not equal to the width at an arbitrary point"
+    assert beam.beam_x(beam.b - 0.001) != 2*beam.a
+    "check that the width of an elliptical beam does not equal the width at a different point"
+    assert beam.beam_x(0.01) != beam.beam_x(0.02)

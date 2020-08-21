@@ -39,6 +39,7 @@ class Attenuator(object):
     def transmission(self, scattering_coords, beam_direction, scattering_direction):
         incoming_transmission = self.half_trans(scattering_coords, beam_direction)
         # reverse the direction of the outgoing beam
+        scattering_direction = np.array(scattering_direction)
         outgoing_transmission = self.half_trans(scattering_coords, scattering_direction*-1)
 
         return incoming_transmission * outgoing_transmission

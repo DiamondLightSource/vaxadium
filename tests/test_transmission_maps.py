@@ -7,12 +7,13 @@ Created on 20 Mar 2019
 import unittest
 import numpy as np
 # import matplotlib.pyplot as plt
+import pytest
 
 from grimpeur.transmission.attenuator import Attenuator
 from grimpeur.transmission.beam import Beam
 from grimpeur.core.detector import Detector
 from grimpeur.transmission.transmission_map import TransmissionMap
-
+"""
 class Test(unittest.TestCase):
     def testMapMaking(self):
         beam = Beam({"energy": 76.6, "direction": np.array([0., 0., 1.]), "dimensions": (0.7, 0.7)})
@@ -42,3 +43,14 @@ class Test(unittest.TestCase):
 if __name__ == "__main__":
     #import sys;sys.argv = ['', 'Test.testMapMaking']
     unittest.main()
+"""
+
+
+def test_shape_of_map(transmission_map):
+    assert transmission_map.shape == (2,2,2880,2880)
+
+def test_transmission_is_low_enough(transmission_map):
+    assert transmission_map[0,0,0,28] < 0.6
+
+def test_transmission_is_high_enough(transmission_map):
+    assert transmission_map[0,0,0,28] >0.4

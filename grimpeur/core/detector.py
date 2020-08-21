@@ -36,14 +36,14 @@ class Detector(object):
 
         # Detector origin as a three-element numpy array
         if "origin" in params:
-            self.origin = params["origin"]
+            self.origin = np.array(params["origin"])
 
         # Basis vectors: uk is the normal, pointing out of the sensitive side of the detector plane
         if "uk" in params:
-            self.uk = params["uk"]
+            self.uk = np.array(params["uk"])
         # ui is the direction of increasing x pixel index
         if "ui" in params:
-            self.ui = params["ui"]
+            self.ui = np.array(params["ui"])
 
         if hasattr(self, "ui") and hasattr(self, "uk"):
             self.calculate_uj()
