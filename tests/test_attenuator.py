@@ -1,11 +1,6 @@
-# -*- coding: utf-8 -*-
-'''
-Created on 11 Mar 2019
-
-@author: Timothy Spain, timothy.spain@diamond.ac.uk
-'''
 import math
 import pytest
+
 import xraylib
 
 from grimpeur.transmission.attenuator import Attenuator

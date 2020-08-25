@@ -27,7 +27,6 @@ def attenuator(beam, material, density):
 
 @pytest.fixture(scope='module')
 def transmission_map(beam):
-    #beam = Beam({"energy": 76.6, "direction": np.array([0., 0., 1.]), "dimensions": (0.7, 0.7)})
     cap_in = 0.05 # cm
     cap_out = cap_in + 0.001 # cm
     roo2 = 0.5**0.5
