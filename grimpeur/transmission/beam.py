@@ -4,7 +4,7 @@ Created on 8 Mar 2019
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 '''
 import math
-
+from ..constants import KEYS
 class Beam(object):
     '''
     Represents a beam in the context of transmission maps
@@ -15,13 +15,13 @@ class Beam(object):
         '''
         Extracts 'energy' (in keV) and direction (unit 3-vector) from params
         '''
-        self.energy = params["energy"]
-        self.direction = params["direction"]
-        if ("elliptical" in params and params["elliptical"]):
+        self.energy = params[KEYS.PRIMARY_BEAM_ENERGY]
+        self.direction = params[KEYS.PRIMARY_BEAM_DIRECTION]
+        if (KEYS.PRIMARY_BEAM_ELLIPTICAL in params and params[KEYS.PRIMARY_BEAM_ELLIPTICAL]):
             self.beam_x = self.elliptical_beam_x
         else:
             self.beam_x = self.rectangular_beam_x
-        (self.a, self.b) = params["dimensions"]
+        (self.a, self.b) = params[KEYS.PRIMARY_BEAM_DIMENSIONS]
 
     def elliptical_beam_x(self, y):
         if (y < self.b):

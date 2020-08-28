@@ -26,6 +26,29 @@ class samplejson:
     DIMENSIONS = 'dimensions'
     FORMULA = 'formula'
 
+class KEYS:
+    PRIMARY_BEAM_ENERGY = 'primary_beam_energy'
+    PRIMARY_BEAM_DIRECTION = 'primary_beam_direction'
+    PRIMARY_BEAM_ELLIPTICAL = 'primary_beam_elliptical'
+    PRIMARY_BEAM_HALFX = 'primary_beam_halfx'
+    PRIMARY_BEAM_HALFY = 'primary_beam_halfy'
+    PRIMARY_BEAM_DIMENSIONS = 'primary_beam_dimensions'
+
+class J15NXS:
+    # with unit attribute
+    PRIMARY_BEAM_ENERGY = '/entry/sample/beam/incident_energy'
+    DISTANCE = '/entry/instrument/pe2AD/distance'
+    PIXEL_SIZE_X = '/entry/instrument/pe2AD/detector_module/fast_pixel_direction'
+    PIXEL_SIZE_Y = '/entry/instrument/pe2AD/detector_module/slow_pixel_direction'
+    PIXEL_NUMBER = '/entry/instrument/pe2AD/detector_module/data_size'
+
+class G4NXS:
+    PRIMARY_BEAM_ENERGY = '/entry/diffraction/instrument/energy'
+    DISTANCE = '/entry/diffraction/instrument/distance'
+    PRIMARY_BEAM_HALFX = '/entry/diffraction/instrument/beam_half_x'
+    PRIMARY_BEAM_HALFY = '/entry/diffraction/instrument/beam_half_y'
+
+
 
 
 

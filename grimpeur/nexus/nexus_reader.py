@@ -1,0 +1,277 @@
+"""
+A glorious class which when initiated opens a nexus file and grabs everything
+ you ever wanted and more, and returns a dictionary (of dictionaries in some
+ cases).
+
+  * Used by the transmission classes to get what is requiered to calculate
+    the maps
+
+  * Used by the g4diffsim caller to get the information it requires
+
+  * Used by the g4diffsim post processor to open the simulation result
+
+"""
+import h5py
+
+from grimpeur.transmission import Beam
+from grimpeur.transmission import Attenuator
+from grimpeur.core.detector import Detector
+from ..constants import G4NXS, J15NXS, KEYS
+from grimpeur.core.units import convert_units
+
+class VanillaNexusReader(object):
+    def __init__(self):
+        self.f = None
+        self.params = {}
+    def _open(self, filename):
+        try:
+            self.f = h5py.File(filename, 'r')
+        except:
+            print('File could not be opened')
+            raise
+    def _close(self):
+        self.f.close()
+    def _read(self):
+        pass
+    def read(self, filename):
+        self._open(filename)
+        self._read()
+        self._close()
+    def _read_node(self, address):
+        node = self.f[address]
+        value = node[()]
+        if 'units' in node.attrs.keys():
+            return (value, node.attrs['units'])
+        else:
+            return (value, None)
+
+class G4NexusReader(VanillaNexusReader):
+    def __init__(self):
+        super().__init__()
+        self.nodes = G4NXS
+    def _read(self):
+        self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
+        self.params[KEYS.PRIMARY_BEAM_HALFX]  = self._read_node(self.nodes.PRIMARY_BEAM_HALFX)
+        self.params[KEYS.PRIMARY_BEAM_HALFY]  = self._read_node(self.nodes.PRIMARY_BEAM_HALFY)
+
+    def serialize(self, serializer):
+        serializer.start_object('g4')
+        # currently not retrieved from nxs file
+        serializer.add_property(KEYS.PRIMARY_BEAM_DIRECTION,  [0,0,1])
+        serializer.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL,  False)
+        # other serializees come from self.params
+        serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, convert_units(self.params[KEYS.PRIMARY_BEAM_ENERGY], 1e-3) )
+        dimensions_x = convert_units(self.params[KEYS.PRIMARY_BEAM_HALFX], 1000)
+        dimensions_y = convert_units(self.params[KEYS.PRIMARY_BEAM_HALFY], 1000)
+        serializer.add_property(KEYS.PRIMARY_BEAM_DIMENSIONS, (dimensions_x, dimensions_y) )
+
+
+
+
+class NexusSerializer:
+    def serialize(self, serializable, format):
+        serializer = factory.get_serializer(format)
+        serializable.serialize(serializer)
+        return serializer.get()
+
+class SerializerFactory:
+    def get_serializer(self, format):
+        if format == 'beam':
+            return BeamSerializer()
+        elif format == 'detector':
+            return DetectorSerializer()
+        elif format == 'attenuator':
+            return AttenuatorSerializer()
+        else:
+            raise ValueError(format)
+
+factory = SerializerFactory()
+
+class BeamSerializer:
+    def __init__(self):
+        self._current_object = None
+    def start_object(self, source):
+        self._current_object = { 'from' : source }
+    def add_property(self, name, value):
+        self._current_object[name] = value
+    def get(self):
+        return Beam(self._current_object)
+
+class DetectorSerializer:
+    def __init__(self):
+        self._current_object = None
+    def start_object(self, object_name, object_id):
+        self._current_object = { 'id' : object_id }
+    def add_property(self, name, value):
+        self._current_object[name] = value
+    def get(self):
+        return Beam(self._current_object)
+
+class AttenuatorSerializer:
+    def __init__(self):
+        self._current_object = None
+    def start_object(self, object_name, object_id):
+        self._current_object = { 'id' : object_id }
+    def add_property(self, name, value):
+        self._current_object[name] = value
+    def get(self):
+        return Beam(self._current_object)
+
+
+
+
+
+"""
+
+    def __init__(self,
+                 filepath = None,
+                 nodes = None)
+        self.data = None
+        self.filepath = filepath
+        self.nodes = nodes
+        self.f = None
+
+    def open(self):
+        # check there is a filepath
+        if self.filepath is None:
+            print("No Filepath")
+            return
+        # check there is not a file open already
+        if self.f is not None:
+            if self.f.id:
+                print('I already have a file open')
+        # open the file
+        try:
+            self.f = h5py.File(self, 'r')
+        except Exception as e:
+            print ('file could not be opened  ',e )
+            return
+
+    def _check_file_open(self):
+        if not self.f.id:
+            raise Exception('File is not open')
+
+    def get_pyfai(self):
+        pyfai = pyFAI.Azimu
+
+    def get_transmission_detector(self):
+        n = self.nodes
+        distance = f[n.DISTANCE]
+        pixel_x 
+
+
+
+    def get_transmission_samples(self):
+        pass
+
+    def get_transmission_beam(self):
+        pass
+
+
+
+
+
+
+
+    def get_instrument(self):
+        self._check_file_open()
+        self._check_node_is_not_none(self.instrument_node)
+
+        instrument = {}
+        instument['energy'] = self.f[PATHFROMSOMWEJERE]
+        self.instrument = instrument
+
+    def get_data(self):
+        self._check_file_open()
+        self._check_node_is_not_none(self.dataset_node)
+
+    def get_samples(self):
+        self._check_file_open()
+        self._check_node_is_not_none(self.sample_node)
+
+class G4DiffSimNexusReader(NexusReader):
+    def __init__(self, filename):
+
+        super().__init__(filename,)
+
+
+class J15NexusReader(NexusReader):
+
+class ProcessedJ15NexusReader(NexusReader):
+
+
+
+
+    def set_filename(self, filename):
+        self.filename = filename
+
+    def set_dataset_name(self, dataset_name):
+        self.dataset_name = dataset_name
+
+    def set_g4metadata_name(self, g4metadata_name):
+        self.g4metadata_name = g4metadata_name+'/' if g4metadata_name[-1] != '/' else g4metadata_name
+
+    def set_g4samplegroup_name(self,g4samplegroup_name):
+        self.g4samplegroup_name = g4samplegroup_name+'/' if g4samplegroup_name[-1] != '/' else g4samplegroup_name
+
+    def read(self, filename = None, dataset_name = None):
+        if (filename == None):
+            filename = self.filename
+        if (dataset_name == None):
+            dataset_name = self.dataset_name
+        # Open the file read-only
+        with h5py.File(filename, 'r') as f:
+            data = f[dataset_name][()]
+        return data
+
+    def read_g4metadata(self,filename = None, g4metadata_name = None):
+        if (filename == None):
+            filename = self.filename
+        if (g4metadata_name != None):
+            self.set_g4metadata_name(g4metadata_name)
+        g4metadata_name = self.g4metadata_name
+        with h5py.File(filename, 'r') as f:
+            metadata={}
+            for key in ['distance','detector_half_x','detector_half_y','energy', 'beam_half_x', 'beam_half_y']:
+                NXdata = f[g4metadata_name+key]
+                metadata[key] = [NXdata[()], NXdata.attrs['units']]
+            # now the number of pixels. Assume metadata and photons are at the same level in the tree
+            metadata['pixel_number_y'], metadata['pixel_number_x'] = f[self.dataset_name].shape[-2:]
+            energies = f[self.dataset_name.replace('data/data','data/energy')][()]
+            metadata['energies'] = list(energies)
+            metadata['n_energies'] = len(energies)
+            metadata['energies_max'] = float(energies.max())
+            metadata['number_of_photons'] = int(f[g4metadata_name+'number_of_photons'][()])
+
+        return metadata
+
+    def discover_numberofsamples(self,filename=None, g4samplegroup_name=None):
+        if (filename == None):
+            filename = self.filename
+        if (g4samplegroup_name != None):
+            self.set_g4samplegroup_name(g4samplegroup_name)
+        g4samplegroup_name = self.g4samplegroup_name
+        with h5py.File(filename, 'r') as f:
+            n = len([i for i in f[g4samplegroup_name].keys() if 'sample' in i])
+            return n
+
+    def read_g4samplemetadata(self, sample_name, filename=None, g4samplegroup_name=None ):
+        if (filename == None):
+            filename = self.filename
+        if (g4samplegroup_name != None):
+            self.set_g4samplegroup_name(g4samplegroup_name)
+        sample_name = sample_name+'/' if sample_name[-1] != '/' else sample_name
+        this_sample_name = self.g4samplegroup_name+sample_name
+        with h5py.File(filename, 'r') as f:
+            metadata={}
+            metadata['atoms'] = list(f[this_sample_name+'atoms'][()].astype(str))
+            metadata['density'] = f[this_sample_name+'density'][()]
+            metadata['dimensions'] = list(f[this_sample_name+'dimensions'][()])
+            metadata['mass_fractions'] = list(f[this_sample_name+'mass_fractions'][()])
+            metadata['material_name'] = f[this_sample_name+'material_name'][()].decode()
+            metadata['name'] = f[this_sample_name+'name'][()].decode()
+        return metadata
+
+
+
+"""
