@@ -5,6 +5,7 @@ import xraylib
 
 from grimpeur.transmission.attenuator import Attenuator
 from grimpeur.transmission.beam import Beam
+from grimpeur.constants import KEYS
 
 # Test semicircular_path class function
 def test_semicircular_path_upstream():
@@ -96,3 +97,17 @@ def test_transmission(attenuator, material, beam, density):
 
     trans = attenuator.transmission(coords, beam_dir, scattering_dir)
     assert trans == pytest.approx(target_trans)
+
+# test chemical formula works correctly
+def test_chemical_formula_parsing(beam):
+    attenuator1 = Attenuator({KEYS.SAMPLEn_RINNER.format(''):0.0,
+                        KEYS.SAMPLEn_ROUTER.format(''):1.0,
+                        KEYS.SAMPLEn_CHEMICAL_FORMULA.format(''): 'LaB6',
+                        KEYS.SAMPLEn_DENSITY.format(''):2.25,
+                        KEYS.BEAM: beam})
+    attenuator2 = Attenuator({KEYS.SAMPLEn_RINNER.format(''):0.0,
+                        KEYS.SAMPLEn_ROUTER.format(''):1.0,
+                        KEYS.SAMPLEn_CHEMICAL_FORMULA.format(''): 'La4B24',
+                        KEYS.SAMPLEn_DENSITY.format(''):2.25,
+                        KEYS.BEAM: beam})
+    assert attenuator1.mu == pytest.approx(attenuator2.mu)

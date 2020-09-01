@@ -12,10 +12,10 @@ A glorious class which when initiated opens a nexus file and grabs everything
 
 """
 import h5py
+import numpy as np
 
-from grimpeur.transmission import Beam
-from grimpeur.transmission import Attenuator
-from grimpeur.core.detector import Detector
+import xraylib
+
 from ..constants import G4NXS, J15NXS, KEYS
 from grimpeur.core.units import convert_units
 
@@ -44,15 +44,46 @@ class VanillaNexusReader(object):
             return (value, node.attrs['units'])
         else:
             return (value, None)
+    def _get_number_of_members(self, address):
+        return len(self.f[address].keys())
 
 class G4NexusReader(VanillaNexusReader):
     def __init__(self):
         super().__init__()
         self.nodes = G4NXS
+    
+    """def discover_numberofsamples(self,filename=None, g4samplegroup_name=None):
+        if (filename == None):
+            filename = self.filename
+        if (g4samplegroup_name != None):
+            self.set_g4samplegroup_name(g4samplegroup_name)
+        g4samplegroup_name = self.g4samplegroup_name
+        with h5py.File(filename, 'r') as f:
+            n = len([i for i in f[g4samplegroup_name].keys() if 'sample' in i])
+            return n"""
     def _read(self):
         self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
-        self.params[KEYS.PRIMARY_BEAM_HALFX]  = self._read_node(self.nodes.PRIMARY_BEAM_HALFX)
-        self.params[KEYS.PRIMARY_BEAM_HALFY]  = self._read_node(self.nodes.PRIMARY_BEAM_HALFY)
+        self.params[KEYS.PRIMARY_BEAM_HALF_X]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_X)
+        self.params[KEYS.PRIMARY_BEAM_HALF_Y]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_Y)
+        self.params[KEYS.DETECTOR_HALF_X] = self._read_node(self.nodes.DETECTOR_HALF_X)
+        self.params[KEYS.DETECTOR_HALF_Y] = self._read_node(self.nodes.DETECTOR_HALF_Y)
+        self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
+        self.params[KEYS.PRIMARY_PHOTONS] = self._read_node(self.nodes.PRIMARY_PHOTONS)
+        self.params[KEYS.DATA] = self._read_node(self.nodes.DATA)
+        self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.SAMPLES)
+
+        for i in range(self.params[KEYS.SAMPLE_NUMBER]):
+            self.params[KEYS.SAMPLEn_ATOMS.format(i)] = self._read_node(self.nodes.SAMPLEn_ATOMS.format(i))
+            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
+            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
+            self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
+
+
+    def addDetectorProperties(self, thickness=0.55, density=4.5, material='CsI'):
+        self.params[KEYS.DETECTOR_THICKNESS] = thickness
+        self.params[KEYS.DETECTOR_DENSITY] = density
+        self.params[KEYS.DETECTOR_MATERIAL] = material
+
 
     def serialize(self, serializer):
         serializer.start_object('g4')
@@ -60,62 +91,42 @@ class G4NexusReader(VanillaNexusReader):
         serializer.add_property(KEYS.PRIMARY_BEAM_DIRECTION,  [0,0,1])
         serializer.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL,  False)
         # other serializees come from self.params
-        serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, convert_units(self.params[KEYS.PRIMARY_BEAM_ENERGY], 1e-3) )
-        dimensions_x = convert_units(self.params[KEYS.PRIMARY_BEAM_HALFX], 1000)
-        dimensions_y = convert_units(self.params[KEYS.PRIMARY_BEAM_HALFY], 1000)
+        serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, convert_units(self.params[KEYS.PRIMARY_BEAM_ENERGY], 'k') )
+        dimensions_x = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_X], 'm')
+        dimensions_y = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_Y], 'm')
         serializer.add_property(KEYS.PRIMARY_BEAM_DIMENSIONS, (dimensions_x, dimensions_y) )
 
-
-
-
-class NexusSerializer:
-    def serialize(self, serializable, format):
-        serializer = factory.get_serializer(format)
-        serializable.serialize(serializer)
-        return serializer.get()
-
-class SerializerFactory:
-    def get_serializer(self, format):
-        if format == 'beam':
-            return BeamSerializer()
-        elif format == 'detector':
-            return DetectorSerializer()
-        elif format == 'attenuator':
-            return AttenuatorSerializer()
-        else:
-            raise ValueError(format)
-
-factory = SerializerFactory()
-
-class BeamSerializer:
-    def __init__(self):
-        self._current_object = None
-    def start_object(self, source):
-        self._current_object = { 'from' : source }
-    def add_property(self, name, value):
-        self._current_object[name] = value
-    def get(self):
-        return Beam(self._current_object)
-
-class DetectorSerializer:
-    def __init__(self):
-        self._current_object = None
-    def start_object(self, object_name, object_id):
-        self._current_object = { 'id' : object_id }
-    def add_property(self, name, value):
-        self._current_object[name] = value
-    def get(self):
-        return Beam(self._current_object)
-
-class AttenuatorSerializer:
-    def __init__(self):
-        self._current_object = None
-    def start_object(self, object_name, object_id):
-        self._current_object = { 'id' : object_id }
-    def add_property(self, name, value):
-        self._current_object[name] = value
-    def get(self):
-        return Beam(self._current_object)
+        serializer.add_property(KEYS.DETECTOR_DISTANCE, convert_units(self.params[KEYS.DETECTOR_DISTANCE], 'm') )
+        data_shape = self.params[KEYS.DATA][0].shape
+        pixel_x = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_X]) / data_shape[1]
+        pixel_y = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_Y]) / data_shape[0]
+        serializer.add_property(KEYS.PIXEL_SIZES, (pixel_x, pixel_y))
+        serializer.add_property(KEYS.PIXEL_NUMBERS, data_shape)
+        serializer.add_property(KEYS.DETECTOR_ORIGIN, (305., 305., 234.)) # TODO bring this in from pyfai
+        serializer.add_property(KEYS.DETECTOR_UI, (-0.707, 0.707, 0)) # TODO bring this in from pyfai
+        serializer.add_property(KEYS.DETECTOR_UK, (0., 0., -1.)) # TODO bring this in from pyfai
+        try:
+            serializer.add_property(KEYS.DETECTOR_THICKNESS, self.params[KEYS.DETECTOR_THICKNESS])
+            serializer.add_property(KEYS.DETECTOR_MATERIAL, self.params[KEYS.DETECTOR_MATERIAL])
+            serializer.add_property(KEYS.DETECTOR_DENSITY, self.params[KEYS.DETECTOR_DENSITY])
+        except KeyError as e:
+            print('Serialization failed. Possible no detector properties were added...?', e)
+            raise
+        serializer.add_property(KEYS.SAMPLE_NUMBER, self.params[KEYS.SAMPLE_NUMBER])
+        for i in range(self.params[KEYS.SAMPLE_NUMBER]):
+            serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), self.params[KEYS.SAMPLEn_ATOMS.format(i)])
+            serializer.add_property(KEYS.SAMPLEn_DENSITY.format(i), self.params[KEYS.SAMPLEn_DENSITY.format(i)])
+            dimensions = convert_units(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)], 'm')
+            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i), dimensions)
+            # also need to add r_inner r_outer for attenuator
+            serializer.add_property(KEYS.SAMPLEn_RINNER.format(i), dimensions[0]/10)
+            serializer.add_property(KEYS.SAMPLEn_ROUTER.format(i), dimensions[1]/10)
+            # need to convert list of atoms and mass fractions to chemical_formula
+            atoms = self.params[KEYS.SAMPLEn_ATOMS.format(i)][0].astype(str)
+            atomic_weights = [xraylib.AtomicWeight(xraylib.SymbolToAtomicNumber(x)) for x in atoms]
+            molar_fractions = np.array([mass/weight for (weight, mass) in zip(atomic_weights, self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)][0])])
+            chemical_formula = ['{}{:.5f}'.format(sym,num) for (sym, num) in zip(atoms, molar_fractions/molar_fractions.min())]
+            serializer.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i), ''.join(chemical_formula))
 
 
 
@@ -157,7 +168,7 @@ class AttenuatorSerializer:
     def get_transmission_detector(self):
         n = self.nodes
         distance = f[n.DISTANCE]
-        pixel_x 
+        pixel_x
 
 
 

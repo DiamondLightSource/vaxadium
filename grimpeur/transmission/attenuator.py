@@ -9,6 +9,7 @@ import numpy as np
 import xraylib
 
 from .scatterer import CylindricalScatterer
+from ..constants import KEYS
 
 class Attenuator(object):
     '''
@@ -19,17 +20,19 @@ class Attenuator(object):
     '''
 
 
-    def __init__(self, params):
+    def __init__(self, params, sample_number = ''):
         '''
         Constructor
         '''
-        self.__r_inner__ = params["r_inner"] # cm
-        self.__r_outer__ = params["r_outer"] # cm
-        material = params["material"]
-        density = params["density"] # g/cm³
-        self.beam = params["beam"]
-        sigma = xraylib.CS_Total_CP(material, self.beam.energy) # cm²/g
-        self.mu = sigma * density # 1/cm
+        self.__r_inner__ = params[KEYS.SAMPLEn_RINNER.format(sample_number)] # cm
+        self.__r_outer__ = params[KEYS.SAMPLEn_ROUTER.format(sample_number)] # cm
+        self.material = params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(sample_number)]
+        self.density = params[KEYS.SAMPLEn_DENSITY.format(sample_number)] # g/cm³
+        if KEYS.BEAM in params.keys():
+            self.add_beam(params[KEYS.BEAM])
+    def add_beam(self, beam):
+        sigma = xraylib.CS_Total_CP(self.material, beam.energy) # cm²/g
+        self.mu = sigma * self.density # 1/cm
 
     '''
     Returns the transmission of the beam entering along beam_direction (numpy

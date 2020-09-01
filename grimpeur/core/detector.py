@@ -8,6 +8,8 @@ import math
 
 import xraylib
 
+from ..constants import KEYS
+
 class Detector(object):
     '''
     Detector pixel locations in 3d space, pixel solid angle and general parameters
@@ -19,46 +21,42 @@ class Detector(object):
         Constructor
         '''
         # Detector distance in mm
-        if "distance" in params:
-            self.distance = params["distance"]
+        if KEYS.DETECTOR_DISTANCE in params:
+            self.distance = params[KEYS.DETECTOR_DISTANCE]
 
         # Pixel size in mm
-        if "pixel_size" in params:
-            self.pixel_size = params["pixel_size"]
-        elif "pixel_size_x" in params and "pixel_size_y" in params:
-            self.pixel_size = (params["pixel_size_x"], params["pixel_size_y"])
+        if KEYS.PIXEL_SIZES in params:
+            self.pixel_size = params[KEYS.PIXEL_SIZES]
 
         # Number of pixels in x and y
-        if "n_pixels" in params:
-            self.n_pixels = params["n_pixels"]
-        elif "pixels_x" in params and "pixels_y" in params:
-            self.n_pixels = (params["pixels_x"], params["pixels_y"])
+        if KEYS.PIXEL_NUMBERS in params:
+            self.n_pixels = params[KEYS.PIXEL_NUMBERS]
 
         # Detector origin as a three-element numpy array
-        if "origin" in params:
-            self.origin = np.array(params["origin"])
+        if KEYS.DETECTOR_ORIGIN in params:
+            self.origin = np.array(params[KEYS.DETECTOR_ORIGIN])
 
         # Basis vectors: uk is the normal, pointing out of the sensitive side of the detector plane
-        if "uk" in params:
-            self.uk = np.array(params["uk"])
+        if KEYS.DETECTOR_UK in params:
+            self.uk = np.array(params[KEYS.DETECTOR_UK])
         # ui is the direction of increasing x pixel index
-        if "ui" in params:
-            self.ui = np.array(params["ui"])
+        if KEYS.DETECTOR_UI in params:
+            self.ui = np.array(params[KEYS.DETECTOR_UI])
 
         if hasattr(self, "ui") and hasattr(self, "uk"):
             self.calculate_uj()
 
         # Detector thickness in mm
-        if "thickness" in params:
-            self.thickness = params["thickness"]
+        if KEYS.DETECTOR_THICKNESS in params:
+            self.thickness = params[KEYS.DETECTOR_THICKNESS]
 
         # Detector material in a format xraylib understands
-        if "material" in params:
-            self.material = params["material"]
+        if KEYS.DETECTOR_MATERIAL in params:
+            self.material = params[KEYS.DETECTOR_MATERIAL]
 
         # Detector material density in g/cm³
-        if "density" in params:
-            self.density = params["density"]
+        if KEYS.DETECTOR_DENSITY in params:
+            self.density = params[KEYS.DETECTOR_DENSITY]
 
     # Return the lab-frame position of the origin (top-left) of pixel i, j
     # Fractional indices can be used to obtain other points in the pixel
