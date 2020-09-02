@@ -5,6 +5,8 @@ from grimpeur.transmission import Attenuator
 from grimpeur.core.detector import Detector
 from grimpeur.transmission import TransmissionMap
 from grimpeur.constants import KEYS
+from grimpeur.nexus.serializers import DummySerializer, AttenuatorSerializer
+
 ################
 ### Fixtures ###
 ################
@@ -58,3 +60,17 @@ def transmission_map(beam):
 
     tmaps = TransmissionMap({"n_pixels": (30, 30)})
     return tmaps.calculate((inner, outer), beam, det)
+
+@pytest.fixture
+def dummy_serializer():
+    d = DummySerializer()
+    d.start_object('test')
+    d.add_property('test_property', 100)
+    return d
+
+@pytest.fixture
+def attenuator_serializer():
+    a = AttenuatorSerializer()
+    a.start_object('test')
+    a.add_property(KEYS.SAMPLE_NUMBER, 0)
+    return a
