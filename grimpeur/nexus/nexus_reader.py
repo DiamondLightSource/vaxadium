@@ -51,16 +51,7 @@ class G4NexusReader(VanillaNexusReader):
     def __init__(self):
         super().__init__()
         self.nodes = G4NXS
-    
-    """def discover_numberofsamples(self,filename=None, g4samplegroup_name=None):
-        if (filename == None):
-            filename = self.filename
-        if (g4samplegroup_name != None):
-            self.set_g4samplegroup_name(g4samplegroup_name)
-        g4samplegroup_name = self.g4samplegroup_name
-        with h5py.File(filename, 'r') as f:
-            n = len([i for i in f[g4samplegroup_name].keys() if 'sample' in i])
-            return n"""
+
     def _read(self):
         self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
         self.params[KEYS.PRIMARY_BEAM_HALF_X]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_X)
@@ -97,7 +88,7 @@ class G4NexusReader(VanillaNexusReader):
         serializer.add_property(KEYS.PRIMARY_BEAM_DIMENSIONS, (dimensions_x, dimensions_y) )
 
         serializer.add_property(KEYS.DETECTOR_DISTANCE, convert_units(self.params[KEYS.DETECTOR_DISTANCE], 'm') )
-        data_shape = self.params[KEYS.DATA][0].shape
+        data_shape = self.params[KEYS.DATA][0][1,].shape
         pixel_x = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_X]) / data_shape[1]
         pixel_y = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_Y]) / data_shape[0]
         serializer.add_property(KEYS.PIXEL_SIZES, (pixel_x, pixel_y))
@@ -115,7 +106,7 @@ class G4NexusReader(VanillaNexusReader):
         serializer.add_property(KEYS.SAMPLE_NUMBER, self.params[KEYS.SAMPLE_NUMBER])
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), self.params[KEYS.SAMPLEn_ATOMS.format(i)])
-            serializer.add_property(KEYS.SAMPLEn_DENSITY.format(i), self.params[KEYS.SAMPLEn_DENSITY.format(i)])
+            serializer.add_property(KEYS.SAMPLEn_DENSITY.format(i), self.params[KEYS.SAMPLEn_DENSITY.format(i)][0])
             dimensions = convert_units(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)], 'm')
             serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i), dimensions)
             # also need to add r_inner r_outer for attenuator
