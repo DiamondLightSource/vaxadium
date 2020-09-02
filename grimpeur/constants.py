@@ -12,20 +12,9 @@ defined by the relevant nexus file definitions.
 class physical:
     ELECTRON_RADIUS = 2.8179403227e-15
 
-
 class dawn:
     DAWN_DATA = '/entry/result/data'
-"""
-class samplejson:
-    # keys for the samples.json dict
-    NAME = 'name'
-    ATOMS = 'atoms'
-    MASS_FRACTIONS = 'mass_fractions'
-    DENSITY = 'density'
-    MATERIAL_NAME = 'material_name'
-    DIMENSIONS = 'dimensions'
-    FORMULA = 'formula'
-"""
+
 class KEYS:
     DATA = 'data'
     BEAM = 'beam'
@@ -59,10 +48,11 @@ class KEYS:
     SAMPLEn_RINNER = 'sample{}_rinner'
     SAMPLEn_ROUTER = 'sample{}_router'
 
-
-
 class J15NXS:
     PRIMARY_BEAM_ENERGY = '/entry/sample/beam/incident_energy'
+    PRIMARY_BEAM_EXTENT = '/entry/sample/beam/extent'
+
+
     DETECTOR_DISTANCE = '/entry/instrument/pe2AD/distance'
     PIXEL_SIZE_X = '/entry/instrument/pe2AD/detector_module/fast_pixel_direction'
     PIXEL_SIZE_Y = '/entry/instrument/pe2AD/detector_module/slow_pixel_direction'

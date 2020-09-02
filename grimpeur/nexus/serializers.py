@@ -43,7 +43,12 @@ class BeamSerializer:
     def add_property(self, name, value):
         self._current_object[name] = value
     def get(self):
-        return Beam(self._current_object)
+        params = {}
+        params[KEYS.PRIMARY_BEAM_ENERGY] = 1e-3 * self._current_object[KEYS.PRIMARY_BEAM_ENERGY] # keV
+        params[KEYS.PRIMARY_BEAM_DIRECTION] = self._current_object[KEYS.PRIMARY_BEAM_DIRECTION]
+        params[KEYS.PRIMARY_BEAM_ELLIPTICAL] = self._current_object[KEYS.PRIMARY_BEAM_ELLIPTICAL]
+        params[KEYS.PRIMARY_BEAM_DIMENSIONS] = tuple(1e3 * x for x in self._current_object[KEYS.PRIMARY_BEAM_DIMENSIONS]) # mm
+        return Beam(params)
 
 class DetectorSerializer:
     def __init__(self):
@@ -53,7 +58,16 @@ class DetectorSerializer:
     def add_property(self, name, value):
         self._current_object[name] = value
     def get(self):
-        return Detector(self._current_object)
+        params = {}
+        params[KEYS.DETECTOR_DISTANCE] = 1e3 * self._current_object[KEYS.DETECTOR_DISTANCE] # mm
+        params[KEYS.PIXEL_SIZES] = tuple(1e3 * x for x in self._current_object[KEYS.PIXEL_SIZES]) # mm
+        params[KEYS.DETECTOR_ORIGIN] = tuple(1e3 * x for x in self._current_object[KEYS.DETECTOR_ORIGIN]) # mm
+        params[KEYS.DETECTOR_UI] = self._current_object[KEYS.DETECTOR_UI]
+        params[KEYS.DETECTOR_UK] = self._current_object[KEYS.DETECTOR_UK]
+        params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS] # mm
+        params[KEYS.DETECTOR_MATERIAL] = self._current_object[KEYS.DETECTOR_MATERIAL]
+        params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY]
+        return Detector(params)
 
 class AttenuatorSerializer:
     def __init__(self):

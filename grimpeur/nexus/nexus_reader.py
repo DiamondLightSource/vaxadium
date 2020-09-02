@@ -11,18 +11,37 @@ A glorious class which when initiated opens a nexus file and grabs everything
   * Used by the g4diffsim post processor to open the simulation result
 
 """
+from functools import singledispatch
+
 import h5py
 import numpy as np
-
 import xraylib
 
 from ..constants import G4NXS, J15NXS, KEYS
 from grimpeur.core.units import convert_units
 
+@singledispatch
+def get_units(arg):
+    return arg
+@get_units.register
+def _(arg: bytes):
+    return arg.decode()
+
+@singledispatch
+def get_value(arg):
+    return arg
+@get_value.register
+def _(arg:np.ndarray):
+    if len(arg) == 1:
+        return arg[0]
+    else:
+        return arg
+
 class VanillaNexusReader(object):
     def __init__(self):
         self.f = None
         self.params = {}
+        self.nodes = {}
     def _open(self, filename):
         try:
             self.f = h5py.File(filename, 'r')
@@ -33,19 +52,25 @@ class VanillaNexusReader(object):
         self.f.close()
     def _read(self):
         pass
+    def _read_common(self):
+        self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
     def read(self, filename):
         self._open(filename)
+        self._read_common()
         self._read()
         self._close()
     def _read_node(self, address):
         node = self.f[address]
-        value = node[()]
+        value = get_value(node[()])
         if 'units' in node.attrs.keys():
-            return (value, node.attrs['units'])
+            units = get_units(node.attrs['units'])
+            return (value, units )
         else:
             return (value, None)
     def _get_number_of_members(self, address):
         return len(self.f[address].keys())
+
+
 
 class G4NexusReader(VanillaNexusReader):
     def __init__(self):
@@ -53,7 +78,6 @@ class G4NexusReader(VanillaNexusReader):
         self.nodes = G4NXS
 
     def _read(self):
-        self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
         self.params[KEYS.PRIMARY_BEAM_HALF_X]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_X)
         self.params[KEYS.PRIMARY_BEAM_HALF_Y]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_Y)
         self.params[KEYS.DETECTOR_HALF_X] = self._read_node(self.nodes.DETECTOR_HALF_X)
@@ -69,31 +93,28 @@ class G4NexusReader(VanillaNexusReader):
             self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
 
-
     def addDetectorProperties(self, thickness=0.55, density=4.5, material='CsI'):
         self.params[KEYS.DETECTOR_THICKNESS] = thickness
         self.params[KEYS.DETECTOR_DENSITY] = density
         self.params[KEYS.DETECTOR_MATERIAL] = material
-
 
     def serialize(self, serializer):
         serializer.start_object('g4')
         # currently not retrieved from nxs file
         serializer.add_property(KEYS.PRIMARY_BEAM_DIRECTION,  [0,0,1])
         serializer.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL,  False)
-        # other serializees come from self.params
-        serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, convert_units(self.params[KEYS.PRIMARY_BEAM_ENERGY], 'k') )
-        dimensions_x = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_X], 'm')
-        dimensions_y = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_Y], 'm')
+        serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, convert_units(self.params[KEYS.PRIMARY_BEAM_ENERGY]))
+        dimensions_x = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_X])
+        dimensions_y = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_Y])
         serializer.add_property(KEYS.PRIMARY_BEAM_DIMENSIONS, (dimensions_x, dimensions_y) )
 
-        serializer.add_property(KEYS.DETECTOR_DISTANCE, convert_units(self.params[KEYS.DETECTOR_DISTANCE], 'm') )
+        serializer.add_property(KEYS.DETECTOR_DISTANCE, convert_units(self.params[KEYS.DETECTOR_DISTANCE]) )
         data_shape = self.params[KEYS.DATA][0][1,].shape
         pixel_x = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_X]) / data_shape[1]
         pixel_y = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_Y]) / data_shape[0]
         serializer.add_property(KEYS.PIXEL_SIZES, (pixel_x, pixel_y))
         serializer.add_property(KEYS.PIXEL_NUMBERS, data_shape)
-        serializer.add_property(KEYS.DETECTOR_ORIGIN, (305., 305., 234.)) # TODO bring this in from pyfai
+        serializer.add_property(KEYS.DETECTOR_ORIGIN, (0.305, 0.305, 0.234)) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UI, (-0.707, 0.707, 0)) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UK, (0., 0., -1.)) # TODO bring this in from pyfai
         try:
@@ -120,9 +141,26 @@ class G4NexusReader(VanillaNexusReader):
             serializer.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i), ''.join(chemical_formula))
 
 
+class J15NexusReader(VanillaNexusReader):
+    def __init__(self):
+        super().__init__()
+        self.nodes = J15NXS
 
+    def _read(self):
+        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
+        self.params[KEYS.PRIMARY_BEAM_HALF_Y]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_Y)
+        self.params[KEYS.DETECTOR_HALF_X] = self._read_node(self.nodes.DETECTOR_HALF_X)
+        self.params[KEYS.DETECTOR_HALF_Y] = self._read_node(self.nodes.DETECTOR_HALF_Y)
+        self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
+        self.params[KEYS.PRIMARY_PHOTONS] = self._read_node(self.nodes.PRIMARY_PHOTONS)
+        self.params[KEYS.DATA] = self._read_node(self.nodes.DATA)
+        self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.SAMPLES)
 
-
+        for i in range(self.params[KEYS.SAMPLE_NUMBER]):
+            self.params[KEYS.SAMPLEn_ATOMS.format(i)] = self._read_node(self.nodes.SAMPLEn_ATOMS.format(i))
+            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
+            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
+            self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
 """
 
     def __init__(self,
