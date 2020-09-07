@@ -12,13 +12,18 @@ A glorious class which when initiated opens a nexus file and grabs everything
 
 """
 from functools import singledispatch
-
+from copy import deepcopy
 import h5py
 import numpy as np
 import xraylib
+from pint import UnitRegistry
 
 from ..constants import G4NXS, J15NXS, KEYS
 from grimpeur.core.units import convert_units
+
+ureg = UnitRegistry()
+ureg.define("percent = [fraction]; offset: 0 = %")
+Qpint = ureg.Quantity
 
 @singledispatch
 def get_units(arg):
@@ -38,10 +43,10 @@ def _(arg:np.ndarray):
         return arg
 
 class VanillaNexusReader(object):
-    def __init__(self):
+    def __init__(self, nodes):
         self.f = None
         self.params = {}
-        self.nodes = {}
+        self.nodes = nodes
     def _open(self, filename):
         try:
             self.f = h5py.File(filename, 'r')
@@ -54,6 +59,13 @@ class VanillaNexusReader(object):
         pass
     def _read_common(self):
         self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
+        self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
+    def _serialize_common(self,serializer, source):
+        serializer.start_object(source)
+        serializer.add_property(KEYS.PRIMARY_BEAM_DIRECTION,  [0,0,1])
+        serializer.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL,  False)
+        serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, self.params[KEYS.PRIMARY_BEAM_ENERGY])
+        serializer.add_property(KEYS.DETECTOR_DISTANCE, self.params[KEYS.DETECTOR_DISTANCE])
     def read(self, filename):
         self._open(filename)
         self._read_common()
@@ -64,9 +76,11 @@ class VanillaNexusReader(object):
         value = get_value(node[()])
         if 'units' in node.attrs.keys():
             units = get_units(node.attrs['units'])
-            return (value, units )
+            return Qpint(value, units )
+        elif isinstance(value, str):
+            return value
         else:
-            return (value, None)
+            return Qpint(value, None)
     def _get_number_of_members(self, address):
         return len(self.f[address].keys())
 
@@ -74,15 +88,13 @@ class VanillaNexusReader(object):
 
 class G4NexusReader(VanillaNexusReader):
     def __init__(self):
-        super().__init__()
-        self.nodes = G4NXS
+        super().__init__(G4NXS)
 
     def _read(self):
         self.params[KEYS.PRIMARY_BEAM_HALF_X]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_X)
         self.params[KEYS.PRIMARY_BEAM_HALF_Y]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_Y)
         self.params[KEYS.DETECTOR_HALF_X] = self._read_node(self.nodes.DETECTOR_HALF_X)
         self.params[KEYS.DETECTOR_HALF_Y] = self._read_node(self.nodes.DETECTOR_HALF_Y)
-        self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
         self.params[KEYS.PRIMARY_PHOTONS] = self._read_node(self.nodes.PRIMARY_PHOTONS)
         self.params[KEYS.DATA] = self._read_node(self.nodes.DATA)
         self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.SAMPLES)
@@ -94,27 +106,25 @@ class G4NexusReader(VanillaNexusReader):
             self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
 
     def addDetectorProperties(self, thickness=0.55, density=4.5, material='CsI'):
-        self.params[KEYS.DETECTOR_THICKNESS] = thickness
-        self.params[KEYS.DETECTOR_DENSITY] = density
-        self.params[KEYS.DETECTOR_MATERIAL] = material
+        self.params[KEYS.DETECTOR_THICKNESS] = Qpint(thickness, 'mm')
+        self.params[KEYS.DETECTOR_DENSITY] = Qpint(density,'g/cm³')
+        self.params[KEYS.DETECTOR_MATERIAL] = Qpint([material], None)
 
     def serialize(self, serializer):
-        serializer.start_object('g4')
-        # currently not retrieved from nxs file
-        serializer.add_property(KEYS.PRIMARY_BEAM_DIRECTION,  [0,0,1])
-        serializer.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL,  False)
-        serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, convert_units(self.params[KEYS.PRIMARY_BEAM_ENERGY]))
-        dimensions_x = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_X])
-        dimensions_y = convert_units(self.params[KEYS.PRIMARY_BEAM_HALF_Y])
-        serializer.add_property(KEYS.PRIMARY_BEAM_DIMENSIONS, (dimensions_x, dimensions_y) )
+        self._serialize_common(serializer, 'g4')
+        dimensions_x = self.params[KEYS.PRIMARY_BEAM_HALF_X].to('m').magnitude
+        dimensions_y = self.params[KEYS.PRIMARY_BEAM_HALF_Y].to('m').magnitude
+        dimensions = Qpint(np.asarray((dimensions_x, dimensions_y)), 'm')
+        serializer.add_property(KEYS.PRIMARY_BEAM_HALF_DIMENSIONS, dimensions )
 
-        serializer.add_property(KEYS.DETECTOR_DISTANCE, convert_units(self.params[KEYS.DETECTOR_DISTANCE]) )
-        data_shape = self.params[KEYS.DATA][0][1,].shape
-        pixel_x = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_X]) / data_shape[1]
-        pixel_y = 2 * convert_units(self.params[KEYS.DETECTOR_HALF_Y]) / data_shape[0]
-        serializer.add_property(KEYS.PIXEL_SIZES, (pixel_x, pixel_y))
+        data_shape = self.params[KEYS.DATA].magnitude[0].shape
+        pixel_x = 2 * self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude / data_shape[1]
+        pixel_y = 2 * self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude / data_shape[0]
+        pixel_sizes = Qpint(np.asarray((pixel_x, pixel_y)), 'm')
+        serializer.add_property(KEYS.PIXEL_SIZES, pixel_sizes)
         serializer.add_property(KEYS.PIXEL_NUMBERS, data_shape)
-        serializer.add_property(KEYS.DETECTOR_ORIGIN, (0.305, 0.305, 0.234)) # TODO bring this in from pyfai
+        detector_origin = Qpint(np.asarray((0.305, 0.305, 0.234)), 'm')
+        serializer.add_property(KEYS.DETECTOR_ORIGIN, detector_origin) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UI, (-0.707, 0.707, 0)) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UK, (0., 0., -1.)) # TODO bring this in from pyfai
         try:
@@ -126,6 +136,90 @@ class G4NexusReader(VanillaNexusReader):
             raise
         serializer.add_property(KEYS.SAMPLE_NUMBER, self.params[KEYS.SAMPLE_NUMBER])
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):
+            serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), self.params[KEYS.SAMPLEn_ATOMS.format(i)])
+            serializer.add_property(KEYS.SAMPLEn_DENSITY.format(i), self.params[KEYS.SAMPLEn_DENSITY.format(i)])
+            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i), self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])
+            # need to convert list of atoms and mass fractions to chemical_formula
+            atoms = self.params[KEYS.SAMPLEn_ATOMS.format(i)].astype(str)
+            atomic_weights = [xraylib.AtomicWeight(xraylib.SymbolToAtomicNumber(x)) for x in atoms]
+            molar_fractions = np.array([mass/weight for (weight, mass) in zip(atomic_weights, self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)].magnitude)])
+            chemical_formula = ['{}{:.5f}'.format(sym,num) for (sym, num) in zip(atoms, molar_fractions/molar_fractions.min())]
+            serializer.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i), ''.join(chemical_formula))
+
+
+class J15NexusReader(VanillaNexusReader):
+    def __init__(self):
+        super().__init__(J15NXS)
+
+    def _read(self):
+        hack = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
+
+        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = Qpint(hack, 'um') # TODO https://jira.diamond.ac.uk/browse/I15_1-1030
+        self.params[KEYS.PIXEL_SIZE_SLOW] = self._read_node(self.nodes.PIXEL_SIZE_SLOW)
+        self.params[KEYS.PIXEL_SIZE_FAST] = self._read_node(self.nodes.PIXEL_SIZE_FAST)
+        self.params[KEYS.DETECTOR_THICKNESS] = self._read_node(self.nodes.DETECTOR_THICKNESS)
+        #TODO https://jira.diamond.ac.uk/browse/I15_1-1033
+        self.params[KEYS.DETECTOR_DENSITY] = Qpint(4.5, 'g/cm³')
+        self.params[KEYS.DETECTOR_MATERIAL] = self._read_node(self.nodes.DETECTOR_MATERIAL)
+        self.params[KEYS.BACKGROUND_FILEPATH] = self._read_node(self.nodes.BACKGROUND_FILEPATH)[0]
+        # Read the sample
+        self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._read_node(self.nodes.SAMPLE_CHEMICAL_FORMULA)
+        self.params[KEYS.SAMPLEn_DENSITY.format(0)] = self._read_node(self.nodes.SAMPLE_DENSITY)
+        self.params[KEYS.SAMPLEn_NAME.format(0)] = self._read_node(self.nodes.SAMPLE_NAME)
+        self.params[KEYS.SAMPLEn_DESCRIPTION.format(0)] = self._read_node(self.nodes.SAMPLE_DESCRIPTION)
+        self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(0)] = self._read_node(self.nodes.SAMPLE_VOLUME_FRACTION)
+        # Read the containers
+        self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.CONTAINERS) # one container is background; sample is not container
+        for i in range(1, self.params[KEYS.SAMPLE_NUMBER]):
+            self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._read_node(self.nodes.CONTAINERn_CHEMICAL_FORMULA.format(i))
+            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i))
+            self.params[KEYS.SAMPLEn_NAME.format(i)] = self._read_node(self.nodes.CONTAINERn_NAME.format(i))
+            self.params[KEYS.SAMPLEn_DESCRIPTION.format(i)] = self._read_node(self.nodes.CONTAINERn_DESCRIPTION.format(i))
+            self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(i)] = self._read_node(self.nodes.CONTAINERn_VOLUME_FRACTION.format(i))
+            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
+
+
+
+    def serialize(self, serializer):
+        self._serialize_common(serializer, 'j15')
+        serializer.add_property(KEYS.PRIMARY_BEAM_HALF_DIMENSIONS, self.params[KEYS.PRIMARY_BEAM_EXTENT]/2)
+        pixel_size_x = self.params[KEYS.PIXEL_SIZE_FAST].to('m').magnitude
+        pixel_size_y = self.params[KEYS.PIXEL_SIZE_SLOW].to('m').magnitude
+        pixel_sizes = Qpint(np.asarray((pixel_size_x, pixel_size_y)), 'm')
+        serializer.add_property(KEYS.PIXEL_SIZES, pixel_sizes)
+
+        detector_origin = Qpint(np.asarray((0.305, 0.305, 0.234)), 'm')
+        serializer.add_property(KEYS.DETECTOR_ORIGIN, detector_origin) # TODO bring this in from pyfai
+        serializer.add_property(KEYS.DETECTOR_UI, (-0.707, 0.707, 0)) # TODO bring this in from pyfai
+        serializer.add_property(KEYS.DETECTOR_UK, (0., 0., -1.)) # TODO bring this in from pyfai
+
+        serializer.add_property(KEYS.DETECTOR_THICKNESS, self.params[KEYS.DETECTOR_THICKNESS])
+        serializer.add_property(KEYS.DETECTOR_MATERIAL, self.params[KEYS.DETECTOR_MATERIAL])
+        serializer.add_property(KEYS.DETECTOR_DENSITY, self.params[KEYS.DETECTOR_DENSITY])
+
+        serializer.add_property(KEYS.SAMPLE_NUMBER, self.params[KEYS.SAMPLE_NUMBER])
+
+        for i in range(self.params[KEYS.SAMPLE_NUMBER]):
+            for keyn in [KEYS.SAMPLEn_CHEMICAL_FORMULA,
+                         KEYS.SAMPLEn_DENSITY,
+                         KEYS.SAMPLEn_NAME,
+                         KEYS.SAMPLEn_VOLUME_FRACTION,
+                         KEYS.SAMPLEn_DESCRIPTION]:
+                key = keyn.format(i)
+                serializer.add_property(key, self.params[key])
+            if i == 0:
+                # the special case of the sample, which has no dimensions currently in the nexus file
+
+                dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(1)])
+                dimensions[0] = 0
+            else:
+                dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])[[1,0,2]]# j15 dim order is outer, inner, length
+            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i),dimensions ) 
+            xrl_compound = xraylib.CompoundParser(self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)])
+            atoms = [xraylib.AtomicNumberToSymbol(x) for x in xrl_compound['Elements']]
+            serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), atoms)
+
+            """
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), self.params[KEYS.SAMPLEn_ATOMS.format(i)])
             serializer.add_property(KEYS.SAMPLEn_DENSITY.format(i), self.params[KEYS.SAMPLEn_DENSITY.format(i)][0])
             dimensions = convert_units(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)], 'm')
@@ -140,28 +234,6 @@ class G4NexusReader(VanillaNexusReader):
             chemical_formula = ['{}{:.5f}'.format(sym,num) for (sym, num) in zip(atoms, molar_fractions/molar_fractions.min())]
             serializer.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i), ''.join(chemical_formula))
 
-
-class J15NexusReader(VanillaNexusReader):
-    def __init__(self):
-        super().__init__()
-        self.nodes = J15NXS
-
-    def _read(self):
-        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
-        self.params[KEYS.PRIMARY_BEAM_HALF_Y]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_Y)
-        self.params[KEYS.DETECTOR_HALF_X] = self._read_node(self.nodes.DETECTOR_HALF_X)
-        self.params[KEYS.DETECTOR_HALF_Y] = self._read_node(self.nodes.DETECTOR_HALF_Y)
-        self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
-        self.params[KEYS.PRIMARY_PHOTONS] = self._read_node(self.nodes.PRIMARY_PHOTONS)
-        self.params[KEYS.DATA] = self._read_node(self.nodes.DATA)
-        self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.SAMPLES)
-
-        for i in range(self.params[KEYS.SAMPLE_NUMBER]):
-            self.params[KEYS.SAMPLEn_ATOMS.format(i)] = self._read_node(self.nodes.SAMPLEn_ATOMS.format(i))
-            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
-            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
-            self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
-"""
 
     def __init__(self,
                  filepath = None,

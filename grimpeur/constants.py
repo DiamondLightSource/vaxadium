@@ -12,9 +12,6 @@ defined by the relevant nexus file definitions.
 class physical:
     ELECTRON_RADIUS = 2.8179403227e-15
 
-class dawn:
-    DAWN_DATA = '/entry/result/data'
-
 class KEYS:
     DATA = 'data'
     BEAM = 'beam'
@@ -23,8 +20,9 @@ class KEYS:
     PRIMARY_BEAM_ELLIPTICAL = 'primary_beam_elliptical'
     PRIMARY_BEAM_HALF_X = 'primary_beam_halfx'
     PRIMARY_BEAM_HALF_Y = 'primary_beam_halfy'
-    PRIMARY_BEAM_DIMENSIONS = 'primary_beam_dimensions'
+    PRIMARY_BEAM_HALF_DIMENSIONS = 'primary_beam_half_dimensions'
     PRIMARY_PHOTONS = 'primary_photons'
+    PRIMARY_BEAM_EXTENT = 'primary_beam_extent'
     DETECTOR_HALF_X = 'detector_half_x'
     DETECTOR_HALF_Y = 'detector_half_y'
     DETECTOR_DISTANCE = 'detector_distance'
@@ -37,9 +35,11 @@ class KEYS:
     DETECTOR_UK = 'detector_uk'
     PIXEL_NUMBERS = 'pixel_numbers'
     PIXEL_SIZES = 'pixel_sizes'
+    PIXEL_SIZE_FAST = 'pixel_size_fast'
+    PIXEL_SIZE_SLOW = 'pixel_size_slow'
     SAMPLE_NUMBER = 'number_of_samples'
     SAMPLEn_ATOMS = 'sample{}_atoms'
-    SAMPLEn_CHEMICAL_FORMULA = 'sample{}_atoms'
+    SAMPLEn_CHEMICAL_FORMULA = 'sample{}_formula'
     SAMPLEn_DENSITY = 'sample{}_density'
     SAMPLEn_DIMENSIONS = 'sample{}_dimensions'
     SAMPLEn_MASS_FRACTIONS = 'sample{}_mass_fractions'
@@ -47,15 +47,33 @@ class KEYS:
     SAMPLEn_NAME = 'sample{}_name'
     SAMPLEn_RINNER = 'sample{}_rinner'
     SAMPLEn_ROUTER = 'sample{}_router'
+    SAMPLEn_DESCRIPTION = 'sample{}_description'
+    SAMPLEn_VOLUME_FRACTION = 'sample{}_volume_fraction'
+    BACKGROUND_FILEPATH = 'background_filepath'
 
 class J15NXS:
     PRIMARY_BEAM_ENERGY = '/entry/sample/beam/incident_energy'
     PRIMARY_BEAM_EXTENT = '/entry/sample/beam/extent'
-
-
+    DATA = '/entry/pe2AD/data'
     DETECTOR_DISTANCE = '/entry/instrument/pe2AD/distance'
-    PIXEL_SIZE_X = '/entry/instrument/pe2AD/detector_module/fast_pixel_direction'
-    PIXEL_SIZE_Y = '/entry/instrument/pe2AD/detector_module/slow_pixel_direction'
+    PIXEL_SIZE_FAST = '/entry/instrument/pe2AD/detector_module/fast_pixel_direction'
+    PIXEL_SIZE_SLOW = '/entry/instrument/pe2AD/detector_module/slow_pixel_direction'
+    DETECTOR_THICKNESS = '/entry/instrument/pe2AD/sensor_thickness'
+    DETECTOR_MATERIAL = '/entry/instrument/pe2AD/sensor_material'
+    DETECTOR_DENSITY = '' # https://jira.diamond.ac.uk/browse/I15_1-1033
+    CONTAINERS = '/entry/sample/containers'
+    BACKGROUND_FILEPATH = '/entry/sample/containers/container_0/file_name'
+    SAMPLE_CHEMICAL_FORMULA = '/entry/sample/chemical_formula'
+    SAMPLE_DENSITY = '/entry/sample/density'
+    SAMPLE_DESCRIPTION = '/entry/sample/description'
+    SAMPLE_NAME = '/entry/sample/name'
+    SAMPLE_VOLUME_FRACTION = '/entry/sample/volume_fraction'
+    CONTAINERn_CHEMICAL_FORMULA = '/entry/sample/containers/container_{}/chemical_formula'
+    CONTAINERn_DENSITY = '/entry/sample/containers/container_{}/density'
+    CONTAINERn_DESCRIPTION = '/entry/sample/containers/container_{}/description'
+    CONTAINERn_NAME = '/entry/sample/containers/container_{}/name'
+    CONTAINERn_VOLUME_FRACTION = '/entry/sample/containers/container_{}/packing_fraction'
+    CONTAINERn_DIMENSIONS = '/entry/sample/containers/container_{}/shape/size'
     PIXEL_NUMBERS = '/entry/instrument/pe2AD/detector_module/data_size'
 
 class G4NXS:
@@ -75,18 +93,3 @@ class G4NXS:
     SAMPLEn_MASS_FRACTIONS = '/entry/diffraction/sample/sample_{}/mass_fractions'
     SAMPLEn_MATERIAL_NAME = '/entry/diffraction/sample/sample_{}/material_name'
     SAMPLEn_NAME = '/entry/diffraction/sample/sample_{}/name'
-
-
-
-
-
-
-#class simnxs:
- #   ROOT = '/entry/sample/'
- #   CONTAINERS ='containers/'
- #   CONTAINER = [ROOT+'containers/container_{}/'.format(x) for x in range(9)]
- #   FORMULA     = 'chemical_formula'
- #   DENSITY     = 'density'
- #   VOLUME      = 'volume_fraction'
- #   NAME        = 'name'
- #   DIMENSIONS  = 'shape/size'

@@ -17,12 +17,21 @@ def test_beam_serializer():
     b.start_object('test')
     b.add_property(KEYS.PRIMARY_BEAM_ENERGY, 100)
     b.add_property(KEYS.PRIMARY_BEAM_DIRECTION, (0., 0., 1.))
-    b.add_property(KEYS.PRIMARY_BEAM_DIMENSIONS, (1., 1.))
+    b.add_property(KEYS.PRIMARY_BEAM_HALF_DIMENSIONS, (1., 1.))
+    b.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL, False)
     assert isinstance(b.get(), Beam)
 
 def test_detector_serializer():
     d = DetectorSerializer()
     d.start_object('test')
+    d.add_property(KEYS.DETECTOR_DISTANCE, 0.25)
+    d.add_property(KEYS.PIXEL_SIZES, (0.001, 0.001))
+    d.add_property(KEYS.DETECTOR_ORIGIN, (0,0,0))
+    d.add_property(KEYS.DETECTOR_UI,  (0,1,0))
+    d.add_property(KEYS.DETECTOR_UK,  (0,0,1))
+    d.add_property(KEYS.DETECTOR_THICKNESS, 0.001)
+    d.add_property(KEYS.DETECTOR_MATERIAL, 'CsI')
+    d.add_property(KEYS.DETECTOR_DENSITY, 2)
     assert isinstance(d.get(), Detector)
 
 def test_attenuator_serializer_list_output(attenuator_serializer):

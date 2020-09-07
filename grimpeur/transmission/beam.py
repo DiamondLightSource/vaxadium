@@ -19,14 +19,14 @@ class Beam(object):
         '''
         assert KEYS.PRIMARY_BEAM_ENERGY in params, 'primary beam energy must be supplied in params'
         assert KEYS.PRIMARY_BEAM_DIRECTION in params, 'primary beam direction must be supplied in params'
-        assert KEYS.PRIMARY_BEAM_DIMENSIONS in params, 'primary beam dimension must be supplied in params'
+        assert KEYS.PRIMARY_BEAM_HALF_DIMENSIONS in params, 'primary beam dimension must be supplied in params'
         self.energy = params[KEYS.PRIMARY_BEAM_ENERGY]
         self.direction = np.array(params[KEYS.PRIMARY_BEAM_DIRECTION], dtype='float')
         if (KEYS.PRIMARY_BEAM_ELLIPTICAL in params and params[KEYS.PRIMARY_BEAM_ELLIPTICAL]):
             self.beam_x = self.elliptical_beam_x
         else:
             self.beam_x = self.rectangular_beam_x
-        (self.a, self.b) = params[KEYS.PRIMARY_BEAM_DIMENSIONS]
+        (self.a, self.b) = params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS]
 
     def elliptical_beam_x(self, y):
         if (y < self.b):

@@ -44,10 +44,10 @@ class BeamSerializer:
         self._current_object[name] = value
     def get(self):
         params = {}
-        params[KEYS.PRIMARY_BEAM_ENERGY] = 1e-3 * self._current_object[KEYS.PRIMARY_BEAM_ENERGY] # keV
+        params[KEYS.PRIMARY_BEAM_ENERGY] = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to('keV').magnitude # keV
         params[KEYS.PRIMARY_BEAM_DIRECTION] = self._current_object[KEYS.PRIMARY_BEAM_DIRECTION]
         params[KEYS.PRIMARY_BEAM_ELLIPTICAL] = self._current_object[KEYS.PRIMARY_BEAM_ELLIPTICAL]
-        params[KEYS.PRIMARY_BEAM_DIMENSIONS] = tuple(1e3 * x for x in self._current_object[KEYS.PRIMARY_BEAM_DIMENSIONS]) # mm
+        params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS] = self._current_object[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS].to('mm').magnitude
         return Beam(params)
 
 class DetectorSerializer:
@@ -59,14 +59,14 @@ class DetectorSerializer:
         self._current_object[name] = value
     def get(self):
         params = {}
-        params[KEYS.DETECTOR_DISTANCE] = 1e3 * self._current_object[KEYS.DETECTOR_DISTANCE] # mm
-        params[KEYS.PIXEL_SIZES] = tuple(1e3 * x for x in self._current_object[KEYS.PIXEL_SIZES]) # mm
-        params[KEYS.DETECTOR_ORIGIN] = tuple(1e3 * x for x in self._current_object[KEYS.DETECTOR_ORIGIN]) # mm
+        params[KEYS.DETECTOR_DISTANCE] = self._current_object[KEYS.DETECTOR_DISTANCE].to('mm').magnitude # mm
+        params[KEYS.PIXEL_SIZES] = self._current_object[KEYS.PIXEL_SIZES].to('mm').magnitude # mm
+        params[KEYS.DETECTOR_ORIGIN] = self._current_object[KEYS.DETECTOR_ORIGIN].to('mm').magnitude # mm
         params[KEYS.DETECTOR_UI] = self._current_object[KEYS.DETECTOR_UI]
         params[KEYS.DETECTOR_UK] = self._current_object[KEYS.DETECTOR_UK]
-        params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS] # mm
+        params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS].to('mm').magnitude # mm
         params[KEYS.DETECTOR_MATERIAL] = self._current_object[KEYS.DETECTOR_MATERIAL]
-        params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY]
+        params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY].to('g/cm³')
         return Detector(params)
 
 class AttenuatorSerializer:
@@ -77,5 +77,13 @@ class AttenuatorSerializer:
     def add_property(self, name, value):
         self._current_object[name] = value
     def get(self):
-        return [Attenuator(self._current_object, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
+        params = {}
+        for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
+            dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)]
+            params[KEYS.SAMPLEn_RINNER.format(i)] = 1e2 * dimensions[0]/2 # cm, radius
+            params[KEYS.SAMPLEn_ROUTER.format(i)] = 1e2 * dimensions[1]/2 # cm, radius
+            params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)]
+            params[KEYS.SAMPLEn_DENSITY.format(i)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)]
+
+        return [Attenuator(params, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
 
