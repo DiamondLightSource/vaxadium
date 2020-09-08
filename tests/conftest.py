@@ -24,7 +24,7 @@ def beam():
     return Beam({KEYS.PRIMARY_BEAM_ENERGY: 76.6,
                  KEYS.PRIMARY_BEAM_DIRECTION: [0., 0., 1.], 
                  KEYS.PRIMARY_BEAM_ELLIPTICAL: True, 
-                 KEYS.PRIMARY_BEAM_DIMENSIONS:(1.1, 1.2)})
+                 KEYS.PRIMARY_BEAM_HALF_DIMENSIONS:(1.1, 1.2)})
 
 @pytest.fixture
 def attenuator(beam, material, density):

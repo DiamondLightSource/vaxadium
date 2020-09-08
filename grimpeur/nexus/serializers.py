@@ -79,7 +79,7 @@ class AttenuatorSerializer:
     def get(self):
         params = {}
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
-            dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)]
+            dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)] # TODO replace with Qpint when https://jira.diamond.ac.uk/browse/I15_1-1036
             params[KEYS.SAMPLEn_RINNER.format(i)] = 1e2 * dimensions[0]/2 # cm, radius
             params[KEYS.SAMPLEn_ROUTER.format(i)] = 1e2 * dimensions[1]/2 # cm, radius
             params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)]
