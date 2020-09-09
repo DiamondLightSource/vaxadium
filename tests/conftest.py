@@ -5,7 +5,27 @@ from grimpeur.transmission import Attenuator
 from grimpeur.core.detector import Detector
 from grimpeur.transmission import TransmissionMap
 from grimpeur.constants import KEYS
-from grimpeur.nexus.serializers import DummySerializer, AttenuatorSerializer
+from grimpeur.nexus.serializers import AttenuatorSerializer, BeamSerializer, DetectorSerializer
+from grimpeur.core.units import Q_
+
+
+################
+###   Slow   ###
+################
+def pytest_configure(config):
+    config.addinivalue_line("markers", "slow:: mark test as slow")
+
+def pytest_addoption(parser):
+    parser.addoption("--runslow", action="store_true", default=False, help="run slow tests")
+
+def pytest_collection_modifyitems(config, items):
+    if config.getoption("--runslow"):
+        # --runslow given in cli: do not skip slow tests
+        return
+    skip_slow = pytest.mark.skip(reason="need --runslow option to run")
+    for item in items:
+        if "slow" in item.keywords:
+            item.add_marker(skip_slow)
 
 ################
 ### Fixtures ###
@@ -22,8 +42,8 @@ def density():
 @pytest.fixture(scope='module')
 def beam():
     return Beam({KEYS.PRIMARY_BEAM_ENERGY: 76.6,
-                 KEYS.PRIMARY_BEAM_DIRECTION: [0., 0., 1.], 
-                 KEYS.PRIMARY_BEAM_ELLIPTICAL: True, 
+                 KEYS.PRIMARY_BEAM_DIRECTION: [0., 0., 1.],
+                 KEYS.PRIMARY_BEAM_ELLIPTICAL: True,
                  KEYS.PRIMARY_BEAM_HALF_DIMENSIONS:(1.1, 1.2)})
 
 @pytest.fixture
@@ -64,16 +84,57 @@ def transmission_map(beam):
     tmaps = TransmissionMap({"n_pixels": (30, 30)})
     return tmaps.calculate((inner, outer), beam, det)
 
-@pytest.fixture
-def dummy_serializer():
-    d = DummySerializer()
-    d.start_object('test')
-    d.add_property('test_property', 100)
-    return d
-
-@pytest.fixture
-def attenuator_serializer():
+@pytest.fixture(scope='module')
+def blank_attenuator_serializer():
     a = AttenuatorSerializer()
     a.start_object('test')
     a.add_property(KEYS.SAMPLE_NUMBER, 0)
     return a
+
+@pytest.fixture(scope='module')
+def single_attenuator_serializer():
+    a = AttenuatorSerializer()
+    a.start_object('test')
+    a.add_property(KEYS.SAMPLE_NUMBER, 1)
+    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((0.0, 1.0, 40), units='mm'))
+    a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0), 'H2SO4')
+    a.add_property(KEYS.SAMPLEn_DENSITY.format(0), Q_('1.0 Mg/m**3'))
+    return a
+
+
+@pytest.fixture(scope='module')
+def double_attenuator_serializer():
+    a = AttenuatorSerializer()
+    a.start_object('test')
+    a.add_property(KEYS.SAMPLE_NUMBER, 2)
+    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((0.0, 1.0, 40), units='mm'))
+    a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0), 'H2SO4')
+    a.add_property(KEYS.SAMPLEn_DENSITY.format(0), Q_('1.0 g/cm**3'))
+    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(1), Q_((1.0, 1.2, 40), units='mm'))
+    a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(1), 'SiO2')
+    a.add_property(KEYS.SAMPLEn_DENSITY.format(1), Q_('2.1 g/cm**3'))
+    return a
+
+@pytest.fixture
+def beam_serializer(scope='module'):
+    b = BeamSerializer()
+    b.start_object('test')
+    b.add_property(KEYS.PRIMARY_BEAM_ENERGY, Q_('100keV'))
+    b.add_property(KEYS.PRIMARY_BEAM_DIRECTION, (0., 0., 1.))
+    b.add_property(KEYS.PRIMARY_BEAM_HALF_DIMENSIONS, Q_((1., 1.), 'mm'))
+    b.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL, False)
+    return b
+
+@pytest.fixture
+def detector_serializer(scope='module'):
+    d = DetectorSerializer()
+    d.start_object('test')
+    d.add_property(KEYS.DETECTOR_DISTANCE, Q_('0.25m'))
+    d.add_property(KEYS.PIXEL_SIZES, Q_((0.001, 0.001), 'm'))
+    d.add_property(KEYS.DETECTOR_ORIGIN, Q_((0,0,0), 'm'))
+    d.add_property(KEYS.DETECTOR_UI,  (0,1,0))
+    d.add_property(KEYS.DETECTOR_UK,  (0,0,1))
+    d.add_property(KEYS.DETECTOR_THICKNESS, Q_(1, 'mm'))
+    d.add_property(KEYS.DETECTOR_MATERIAL, 'CsI')
+    d.add_property(KEYS.DETECTOR_DENSITY, Q_('2g/cm**3'))
+    return d

@@ -1,10 +1,10 @@
 from copy import deepcopy
 
 import numpy as np
+import xraylib
 
 from .nexus_reader import VanillaNexusReader
 from ..constants import  J15NXS, KEYS
-frm 
 from grimpeur.core.units import Q_
 
 class J15NexusReader(VanillaNexusReader):
@@ -36,7 +36,10 @@ class J15NexusReader(VanillaNexusReader):
             self.params[KEYS.SAMPLEn_NAME.format(i)] = self._read_node(self.nodes.CONTAINERn_NAME.format(i))
             self.params[KEYS.SAMPLEn_DESCRIPTION.format(i)] = self._read_node(self.nodes.CONTAINERn_DESCRIPTION.format(i))
             self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(i)] = self._read_node(self.nodes.CONTAINERn_VOLUME_FRACTION.format(i))
-            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
+            # TODO this hack required until https://jira.diamond.ac.uk/browse/I15_1-1036 is resolved
+            # self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
+            dimensions = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
+            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = Q_(dimensions.magnitude, units='mm')
 
     def serialize(self, serializer):
         self._serialize_common(serializer, 'j15')
@@ -67,7 +70,6 @@ class J15NexusReader(VanillaNexusReader):
                 serializer.add_property(key, self.params[key])
             if i == 0:
                 # the special case of the sample, which has no dimensions currently in the nexus file
-
                 dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(1)])
                 dimensions[0] = 0
             else:

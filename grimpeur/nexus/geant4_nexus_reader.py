@@ -20,14 +20,14 @@ class G4NexusReader(VanillaNexusReader):
 
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):
             self.params[KEYS.SAMPLEn_ATOMS.format(i)] = self._read_node(self.nodes.SAMPLEn_ATOMS.format(i))
-            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
+            self.params[KEYS.SAMPLEn_HALF_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
             self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
 
     def addDetectorProperties(self, thickness=0.55, density=4.5, material='CsI'):
         self.params[KEYS.DETECTOR_THICKNESS] = Q_(thickness, 'mm')
         self.params[KEYS.DETECTOR_DENSITY] = Q_(density,'g/cm³')
-        self.params[KEYS.DETECTOR_MATERIAL] = Q_([material], None)
+        self.params[KEYS.DETECTOR_MATERIAL] = material
 
     def serialize(self, serializer):
         self._serialize_common(serializer, 'g4')
@@ -57,7 +57,7 @@ class G4NexusReader(VanillaNexusReader):
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), self.params[KEYS.SAMPLEn_ATOMS.format(i)])
             serializer.add_property(KEYS.SAMPLEn_DENSITY.format(i), self.params[KEYS.SAMPLEn_DENSITY.format(i)])
-            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i), self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])
+            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i), 2*self.params[KEYS.SAMPLEn_HALF_DIMENSIONS.format(i)])
             # need to convert list of atoms and mass fractions to chemical_formula
             atoms = self.params[KEYS.SAMPLEn_ATOMS.format(i)].astype(str)
             atomic_weights = [xraylib.AtomicWeight(xraylib.SymbolToAtomicNumber(x)) for x in atoms]

@@ -65,8 +65,8 @@ class DetectorSerializer:
         params[KEYS.DETECTOR_UI] = self._current_object[KEYS.DETECTOR_UI]
         params[KEYS.DETECTOR_UK] = self._current_object[KEYS.DETECTOR_UK]
         params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS].to('mm').magnitude # mm
-        params[KEYS.DETECTOR_MATERIAL] = self._current_object[KEYS.DETECTOR_MATERIAL]
-        params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY].to('g/cm³')
+        params[KEYS.DETECTOR_MATERIAL] = str(self._current_object[KEYS.DETECTOR_MATERIAL])
+        params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY].to('g/cm³').magnitude
         return Detector(params)
 
 class AttenuatorSerializer:
@@ -79,11 +79,11 @@ class AttenuatorSerializer:
     def get(self):
         params = {}
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
-            dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)] # TODO replace with Qpint when https://jira.diamond.ac.uk/browse/I15_1-1036
-            params[KEYS.SAMPLEn_RINNER.format(i)] = 1e2 * dimensions[0]/2 # cm, radius
-            params[KEYS.SAMPLEn_ROUTER.format(i)] = 1e2 * dimensions[1]/2 # cm, radius
+            dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('cm').magnitude/2
+            params[KEYS.SAMPLEn_RINNER.format(i)] = dimensions[0] # cm, radius
+            params[KEYS.SAMPLEn_ROUTER.format(i)] = dimensions[1]# cm, radius
             params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)]
-            params[KEYS.SAMPLEn_DENSITY.format(i)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)]
+            params[KEYS.SAMPLEn_DENSITY.format(i)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude
 
         return [Attenuator(params, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
 

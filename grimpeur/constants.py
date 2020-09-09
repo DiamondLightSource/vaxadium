@@ -41,6 +41,7 @@ class KEYS:
     SAMPLEn_ATOMS = 'sample{}_atoms'
     SAMPLEn_CHEMICAL_FORMULA = 'sample{}_formula'
     SAMPLEn_DENSITY = 'sample{}_density'
+    SAMPLEn_HALF_DIMENSIONS = 'sample{}_half_dimensions'
     SAMPLEn_DIMENSIONS = 'sample{}_dimensions'
     SAMPLEn_MASS_FRACTIONS = 'sample{}_mass_fractions'
     SAMPLEn_MATERIAL_NAME = 'sample{}_material_name'
