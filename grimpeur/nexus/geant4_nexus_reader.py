@@ -20,7 +20,7 @@ class G4NexusReader(VanillaNexusReader):
 
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):
             self.params[KEYS.SAMPLEn_ATOMS.format(i)] = self._read_node(self.nodes.SAMPLEn_ATOMS.format(i))
-            self.params[KEYS.SAMPLEn_HALF_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
+            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
             self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
 
@@ -42,9 +42,14 @@ class G4NexusReader(VanillaNexusReader):
         pixel_sizes = Q_(np.asarray((pixel_x, pixel_y)), 'm')
         serializer.add_property(KEYS.PIXEL_SIZES, pixel_sizes)
         serializer.add_property(KEYS.PIXEL_NUMBERS, data_shape)
-        detector_origin = Q_(np.asarray((0.305, 0.305, 0.234)), 'm')
+
+        origin_x = -self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude
+        origin_y = -self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude
+        origin_z = self.params[KEYS.DETECTOR_DISTANCE].to('m').magnitude
+
+        detector_origin = Q_(np.asarray((origin_x, origin_y, origin_z)), 'm')
         serializer.add_property(KEYS.DETECTOR_ORIGIN, detector_origin) # TODO bring this in from pyfai
-        serializer.add_property(KEYS.DETECTOR_UI, (-0.707, 0.707, 0)) # TODO bring this in from pyfai
+        serializer.add_property(KEYS.DETECTOR_UI, (1., 0.,  0.)) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UK, (0., 0., -1.)) # TODO bring this in from pyfai
         try:
             serializer.add_property(KEYS.DETECTOR_THICKNESS, self.params[KEYS.DETECTOR_THICKNESS])
@@ -57,7 +62,7 @@ class G4NexusReader(VanillaNexusReader):
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), self.params[KEYS.SAMPLEn_ATOMS.format(i)])
             serializer.add_property(KEYS.SAMPLEn_DENSITY.format(i), self.params[KEYS.SAMPLEn_DENSITY.format(i)])
-            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i), 2*self.params[KEYS.SAMPLEn_HALF_DIMENSIONS.format(i)])
+            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i), self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])
             # need to convert list of atoms and mass fractions to chemical_formula
             atoms = self.params[KEYS.SAMPLEn_ATOMS.format(i)].astype(str)
             atomic_weights = [xraylib.AtomicWeight(xraylib.SymbolToAtomicNumber(x)) for x in atoms]

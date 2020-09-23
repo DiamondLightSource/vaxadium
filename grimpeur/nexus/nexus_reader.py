@@ -17,9 +17,14 @@ def _(arg: bytes):
 def get_value(arg):
     return arg
 @get_value.register
+def _(arg: bytes):
+    return arg.decode()
+@get_value.register
 def _(arg:np.ndarray):
     if len(arg) == 1:
-        return arg[0]
+        return get_value(arg[0])
+    elif isinstance(arg[0], bytes): # who puts an isinstance in a singledispatch
+        return arg.astype(str)
     else:
         return arg
 

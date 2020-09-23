@@ -14,7 +14,7 @@ class J15NexusReader(VanillaNexusReader):
     def _read(self):
         hack = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
 
-        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = Q_(hack, 'um') # TODO https://jira.diamond.ac.uk/browse/I15_1-1030
+        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = Q_(hack.magnitude, 'um') # TODO https://jira.diamond.ac.uk/browse/I15_1-1030
         self.params[KEYS.PIXEL_SIZE_SLOW] = self._read_node(self.nodes.PIXEL_SIZE_SLOW)
         self.params[KEYS.PIXEL_SIZE_FAST] = self._read_node(self.nodes.PIXEL_SIZE_FAST)
         self.params[KEYS.DETECTOR_THICKNESS] = self._read_node(self.nodes.DETECTOR_THICKNESS)
@@ -24,7 +24,9 @@ class J15NexusReader(VanillaNexusReader):
         self.params[KEYS.BACKGROUND_FILEPATH] = self._read_node(self.nodes.BACKGROUND_FILEPATH)[0]
         # Read the sample
         self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._read_node(self.nodes.SAMPLE_CHEMICAL_FORMULA)
-        self.params[KEYS.SAMPLEn_DENSITY.format(0)] = self._read_node(self.nodes.SAMPLE_DENSITY)
+        hack = self._read_node(self.nodes.SAMPLE_DENSITY)
+        self.params[KEYS.SAMPLEn_DENSITY.format(0)] = Q_(hack.magnitude, 'g/cm³') # TODO https://jira.diamond.ac.uk/browse/I15_1-1040
+
         self.params[KEYS.SAMPLEn_NAME.format(0)] = self._read_node(self.nodes.SAMPLE_NAME)
         self.params[KEYS.SAMPLEn_DESCRIPTION.format(0)] = self._read_node(self.nodes.SAMPLE_DESCRIPTION)
         self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(0)] = self._read_node(self.nodes.SAMPLE_VOLUME_FRACTION)
@@ -32,7 +34,8 @@ class J15NexusReader(VanillaNexusReader):
         self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.CONTAINERS) # one container is background; sample is not container
         for i in range(1, self.params[KEYS.SAMPLE_NUMBER]):
             self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._read_node(self.nodes.CONTAINERn_CHEMICAL_FORMULA.format(i))
-            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i))
+            hack = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i)) # https://jira.diamond.ac.uk/browse/I15_1-1040
+            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = Q_(hack.magnitude, 'g/cm³') # https://jira.diamond.ac.uk/browse/I15_1-1040
             self.params[KEYS.SAMPLEn_NAME.format(i)] = self._read_node(self.nodes.CONTAINERn_NAME.format(i))
             self.params[KEYS.SAMPLEn_DESCRIPTION.format(i)] = self._read_node(self.nodes.CONTAINERn_DESCRIPTION.format(i))
             self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(i)] = self._read_node(self.nodes.CONTAINERn_VOLUME_FRACTION.format(i))
@@ -71,10 +74,12 @@ class J15NexusReader(VanillaNexusReader):
             if i == 0:
                 # the special case of the sample, which has no dimensions currently in the nexus file
                 dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(1)])
-                dimensions[0] = 0
+                dimensions.magnitude[0] = 0
             else:
                 dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])[[1,0,2]]# j15 dim order is outer, inner, length
             serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i),dimensions ) 
             xrl_compound = xraylib.CompoundParser(self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)])
             atoms = [xraylib.AtomicNumberToSymbol(x) for x in xrl_compound['Elements']]
+            mass_fractions = xrl_compound['massFractions']
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), atoms)
+            serializer.add_property(KEYS.SAMPLEn_MASS_FRACTIONS.format(i), mass_fractions)

@@ -2,6 +2,8 @@ from grimpeur.transmission import Beam
 from grimpeur.transmission import Attenuator
 from grimpeur.core.detector import Detector
 from grimpeur.constants import KEYS
+from grimpeur.g4diffsim.macro_maker import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
+        G4PhysicsMacro, G4SampleMacro, G4BeamMacro, G4WorldMacro)
 
 class NexusSerializer:
     def serialize(self, serializable, format):
@@ -19,11 +21,12 @@ class SerializerFactory:
             return AttenuatorSerializer()
         elif format == 'dummy':
             return DummySerializer()
+        elif format == 'g4diffsim':
+            return Geant4MacrosSerializer()
         else:
             raise ValueError(format)
 
 factory = SerializerFactory()
-
 
 class DummySerializer:
     def __init__(self):
@@ -35,13 +38,7 @@ class DummySerializer:
     def get(self):
         return self._current_object
 
-class BeamSerializer:
-    def __init__(self):
-        self._current_object = None
-    def start_object(self, source):
-        self._current_object = { 'from' : source }
-    def add_property(self, name, value):
-        self._current_object[name] = value
+class BeamSerializer(DummySerializer):
     def get(self):
         params = {}
         params[KEYS.PRIMARY_BEAM_ENERGY] = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to('keV').magnitude # keV
@@ -50,13 +47,7 @@ class BeamSerializer:
         params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS] = self._current_object[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS].to('mm').magnitude
         return Beam(params)
 
-class DetectorSerializer:
-    def __init__(self):
-        self._current_object = None
-    def start_object(self, source):
-        self._current_object = { 'from' : source }
-    def add_property(self, name, value):
-        self._current_object[name] = value
+class DetectorSerializer(DummySerializer):
     def get(self):
         params = {}
         params[KEYS.DETECTOR_DISTANCE] = self._current_object[KEYS.DETECTOR_DISTANCE].to('mm').magnitude # mm
@@ -69,13 +60,7 @@ class DetectorSerializer:
         params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY].to('g/cm³').magnitude
         return Detector(params)
 
-class AttenuatorSerializer:
-    def __init__(self):
-        self._current_object = None
-    def start_object(self, source):
-        self._current_object = { 'from' : source }
-    def add_property(self, name, value):
-        self._current_object[name] = value
+class AttenuatorSerializer(DummySerializer):
     def get(self):
         params = {}
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
@@ -87,3 +72,45 @@ class AttenuatorSerializer:
 
         return [Attenuator(params, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
 
+class Geant4MacrosSerializer(DummySerializer):
+    def get(self):
+        world = G4WorldMacro()
+        physics = G4PhysicsMacro()
+        materials = G4MaterialsMacro()
+        beam = G4BeamMacro()
+        samples = G4SampleMacro()
+        detector = G4DetectorMacro()
+
+        for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
+            sample_name = self._current_object[KEYS.SAMPLEn_NAME.format(i)] + '_{}'.format(i)
+            material_name = sample_name + '_material'
+            materials.addMaterial(
+                    material_name,
+                    self._current_object[KEYS.SAMPLEn_ATOMS.format(i)],
+                    self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude,
+                    self._current_object[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)]
+                    )
+            samples.addSample(
+                    sample_name,
+                    list(self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('mm').magnitude),
+                    material_name
+                    )
+        pb_energy = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to('keV').magnitude
+        pb_half_x, pb_half_y = self._current_object[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS].to('mm').magnitude
+        beam.addBeam(
+                2000,
+                2 * pb_energy,
+                pb_energy,
+                pb_half_x,
+                pb_half_y
+                )
+        detector.addDiffractionDetector(
+                20, #distance in cm
+                101,
+                101,
+                [51., 51., 0.01],
+                1000,
+                80.
+                )
+
+        return [world, beam, physics, materials, samples, detector]
