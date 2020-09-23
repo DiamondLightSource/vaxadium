@@ -1,7 +1,7 @@
 """Main module."""
 import json
 
-class Grimpeur(object):
+class Vaxadium(object):
     def __init__(self,config_fp):
         self.experiment = None
         self.simulation = None

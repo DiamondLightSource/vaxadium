@@ -1,8 +1,8 @@
-from grimpeur.transmission import Beam
-from grimpeur.transmission import Attenuator
-from grimpeur.core.detector import Detector
-from grimpeur.constants import KEYS
-from grimpeur.g4diffsim.macro_maker import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
+from vaxadium.transmission import Beam
+from vaxadium.transmission import Attenuator
+from vaxadium.core.detector import Detector
+from vaxadium.constants import KEYS
+from vaxadium.g4diffsim.macro_maker import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
         G4PhysicsMacro, G4SampleMacro, G4BeamMacro, G4WorldMacro)
 
 class NexusSerializer:

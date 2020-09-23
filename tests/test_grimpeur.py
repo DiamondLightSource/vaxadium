@@ -1,5 +1,5 @@
 import pytest
 
-from grimpeur import grimpeur
+from vaxadium import vaxadium
 
 

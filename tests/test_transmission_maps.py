@@ -1,9 +1,9 @@
 import pytest
 
-from grimpeur.transmission.attenuator import Attenuator
-from grimpeur.transmission.beam import Beam
-from grimpeur.core.detector import Detector
-from grimpeur.transmission.transmission_map import TransmissionMap
+from vaxadium.transmission.attenuator import Attenuator
+from vaxadium.transmission.beam import Beam
+from vaxadium.core.detector import Detector
+from vaxadium.transmission.transmission_map import TransmissionMap
 
 @pytest.mark.slow
 def test_shape_of_map(transmission_map):

@@ -1,4 +1,4 @@
-"""Top-level package for Grimpeur."""
+"""Top-level package for Vaxadium."""
 
 __author__ = """Dean S. Keeble"""
 __email__ = 'dean.keeble@diamond.ac.uk'

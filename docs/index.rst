@@ -1,4 +1,4 @@
-Welcome to Grimpeur's documentation!
+Welcome to Vaxadium's documentation!
 ======================================
 
 .. toctree::

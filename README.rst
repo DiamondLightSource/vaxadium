@@ -1,30 +1,30 @@
 ========
-Grimpeur
+Vaxadium
 ========
 
 
-.. image:: https://img.shields.io/pypi/v/grimpeur.svg
-        :target: https://pypi.python.org/pypi/grimpeur
+.. image:: https://img.shields.io/pypi/v/vaxadium.svg
+        :target: https://pypi.python.org/pypi/vaxadium
 
-.. image:: https://img.shields.io/travis/fer45166/grimpeur.svg
-        :target: https://travis-ci.com/fer45166/grimpeur
+.. image:: https://img.shields.io/travis/fer45166/vaxadium.svg
+        :target: https://travis-ci.com/fer45166/vaxadium
 
-.. image:: https://readthedocs.org/projects/grimpeur/badge/?version=latest
-        :target: https://grimpeur.readthedocs.io/en/latest/?badge=latest
+.. image:: https://readthedocs.org/projects/vaxadium/badge/?version=latest
+        :target: https://vaxadium.readthedocs.io/en/latest/?badge=latest
         :alt: Documentation Status
 
 
-.. image:: https://pyup.io/repos/github/fer45166/grimpeur/shield.svg
-     :target: https://pyup.io/repos/github/fer45166/grimpeur/
+.. image:: https://pyup.io/repos/github/fer45166/vaxadium/shield.svg
+     :target: https://pyup.io/repos/github/fer45166/vaxadium/
      :alt: Updates
 
 
 
-Grimpeur uses simulations to normalise x-ray scattering data, and can scale anything. 
+Vaxadium uses simulations to normalise x-ray scattering data, and can scale anything. 
 
 
 * Free software: BSD license
-* Documentation: https://grimpeur.readthedocs.io.
+* Documentation: https://vaxadium.readthedocs.io.
 
 
 Features

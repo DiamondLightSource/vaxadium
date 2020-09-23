@@ -1,6 +1,6 @@
 import pytest
 
-from grimpeur.transmission.beam import Beam
+from vaxadium.transmission.beam import Beam
 
 def test_beam_x_function(beam):
     assert beam.beam_x == beam.elliptical_beam_x

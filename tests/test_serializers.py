@@ -1,12 +1,12 @@
 import pytest
 import numpy as np
 
-from grimpeur.nexus.serializers import DummySerializer, BeamSerializer, DetectorSerializer, AttenuatorSerializer
-from grimpeur.constants import KEYS
-from grimpeur.transmission.beam import Beam
-from grimpeur.core.detector import Detector
-from grimpeur.transmission.attenuator import Attenuator
-from grimpeur.core.units import Q_
+from vaxadium.nexus.serializers import DummySerializer, BeamSerializer, DetectorSerializer, AttenuatorSerializer
+from vaxadium.constants import KEYS
+from vaxadium.transmission.beam import Beam
+from vaxadium.core.detector import Detector
+from vaxadium.transmission.attenuator import Attenuator
+from vaxadium.core.units import Q_
 
 def test_dummy_serializer():
     d= DummySerializer()

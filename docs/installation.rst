@@ -8,13 +8,13 @@ Installation
 Stable release
 --------------
 
-To install Grimpeur, run this command in your terminal:
+To install Vaxadium, run this command in your terminal:
 
 .. code-block:: console
 
-    $ pip install grimpeur
+    $ pip install vaxadium
 
-This is the preferred method to install Grimpeur, as it will always install the most recent stable release.
+This is the preferred method to install Vaxadium, as it will always install the most recent stable release.
 
 If you don't have `pip`_ installed, this `Python installation guide`_ can guide
 you through the process.
@@ -26,19 +26,19 @@ you through the process.
 From sources
 ------------
 
-The sources for Grimpeur can be downloaded from the `Github repo`_.
+The sources for Vaxadium can be downloaded from the `Github repo`_.
 
 You can either clone the public repository:
 
 .. code-block:: console
 
-    $ git clone git://github.com/fer45166/grimpeur
+    $ git clone git://github.com/fer45166/vaxadium
 
 Or download the `tarball`_:
 
 .. code-block:: console
 
-    $ curl -OJL https://github.com/fer45166/grimpeur/tarball/master
+    $ curl -OJL https://github.com/fer45166/vaxadium/tarball/master
 
 Once you have a copy of the source, you can install it with:
 
@@ -47,5 +47,5 @@ Once you have a copy of the source, you can install it with:
     $ python setup.py install
 
 
-.. _Github repo: https://github.com/fer45166/grimpeur
-.. _tarball: https://github.com/fer45166/grimpeur/tarball/master
+.. _Github repo: https://github.com/fer45166/vaxadium
+.. _tarball: https://github.com/fer45166/vaxadium/tarball/master

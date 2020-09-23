@@ -3,7 +3,7 @@ import xraylib
 
 from .nexus_reader import VanillaNexusReader
 from ..constants import G4NXS, KEYS
-from grimpeur.core.units import Q_
+from vaxadium.core.units import Q_
 
 class G4NexusReader(VanillaNexusReader):
     def __init__(self):

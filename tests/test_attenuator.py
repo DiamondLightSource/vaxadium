@@ -3,9 +3,9 @@ import pytest
 
 import xraylib
 
-from grimpeur.transmission.attenuator import Attenuator
-from grimpeur.transmission.beam import Beam
-from grimpeur.constants import KEYS
+from vaxadium.transmission.attenuator import Attenuator
+from vaxadium.transmission.beam import Beam
+from vaxadium.constants import KEYS
 
 # Test semicircular_path class function
 def test_semicircular_path_upstream():

@@ -1,12 +1,12 @@
 import pytest
 
-from grimpeur.transmission import Beam
-from grimpeur.transmission import Attenuator
-from grimpeur.core.detector import Detector
-from grimpeur.transmission import TransmissionMap
-from grimpeur.constants import KEYS
-from grimpeur.nexus.serializers import AttenuatorSerializer, BeamSerializer, DetectorSerializer
-from grimpeur.core.units import Q_
+from vaxadium.transmission import Beam
+from vaxadium.transmission import Attenuator
+from vaxadium.core.detector import Detector
+from vaxadium.transmission import TransmissionMap
+from vaxadium.constants import KEYS
+from vaxadium.nexus.serializers import AttenuatorSerializer, BeamSerializer, DetectorSerializer
+from vaxadium.core.units import Q_
 
 
 ################

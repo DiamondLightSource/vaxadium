@@ -4,7 +4,7 @@ import numpy as np
 import xraylib
 
 from ..constants import  KEYS
-from grimpeur.core.units import Q_
+from vaxadium.core.units import Q_
 
 @singledispatch
 def get_units(arg):

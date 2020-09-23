@@ -2,6 +2,6 @@
 Usage
 =====
 
-To use Grimpeur in a project::
+To use Vaxadium in a project::
 
-    import grimpeur
+    import vaxadium

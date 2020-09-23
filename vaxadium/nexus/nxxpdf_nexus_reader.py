@@ -5,7 +5,7 @@ import xraylib
 
 from .nexus_reader import VanillaNexusReader
 from ..constants import  J15NXS, KEYS
-from grimpeur.core.units import Q_
+from vaxadium.core.units import Q_
 
 class J15NexusReader(VanillaNexusReader):
     def __init__(self):

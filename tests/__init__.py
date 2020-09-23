@@ -1,1 +1,1 @@
-"""Unit test package for grimpeur."""
+"""Unit test package for vaxadium."""
