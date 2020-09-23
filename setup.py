@@ -31,7 +31,7 @@ setup(
         'Programming Language :: Python :: 3.7',
         'Programming Language :: Python :: 3.8',
     ],
-    description="Vaxadium uses simulations to normalise x-ray scattering data, and can scale anything. ",
+    description="Vaxadium uses simulations to normalise x-ray scattering data. ",
     entry_points={
         'console_scripts': [
             'vaxadium=vaxadium.cli:main',

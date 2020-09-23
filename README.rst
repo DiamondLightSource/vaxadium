@@ -20,7 +20,7 @@ Vaxadium
 
 
 
-Vaxadium uses simulations to normalise x-ray scattering data, and can scale anything. 
+Vaxadium uses simulations to normalise x-ray scattering data. 
 
 
 * Free software: BSD license
