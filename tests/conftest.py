@@ -101,7 +101,6 @@ def single_attenuator_serializer():
     a.add_property(KEYS.SAMPLEn_DENSITY.format(0), Q_('1.0 Mg/m**3'))
     return a
 
-
 @pytest.fixture(scope='module')
 def double_attenuator_serializer():
     a = AttenuatorSerializer()

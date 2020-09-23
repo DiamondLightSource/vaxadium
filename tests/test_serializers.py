@@ -111,7 +111,7 @@ def test_double_attenuator_serializer_output_densities(double_attenuator_seriali
     assert double_attenuator_serializer.get()[0].density == pytest.approx(1)
     assert double_attenuator_serializer.get()[1].density == pytest.approx(2.1)
 
-
+#---------------------------------------------------------------------------------------------------
 
 
 
