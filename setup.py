@@ -34,7 +34,8 @@ setup(
     description="Vaxadium uses simulations to normalise x-ray scattering data. ",
     entry_points={
         'console_scripts': [
-            'vaxadium=vaxadium.cli:main',
+            'vaxadium.macros=vaxadium.cli_macros:main',
+            'vaxadium.scale =vaxadium.cli_scale:main',
         ],
     },
     install_requires=requirements,
