@@ -2,7 +2,7 @@ from vaxadium.transmission import Beam
 from vaxadium.transmission import Attenuator
 from vaxadium.core.detector import Detector
 from vaxadium.constants import KEYS
-from vaxadium.g4diffsim.macro_maker import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
+from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
         G4PhysicsMacro, G4SampleMacro, G4BeamMacro, G4WorldMacro)
 
 class NexusSerializer:

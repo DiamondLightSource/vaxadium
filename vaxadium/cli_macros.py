@@ -1,8 +1,8 @@
 """Console script for vaxadium.macro"""
 import argparse
 import sys
-import vaxadium
 
+from vaxadium.g4diffsim.macro_maker import MacroMaker
 
 def main(nxxpdf_fp, output_fp):
     """
@@ -10,7 +10,7 @@ def main(nxxpdf_fp, output_fp):
     This creates a macro file suitable for launching g4diffsim from an 
     nxxpdf nexus file.
     """
-    macro_maker = vaxadium.g4diffsim.MacroMaker()
+    macro_maker = MacroMaker()
     macro_maker.make(nxxpdf_fp, output_fp)
     return 0
 
