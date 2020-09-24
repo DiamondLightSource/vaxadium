@@ -1,4 +1,4 @@
-from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
+from vaxadium.nexus.nxxpdf_nexus_reader import J15NexusReader
 from vaxadium.nexus.serializers import NexusSerializer
 
 nexus_serializer = NexusSerializer()
@@ -7,11 +7,10 @@ class MacroMaker():
     def __init__(self):
         self.nxxpdf = ''
         self.output = ''
-        self._nxs = G4NexusReader()
+        self._nxs = J15NexusReader()
         self.macros = []
     def _read(self, nxxpdf_fp):
         self._nxs.read(nxxpdf_fp)
-        self._nxs.addDetectorProperties()
     def _make(self):
         self.macros = nexus_serializer.serialize(self._nxs,'g4diffsim')
     def echo(self):

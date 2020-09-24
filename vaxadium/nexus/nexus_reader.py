@@ -34,6 +34,7 @@ class VanillaNexusReader(object):
         self.params = {}
         self.nodes = nodes
     def _open(self, filename):
+        self.filename = filename
         try:
             self.f = h5py.File(filename, 'r')
         except:
@@ -58,7 +59,11 @@ class VanillaNexusReader(object):
         self._read()
         self._close()
     def _read_node(self, address):
-        node = self.f[address]
+        try:
+            node = self.f[address]
+        except KeyError:
+            print('Key not found in file; key = {}; file = {}'.format(address,self.filename))
+            raise
         value = get_value(node[()])
         if 'units' in node.attrs.keys():
             units = get_units(node.attrs['units'])
