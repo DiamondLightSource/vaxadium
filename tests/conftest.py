@@ -67,7 +67,7 @@ def transmission_map(beam):
                     KEYS.DETECTOR_UK: [0., 0., -1.],
                     KEYS.DETECTOR_THICKNESS: 0.5, # mm
                     KEYS.DETECTOR_MATERIAL: "CsI",
-                    KEYS.DETECTOR_DENSITY: 4.5}) # g/cm³
+                    KEYS.DETECTOR_DENSITY: 4.5}) # g/cm**3
 
     inner = Attenuator({KEYS.SAMPLEn_RINNER.format(''):0.0,
                         KEYS.SAMPLEn_ROUTER.format(''):cap_in,

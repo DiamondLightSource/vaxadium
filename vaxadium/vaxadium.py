@@ -1,17 +1,113 @@
 """Main module."""
 import json
+import logging
+from pathlib import Path
+from vaxadium.nexus.nxxpdf_nexus_reader import J15NexusReader
+from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
+from vaxadium.g4diffsim.pre_processor import G4PreProcessor
+from vaxadium.g4diffsim.extractor import G4Extractor
+from vaxadium.configuration import CKEYS, defaultconfig
+from vaxadium import vlog
+logger = logging.getLogger(__name__)
 
-class Vaxadium(object):
-    def __init__(self,config_fp):
-        self.experiment = None
-        self.simulation = None
-        with open(config_fp, 'r') as f:
-            self.config = json.load(f)
-    def addExperiment(self,experiment):
-        self.experiment = experiment
-    def addSimulation(self,simulation):
-        self.simulation = simulation
+class Scaler(object):
+    _f_handler = None
+
+    def __init__(self, nxxpdf_filepath=None, config_dict={}, config_filepath=None):
+        self._log_message = None
+        config_from_file = self.load_config_path(config_filepath)
+        self.config = {**defaultconfig, **config_from_file, **config_dict}
+        self.setup_logger(self.config[CKEYS.LOGFILE_PATH])
+        logger.info('Scaler object constructed')
+
+        if self._log_message is not None:
+            logger.error(self._log_message)
+            self._log_message = None
+
+        for k,v in config_from_file.items():
+            if k in config_dict:
+                warning = 'Duplicate configuration supplied, key = {}.'.format(k)
+                warning += ' Overwriting config file value ({})'.format(v)
+                warning += ' with value from dictionary ({})'.format(config_dict[k])
+                logger.warning(warning)
+
+    def load_config_path(self, config_path):
+        try:
+            with open(config_path, 'r') as f:
+                config = json.load(f)
+                return config
+        except FileNotFoundError:
+            self._log_message = 'Config file ({}) cannot be found'.format(config_path)
+            return {}
+        except TypeError:
+            return {}
+
+    @classmethod
+    def setup_logger(self, filename):
+        if self._f_handler is not None:
+            logger.warning('a log file handler is already set up in this workspace.')
+            return 1
+        if filename is not None:
+            path = Path(filename).expanduser().absolute()
+            f_handler = logging.FileHandler(path, mode='w')
+            f_handler.setLevel(logging.DEBUG)
+            f_format = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+            f_handler.setFormatter(f_format)
+            vlog.addHandler(f_handler)
+            self._f_handler = f_handler
+
     def scale(self):
+        """ the top level method. This is going to spell out step by step the
+        methods that are going to be used. should take the form of sekf.this and seld.that()
+        all of the config will be in the .config object.
+
+        for the moment, we will spoof the database with our own mini version? (will need ispby
+        instance codes) for both transmission map paths and simulationS capital s to emphasise
+        we need this to find the simulation of the container
+
+        """
+        self.getthesimulations()
+        self.openthenxsfiles()
+        self.preprocessing() # does both experimental files and sims
+        self.iteratescaling()
+        self.postprocessing()
+        self.saveoroutputorsomething()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    def load_config(self, config_filepath):
+        with open(config_filepath, 'r') as f:
+            self.config = json.load(f)
+    def load_experimental(self, experimental_filepath):
+        self.exp = J15NexusReader()
+        self.exp.read(experimental_filepath)
+    def load_simulation(self, simulation_filepath):
+        self.sim = G4NexusReader()
+        self.sim.read(simulation_filepath)
+    def pre_process(self):
+        #pre processes everything?
+        pass
+    def extract_geant4(self):
+        pass
+        #call extract on the
+    def scale(self):
+        # the preprocessor corrects for the non ideal detector,
+        g4_pre_processor = G4PreProcessor()
+        g4_pre_processor.process(self.sim)
+
+        g4_extractor = G4Extractor()
+
         """
         The main processing instruction
         what does this need to do, and what does it need to do it?
@@ -35,8 +131,6 @@ class Vaxadium(object):
             > method to calculate the sum of the f**2s
             > method to calculate rho
             > method to calculate g0-1
-
-
 
         step 2 - Do the extraction from the simulation
         ----------------------------------------------
@@ -83,7 +177,7 @@ class Vaxadium(object):
         o lorch FT (s(q) -> h(r) -> g(r) -> d(r)
 
 
-        
+
 
 
 
@@ -101,11 +195,11 @@ class Vaxadium(object):
         step 1 - collect the classes we need
 
 
-        step 2 - (when does this happpen? - when the file is on disk? you've already wreitten a thing which open the i15-1-12345.nxs file and 
+        step 2 - (when does this happpen? - when the file is on disk? you've already wreitten a thing which open the i15-1-12345.nxs file and
                  spaffs a bunch of stuff into json files. But we need the calibration, and saving that in a json file to just try and parse it
                  sounds like shit to me. So the thing that creates the transmission map needs to know the real calibration, which we'll just
                  open directly from the file. The simultion doesn't need that (in fact, it's better that every simulation is comparable so
-                 should not just be done from the file but shiould be done against the same config every time. 
+                 should not just be done from the file but shiould be done against the same config every time.
                  so from a zocalo perspective, step 1 is open the file and get the json file, which allows this step and the simulation to
                  take place simulataneously
 
@@ -115,10 +209,10 @@ class Vaxadium(object):
 
                  i guess we need different things shrug
 
-                 so this opens the file, make an ai from the calibration, and constructs the attenuators, and gets the beam energy and size, 
-                 and does it, and saves it in a file how much overlap is there? 
+                 so this opens the file, make an ai from the calibration, and constructs the attenuators, and gets the beam energy and size,
+                 and does it, and saves it in a file how much overlap is there?
 
-                  
+
 
         """
         pass

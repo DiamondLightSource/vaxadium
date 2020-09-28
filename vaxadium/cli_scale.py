@@ -4,30 +4,9 @@ import sys
 import vaxadium
 
 
-def main(experiment_fp, simulation_fp, config_fp, transmission_fp):
+def main():
     """Console script for vaxadium."""
-    transmission = vaxadium.Transmission(transmission_fp)
-
-    experiment = vaxadium.Experiment(experiment_fp, transmission)
-    simulation = vaxadium.Simulation(simulations_fp, transmission)
-
-    processor = vaxadium.Processor(config_fp)
-    processor.addExperiment(experiment)
-    processor.addSimulation(simulation)
-
-    processor.process()
-
-    #probably more stuff here at some point...
-    #   file saving?
-
-
-
-
-    return 0
-
-
-if __name__ == "__main__":
-    text = "collects a simulation, data, config, and transmission maps to scale data and make a PDF"
+    text = "collects a simulation, data, and config, and scales the data"
 
     parser = argparse.ArgumentParser(description = text)
     parser.add_argument("-s","--simulation",
@@ -45,12 +24,20 @@ if __name__ == "__main__":
                         required=True,
                         dest = 'config_fp',
                         help="filepath to config json file"),
-    parser.add_argument("-t","--transmission",
-                        type=str,
-                        required=True,
-                        dest = 'transmission_fp',
-                        help="filepath to transmission maps nxs file")
 
     args = parser.parse_args()
+    
+    scaler = vaxadium.Scaler(
+            args.experiment_fp,
+            args.simulations_fp, 
+            args.config_fp
+            )
 
-    sys.exit(main(args.experiment_fp, args.simulation_fp, args.config_fp, args.transmission_fp))# pragma: no cover
+    scaler.prepare()
+    scaler.scale()
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main()) # pragma: no cover
