@@ -66,6 +66,51 @@ class Scaler(object):
             vlog.addHandler(f_handler)
             self._f_handler = f_handler
 
+    def open_experiment_file(self):
+        """
+        opens the file....
+
+        """
+        pass
+
+    def get_simulations(self):
+        """
+        inspect nxs file, look for number of data files involved in total and therfore number of sims required
+        inspect config for paths to those sims
+        for each sim not present, serialise into a mac and run (need to consider an mpi call here? raise NotImplementedError!
+
+        for eachi simliation result found following that, make a g4nxswrapperthing
+
+        """
+        pass
+    def get_nxs_files(self):
+        """
+        open each of the nxs files found in the main file
+        """
+    def preprocess(self):
+        """
+        is going to do fitting, absorption correction calcs, ....
+        for simulation in self.simulations:
+            preprocessor = g4preprocessor()
+            preprocessor.process(simulation)
+        for experiment in self.experiments:
+            preprocessor = nxxpdfpreprocessor()
+            preprocessor.process(experiment)
+        """
+        pass
+    def iterate_scaling(self):
+        """
+        dot he famous loop
+        """
+        pass
+    def postprocess(self):
+        """
+        final scaling, integration, top hat, lorch, ft...
+        """
+        pass
+    def save_output(self):
+        pass
+
     def scale(self):
         """ the top level method. This is going to spell out step by step the
         methods that are going to be used. should take the form of sekf.this and seld.that()
@@ -76,12 +121,12 @@ class Scaler(object):
         we need this to find the simulation of the container
 
         """
-        self.getthesimulations()
-        self.openthenxsfiles()
-        self.preprocessing() # does both experimental files and sims
-        self.iteratescaling()
-        self.postprocessing()
-        self.saveoroutputorsomething()
+        self.get_simulations()
+        self.get_nxs_files()
+        self.preprocess()
+        self.iterate_scaling()
+        self.postprocess()
+        self.save_output()
 
 
 
