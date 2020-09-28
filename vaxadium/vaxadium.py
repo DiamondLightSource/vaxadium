@@ -4,8 +4,6 @@ import logging
 from pathlib import Path
 from vaxadium.nexus.nxxpdf_nexus_reader import J15NexusReader
 from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
-from vaxadium.g4diffsim.pre_processor import G4PreProcessor
-from vaxadium.g4diffsim.extractor import G4Extractor
 from vaxadium.configuration import CKEYS, defaultconfig
 from vaxadium import vlog
 logger = logging.getLogger(__name__)
@@ -15,6 +13,7 @@ class Scaler(object):
 
     def __init__(self, nxxpdf_filepath=None, config_dict={}, config_filepath=None):
         self._log_message = None
+        self.nxxpdf_filepath = nxxpdf_filepath
         config_from_file = self.load_config_path(config_filepath)
         self.config = {**defaultconfig, **config_from_file, **config_dict}
         self.setup_logger(self.config[CKEYS.LOGFILE_PATH])
@@ -30,6 +29,17 @@ class Scaler(object):
                 warning += ' Overwriting config file value ({})'.format(v)
                 warning += ' with value from dictionary ({})'.format(config_dict[k])
                 logger.warning(warning)
+
+    def __str__(self):
+        i = 80
+        line = '-'*i
+        text = [line,'|{1:^{0}}|'.format(i-2, 'Vaxadium Scaler object'),line]
+        text += ['nxxpdf filepath = {}'.format(self.nxxpdf_filepath), line]
+        text += ['Current Configuration:']
+        for k,v in self.config.items():
+            text += ['{:>20} : {}'.format(k,v)]
+        text += [line]
+        return '\n'.join(text)
 
     def load_config_path(self, config_path):
         try:
