@@ -27,6 +27,7 @@ class SerializerFactory:
             raise ValueError(format)
 
 factory = SerializerFactory()
+nexus_serialiser = NexusSerializer()
 
 class DummySerializer:
     def __init__(self):
@@ -114,3 +115,6 @@ class Geant4MacrosSerializer(DummySerializer):
                 )
 
         return [world, beam, physics, materials, samples, detector]
+
+
+

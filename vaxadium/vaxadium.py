@@ -4,8 +4,11 @@ import logging
 from pathlib import Path
 from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
+from vaxadium.nexus.serializers import nexus_serialiser
 from vaxadium.configuration import CKEYS, defaultconfig
+from vaxadium.constants import KEYS
 from vaxadium import vlog
+
 logger = logging.getLogger(__name__)
 
 class Scaler(object):
@@ -14,6 +17,7 @@ class Scaler(object):
     def __init__(self, nxxpdf_filepath=None, config_dict={}, config_filepath=None):
         self._log_message = None
         self.nxxpdf_filepath = nxxpdf_filepath
+        self.nxxpdf = NxxpdfNexusReader()
         config_from_file = self.load_config_path(config_filepath)
         self.config = {**defaultconfig, **config_from_file, **config_dict}
         self.setup_logger(self.config[CKEYS.LOGFILE_PATH])
@@ -66,12 +70,22 @@ class Scaler(object):
             vlog.addHandler(f_handler)
             self._f_handler = f_handler
 
-    def open_experiment_file(self):
+    @property
+    def n(self):
+        if KEYS.SAMPLE_NUMBER in self.nxxpdf.params.keys():
+            return self.nxxpdf.params[KEYS.SAMPLE_NUMBER]
+        else:
+            return 0
+
+    def open_experiment_file(self, filename = None):
         """
         opens the file....
-
         """
-        pass
+        if filename is not None:
+            self.nxxpdf_filepath = filename
+
+        _filename = Path(self.nxxpdf_filepath).expanduser().absolute()
+        self.nxxpdf.read(_filename)
 
     def get_simulations(self):
         """
@@ -80,13 +94,31 @@ class Scaler(object):
         for each sim not present, serialise into a mac and run (need to consider an mpi call here? raise NotImplementedError!
 
         for eachi simliation result found following that, make a g4nxswrapperthing
-
+        
+        hmmm. feels clunky, since the information for which simuilation nxs file to use is in the supplied config and not in the nxxpdf
+        furthermore this makes the nxxpdf object critical and we're keen to make it accessible for data not stored in this format. 
+        so makle an EXPERIMENT class whcih can be serialized from the nxs, or created by the user.
+        what does this class need to do? 
+            * have a list of components (not sure what class they are at this point - basically an attenuator?
+                > each component has a simulation object
+                    - each simulation object 
+        
+        so how would one construct this experiment object from interactive mode or a json? 
+        experiment
         """
-        pass
+        self.experiment = nexus_serialiser(self.nxxpdf, 'experiment')
+
+        sims_required = nexus_serialiser(self.nxxpdf, 'simulations')
+        for sim in sims_required:
+            # try and find the relevant information in the configuration for this simulation
+            try:
+
+
     def get_nxs_files(self):
         """
-        open each of the nxs files found in the main file
+        open each of the (other) nxs files found in the main file
         """
+        pass
     def preprocess(self):
         """
         is going to do fitting, absorption correction calcs, ....
