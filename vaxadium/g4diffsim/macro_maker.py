@@ -1,4 +1,4 @@
-from vaxadium.nexus.nxxpdf_nexus_reader import J15NexusReader
+from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.nexus.serializers import NexusSerializer
 
 nexus_serializer = NexusSerializer()
@@ -7,7 +7,7 @@ class MacroMaker():
     def __init__(self):
         self.nxxpdf = ''
         self.output = ''
-        self._nxs = J15NexusReader()
+        self._nxs = NxxpdfNexusReader()
         self.macros = []
     def _read(self, nxxpdf_fp):
         self._nxs.read(nxxpdf_fp)

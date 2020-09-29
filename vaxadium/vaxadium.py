@@ -2,7 +2,7 @@
 import json
 import logging
 from pathlib import Path
-from vaxadium.nexus.nxxpdf_nexus_reader import J15NexusReader
+from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
 from vaxadium.configuration import CKEYS, defaultconfig
 from vaxadium import vlog
@@ -145,7 +145,7 @@ class Scaler(object):
         with open(config_filepath, 'r') as f:
             self.config = json.load(f)
     def load_experimental(self, experimental_filepath):
-        self.exp = J15NexusReader()
+        self.exp = NxxpdfNexusReader()
         self.exp.read(experimental_filepath)
     def load_simulation(self, simulation_filepath):
         self.sim = G4NexusReader()

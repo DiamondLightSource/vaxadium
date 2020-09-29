@@ -7,7 +7,7 @@ from .nexus_reader import VanillaNexusReader
 from ..constants import  J15NXS, KEYS
 from vaxadium.core.units import Q_
 
-class J15NexusReader(VanillaNexusReader):
+class NxxpdfNexusReader(VanillaNexusReader):
     def __init__(self):
         super().__init__(J15NXS)
 
