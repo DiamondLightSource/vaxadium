@@ -21,4 +21,4 @@ c_handler.setFormatter(c_format)
 # Add handlers to the logger
 vlog.addHandler(c_handler)
 
-from vaxadium.vaxadium import Scaler
+from vaxadium.scaler import Scaler
