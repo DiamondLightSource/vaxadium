@@ -1,23 +1,39 @@
-"""Main module."""
 import json
 import logging
 from pathlib import Path
 from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
-from vaxadium.nexus.serializers import nexus_serialiser
+from vaxadium.nexus.serializers import nexus_serializer
 from vaxadium.configuration import CKEYS, defaultconfig
 from vaxadium.constants import KEYS
 from vaxadium import vlog
 
 logger = logging.getLogger(__name__)
 
-class Scaler(object):
+def helper_function(config_filepath, nxxpf_filepath):
+    try:
+        with open(config_filepath, 'r') as f:
+            config = json.load(f)
+    except FileNotFoundError:
+        print('config path wrong')
+    nxxpdf = NxxpdfNexusReader()
+    nxxpdf.read(nxxpdf_filepath)
+    experiment = nexus_serializer.serialize(nxxpdf, 'experiment')
+    simulations = []
+    for i, data_collection in range(experiment.n):
+        filepath = config[KEYS.SIMULATIONn_FILEPATH.format(i)]
+        g4nxs = G4NexusReader()
+        g4nxs.read(filepath)
+        simulation = nexus_serializer.serialize(g4nxs, 'simulation')
+        simulations += [simulation]
+    experiment.simulations = simulations
+    return experiment
+
+class Scaler:
     _f_handler = None
 
-    def __init__(self, nxxpdf_filepath=None, config_dict={}, config_filepath=None):
+    def __init__(self, experiment=None, config_dict={}, config_filepath=None):
         self._log_message = None
-        self.nxxpdf_filepath = nxxpdf_filepath
-        self.nxxpdf = NxxpdfNexusReader()
         config_from_file = self.load_config_path(config_filepath)
         self.config = {**defaultconfig, **config_from_file, **config_dict}
         self.setup_logger(self.config[CKEYS.LOGFILE_PATH])
@@ -33,16 +49,17 @@ class Scaler(object):
                 warning += ' Overwriting config file value ({})'.format(v)
                 warning += ' with value from dictionary ({})'.format(config_dict[k])
                 logger.warning(warning)
+        self.experiment = experiment
 
     def __str__(self):
         i = 80
         line = '-'*i
         text = [line,'|{1:^{0}}|'.format(i-2, 'Vaxadium Scaler object'),line]
-        text += ['nxxpdf filepath = {}'.format(self.nxxpdf_filepath), line]
         text += ['Current Configuration:']
         for k,v in self.config.items():
             text += ['{:>20} : {}'.format(k,v)]
         text += [line]
+        text += [str(self.experiment)]
         return '\n'.join(text)
 
     def load_config_path(self, config_path):
@@ -72,20 +89,12 @@ class Scaler(object):
 
     @property
     def n(self):
+        raise NotImplementedError
         if KEYS.SAMPLE_NUMBER in self.nxxpdf.params.keys():
             return self.nxxpdf.params[KEYS.SAMPLE_NUMBER]
         else:
             return 0
 
-    def open_experiment_file(self, filename = None):
-        """
-        opens the file....
-        """
-        if filename is not None:
-            self.nxxpdf_filepath = filename
-
-        _filename = Path(self.nxxpdf_filepath).expanduser().absolute()
-        self.nxxpdf.read(_filename)
 
     def get_simulations(self):
         """
@@ -106,19 +115,13 @@ class Scaler(object):
         so how would one construct this experiment object from interactive mode or a json? 
         experiment
         """
-        self.experiment = nexus_serialiser(self.nxxpdf, 'experiment')
-
-        sims_required = nexus_serialiser(self.nxxpdf, 'simulations')
+        """
         for sim in sims_required:
             # try and find the relevant information in the configuration for this simulation
             try:
-
-
-    def get_nxs_files(self):
+                pass
         """
-        open each of the (other) nxs files found in the main file
-        """
-        pass
+
     def preprocess(self):
         """
         is going to do fitting, absorption correction calcs, ....

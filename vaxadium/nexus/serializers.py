@@ -4,6 +4,8 @@ from vaxadium.core.detector import Detector
 from vaxadium.constants import KEYS
 from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
         G4PhysicsMacro, G4SampleMacro, G4BeamMacro, G4WorldMacro)
+from vaxadium.experiment import Background, Simulation, DataCollection, Experiment
+
 
 class NexusSerializer:
     def serialize(self, serializable, format):
@@ -23,11 +25,13 @@ class SerializerFactory:
             return DummySerializer()
         elif format == 'g4diffsim':
             return Geant4MacrosSerializer()
+        elif format == 'experiment':
+            return ExperimentSerializer()
         else:
             raise ValueError(format)
 
 factory = SerializerFactory()
-nexus_serialiser = NexusSerializer()
+nexus_serializer = NexusSerializer()
 
 class DummySerializer:
     def __init__(self):
@@ -116,5 +120,32 @@ class Geant4MacrosSerializer(DummySerializer):
 
         return [world, beam, physics, materials, samples, detector]
 
+class SimulationSerializer(DummySerializer):
+    def get(self):
+        data = self._current_object[KEYS.DATA]
+        pyfai = None
+        simulation = Simulation(data, pyfai)
+        return simulation
 
+class DataCollectionSerializer(DummySerializer):
+    def get(self):
+        data_collections = []
+        for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
+            data = self._current_object[KEYS.SAMPLEn_DATA.format(i)].magnitude
+            pyfai = None
+            data_collection = [DataCollection(data, pyfai)]
+            data_collections += data_collection
+        return data_collections
 
+class BackgroundSerializer(DummySerializer):
+    def get(self):
+        background = Background(self._current_object[KEYS.BACKGROUND_DATA])
+        return background
+
+class ExperimentSerializer(DummySerializer):
+    def get(self):
+        attenuators = AttenuatorSerializer.get(self)
+        data_collections = DataCollectionSerializer.get(self)
+        background = BackgroundSerializer.get(self)
+        # def __init__(self, components, data_collections, simulations, background, transmission_maps=None):
+        return Experiment(attenuators, data_collections, None, background, None)

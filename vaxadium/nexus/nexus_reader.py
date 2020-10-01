@@ -1,4 +1,5 @@
 from functools import singledispatch
+from pathlib import Path
 import h5py
 import numpy as np
 import xraylib
@@ -54,7 +55,8 @@ class VanillaNexusReader(object):
         serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, self.params[KEYS.PRIMARY_BEAM_ENERGY])
         serializer.add_property(KEYS.DETECTOR_DISTANCE, self.params[KEYS.DETECTOR_DISTANCE])
     def read(self, filename):
-        self._open(filename)
+        filename_path = Path(filename).expanduser().absolute()
+        self._open(filename_path)
         self._read_common()
         self._read()
         self._close()

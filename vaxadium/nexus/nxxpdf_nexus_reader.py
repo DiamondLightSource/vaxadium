@@ -21,7 +21,7 @@ class NxxpdfNexusReader(VanillaNexusReader):
         #TODO https://jira.diamond.ac.uk/browse/I15_1-1033
         self.params[KEYS.DETECTOR_DENSITY] = Q_(4.5, 'g/cm³')
         self.params[KEYS.DETECTOR_MATERIAL] = self._read_node(self.nodes.DETECTOR_MATERIAL)
-        self.params[KEYS.BACKGROUND_FILEPATH] = self._read_node(self.nodes.BACKGROUND_FILEPATH)[0]
+        self.params[KEYS.BACKGROUND_FILEPATH] = self._read_node(self.nodes.BACKGROUND_FILEPATH)
         # Read the sample
         self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._read_node(self.nodes.SAMPLE_CHEMICAL_FORMULA)
         hack = self._read_node(self.nodes.SAMPLE_DENSITY)
@@ -30,6 +30,7 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self.params[KEYS.SAMPLEn_NAME.format(0)] = self._read_node(self.nodes.SAMPLE_NAME)
         self.params[KEYS.SAMPLEn_DESCRIPTION.format(0)] = self._read_node(self.nodes.SAMPLE_DESCRIPTION)
         self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(0)] = self._read_node(self.nodes.SAMPLE_VOLUME_FRACTION)
+        self.params[KEYS.SAMPLEn_DATA.format(0)] = self._read_node(self.nodes.DATA)
         # Read the containers
         self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.CONTAINERS) # one container is background; sample is not container
         for i in range(1, self.params[KEYS.SAMPLE_NUMBER]):
@@ -43,6 +44,12 @@ class NxxpdfNexusReader(VanillaNexusReader):
             # self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
             dimensions = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
             self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = Q_(dimensions.magnitude, units='mm')
+            # read the container data
+            self.params[KEYS.SAMPLEn_DATA.format(i)] = self._read_node(self.nodes.SAMPLEn_DATA.format(i))
+
+        # read the background data
+        self.params[KEYS.BACKGROUND_DATA] = self._read_node(self.nodes.BACKGROUND_DATA)
+
 
     def serialize(self, serializer):
         self._serialize_common(serializer, 'j15')
@@ -83,3 +90,10 @@ class NxxpdfNexusReader(VanillaNexusReader):
             mass_fractions = xrl_compound['massFractions']
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), atoms)
             serializer.add_property(KEYS.SAMPLEn_MASS_FRACTIONS.format(i), mass_fractions)
+
+            #and the data
+            serializer.add_property(KEYS.SAMPLEn_DATA.format(i), self.params[KEYS.SAMPLEn_DATA.format(i)])
+        # and the background data
+
+        serializer.add_property(KEYS.BACKGROUND_DATA, self.params[KEYS.BACKGROUND_DATA])
+
