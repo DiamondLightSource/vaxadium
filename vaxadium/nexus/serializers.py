@@ -27,6 +27,8 @@ class SerializerFactory:
             return Geant4MacrosSerializer()
         elif format == 'experiment':
             return ExperimentSerializer()
+        elif format == 'simulation':
+            return SimulationSerializer()
         else:
             raise ValueError(format)
 
@@ -60,9 +62,12 @@ class DetectorSerializer(DummySerializer):
         params[KEYS.DETECTOR_ORIGIN] = self._current_object[KEYS.DETECTOR_ORIGIN].to('mm').magnitude # mm
         params[KEYS.DETECTOR_UI] = self._current_object[KEYS.DETECTOR_UI]
         params[KEYS.DETECTOR_UK] = self._current_object[KEYS.DETECTOR_UK]
-        params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS].to('mm').magnitude # mm
-        params[KEYS.DETECTOR_MATERIAL] = str(self._current_object[KEYS.DETECTOR_MATERIAL])
-        params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY].to('g/cm³').magnitude
+        if KEYS.DETECTOR_THICKNESS in self._current_object.keys():
+            params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS].to('mm').magnitude # mm
+        if KEYS.DETECTOR_MATERIAL in self._current_object.keys():
+            params[KEYS.DETECTOR_MATERIAL] = str(self._current_object[KEYS.DETECTOR_MATERIAL])
+        if KEYS.DETECTOR_DENSITY in self._current_object.keys():
+            params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY].to('g/cm³').magnitude
         return Detector(params)
 
 class AttenuatorSerializer(DummySerializer):
@@ -122,9 +127,11 @@ class Geant4MacrosSerializer(DummySerializer):
 
 class SimulationSerializer(DummySerializer):
     def get(self):
-        data = self._current_object[KEYS.DATA]
+        data = self._current_object[KEYS.DATA].magnitude
         pyfai = None
-        simulation = Simulation(data, pyfai)
+        detector = DetectorSerializer.get(self)
+        beam = BeamSerializer.get(self)
+        simulation = Simulation(data, pyfai, detector, beam)
         return simulation
 
 class DataCollectionSerializer(DummySerializer):
@@ -133,13 +140,17 @@ class DataCollectionSerializer(DummySerializer):
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             data = self._current_object[KEYS.SAMPLEn_DATA.format(i)].magnitude
             pyfai = None
-            data_collection = [DataCollection(data, pyfai)]
+            detector = DetectorSerializer.get(self)
+            beam = BeamSerializer.get(self)
+            data_collection = [DataCollection(data, pyfai, detector, beam)]
             data_collections += data_collection
         return data_collections
 
 class BackgroundSerializer(DummySerializer):
     def get(self):
-        background = Background(self._current_object[KEYS.BACKGROUND_DATA])
+        background = Background(
+                self._current_object[KEYS.BACKGROUND_DATA].magnitude
+                )
         return background
 
 class ExperimentSerializer(DummySerializer):
@@ -147,5 +158,4 @@ class ExperimentSerializer(DummySerializer):
         attenuators = AttenuatorSerializer.get(self)
         data_collections = DataCollectionSerializer.get(self)
         background = BackgroundSerializer.get(self)
-        # def __init__(self, components, data_collections, simulations, background, transmission_maps=None):
         return Experiment(attenuators, data_collections, None, background, None)

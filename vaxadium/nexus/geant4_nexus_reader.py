@@ -24,11 +24,6 @@ class G4NexusReader(VanillaNexusReader):
             self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
 
-    def addDetectorProperties(self, thickness=0.55, density=4.5, material='CsI'):
-        self.params[KEYS.DETECTOR_THICKNESS] = Q_(thickness, 'mm')
-        self.params[KEYS.DETECTOR_DENSITY] = Q_(density,'g/cm³')
-        self.params[KEYS.DETECTOR_MATERIAL] = material
-
     def serialize(self, serializer):
         self._serialize_common(serializer, 'g4')
         dimensions_x = self.params[KEYS.PRIMARY_BEAM_HALF_X].to('m').magnitude
@@ -51,13 +46,7 @@ class G4NexusReader(VanillaNexusReader):
         serializer.add_property(KEYS.DETECTOR_ORIGIN, detector_origin) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UI, (1., 0.,  0.)) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UK, (0., 0., -1.)) # TODO bring this in from pyfai
-        try:
-            serializer.add_property(KEYS.DETECTOR_THICKNESS, self.params[KEYS.DETECTOR_THICKNESS])
-            serializer.add_property(KEYS.DETECTOR_MATERIAL, self.params[KEYS.DETECTOR_MATERIAL])
-            serializer.add_property(KEYS.DETECTOR_DENSITY, self.params[KEYS.DETECTOR_DENSITY])
-        except KeyError as e:
-            print('Serialization failed. Possible no detector properties were added...?', e)
-            raise
+
         serializer.add_property(KEYS.SAMPLE_NUMBER, self.params[KEYS.SAMPLE_NUMBER])
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), self.params[KEYS.SAMPLEn_ATOMS.format(i)])
@@ -69,3 +58,4 @@ class G4NexusReader(VanillaNexusReader):
             molar_fractions = np.array([mass/weight for (weight, mass) in zip(atomic_weights, self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)].magnitude)])
             chemical_formula = ['{}{:.5f}'.format(sym,num) for (sym, num) in zip(atoms, molar_fractions/molar_fractions.min())]
             serializer.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i), ''.join(chemical_formula))
+        serializer.add_property(KEYS.DATA, self.params[KEYS.DATA])

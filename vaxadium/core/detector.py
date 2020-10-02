@@ -14,12 +14,13 @@ class Detector(object):
     '''
     Detector pixel locations in 3d space, pixel solid angle and general parameters
     '''
-
-
     def __init__(self, params):
         '''
         Constructor
         '''
+        self.apply_params(params)
+
+    def apply_params(self, params):
         # Detector distance in mm
         if KEYS.DETECTOR_DISTANCE in params:
             self.distance = params[KEYS.DETECTOR_DISTANCE]
@@ -57,6 +58,14 @@ class Detector(object):
         # Detector material density in g/cm³
         if KEYS.DETECTOR_DENSITY in params:
             self.density = params[KEYS.DETECTOR_DENSITY]
+
+    @property
+    def sensor(self):
+        sensor = {}
+        sensor[KEYS.DETECTOR_MATERIAL] = self.material
+        sensor[KEYS.DETECTOR_THICKNESS] = self.thickness
+        sensor[KEYS.DETECTOR_DENSITY] = self.density
+        return sensor
 
     # Return the lab-frame position of the origin (top-left) of pixel i, j
     # Fractional indices can be used to obtain other points in the pixel

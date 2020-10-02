@@ -12,19 +12,31 @@ logger = logging.getLogger(__name__)
 
 def helper_function(config_filepath, nxxpdf_filepath):
     try:
-        with open(config_filepath, 'r') as f:
+        with open(Path(config_filepath).expanduser(), 'r') as f:
             config = json.load(f)
     except FileNotFoundError:
         print('config path wrong')
+        raise
     nxxpdf = NxxpdfNexusReader()
     nxxpdf.read(nxxpdf_filepath)
     experiment = nexus_serializer.serialize(nxxpdf, 'experiment')
     simulations = []
-    for i, data_collection in range(experiment.n):
-        filepath = config[KEYS.SIMULATIONn_FILEPATH.format(i)]
+    for i, data_collection in enumerate(experiment.data_collections):
+        try:
+            filepath = config[KEYS.SIMULATIONn_FILEPATH.format(i)]
+        except KeyError:
+            err = ('Cannot find path in supplied simulation config '
+                   'file. Supplied config filepath:{}, expecting key:'
+                   '{}').format(config_filepath, 
+                                KEYS.SIMULATIONn_FILEPATH.format(i)
+                                )
+            logger.error(err) # where does this go? 
+            raise
+        sensor_params = data_collection.detector.sensor
         g4nxs = G4NexusReader()
         g4nxs.read(filepath)
         simulation = nexus_serializer.serialize(g4nxs, 'simulation')
+        simulation.detector.apply_params(sensor_params)
         simulations += [simulation]
     experiment.simulations = simulations
     return experiment
@@ -45,10 +57,10 @@ class Scaler:
 
         for k,v in config_from_file.items():
             if k in config_dict:
-                warning = 'Duplicate configuration supplied, key = {}.'.format(k)
-                warning += ' Overwriting config file value ({})'.format(v)
-                warning += ' with value from dictionary ({})'.format(config_dict[k])
-                logger.warning(warning)
+                warn = ('Duplicate configuration supplied, key = {}. '
+                        'Overwriting config file value ({}) with value from '
+                        'dictionary ({})').format(k, v, config_dict[k])
+                logger.warning(warn)
         self.experiment = experiment
 
     def __str__(self):
@@ -77,8 +89,7 @@ class Scaler:
     def setup_logger(self, filename):
         if self._f_handler is not None:
             logger.warning('a log file handler is already set up in this workspace.')
-            return 1
-        if filename is not None:
+        elif filename is not None:
             path = Path(filename).expanduser().absolute()
             f_handler = logging.FileHandler(path, mode='w')
             f_handler.setLevel(logging.DEBUG)
