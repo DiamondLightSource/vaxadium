@@ -71,7 +71,7 @@ class Scaler:
             config = {}
         except TypeError:
             config = {}
-        return {}
+        return config
 
     @classmethod
     def setup_logger(self, filename):
