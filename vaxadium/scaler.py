@@ -10,7 +10,7 @@ from vaxadium import vlog
 
 logger = logging.getLogger(__name__)
 
-def helper_function(config_filepath, nxxpf_filepath):
+def helper_function(config_filepath, nxxpdf_filepath):
     try:
         with open(config_filepath, 'r') as f:
             config = json.load(f)
@@ -66,12 +66,12 @@ class Scaler:
         try:
             with open(config_path, 'r') as f:
                 config = json.load(f)
-                return config
         except FileNotFoundError:
             self._log_message = 'Config file ({}) cannot be found'.format(config_path)
-            return {}
+            config = {}
         except TypeError:
-            return {}
+            config = {}
+        return {}
 
     @classmethod
     def setup_logger(self, filename):
