@@ -1,4 +1,5 @@
 from functools import singledispatch
+import logging
 from pathlib import Path
 import h5py
 import numpy as np
@@ -6,6 +7,8 @@ import xraylib
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from ..constants import  KEYS, physical
 from vaxadium.core.units import Q_
+
+logger = logging.getLogger(__name__)
 
 @singledispatch
 def get_units(arg):
@@ -40,7 +43,7 @@ class VanillaNexusReader(object):
         try:
             self.f = h5py.File(filename, 'r')
         except:
-            print('File could not be opened')
+            logger.error('File could not be opened {}'.format(filename))
             raise
     def _close(self):
         self.f.close()

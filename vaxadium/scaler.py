@@ -5,17 +5,19 @@ from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
 from vaxadium.nexus import nexus_serializer
 from vaxadium.configuration import CKEYS, defaultconfig
-from vaxadium.constants import KEYS
-from vaxadium import vlog
 
 logger = logging.getLogger(__name__)
 
 def helper_function(config_filepath, nxxpdf_filepath):
+    logging.info('helper function assembling experiment from configuration:'
+                 ' {} and nxs file {}'.format(config_filepath, nxxpdf_filepath)
+                 )
     try:
         with open(Path(config_filepath).expanduser(), 'r') as f:
             config = json.load(f)
-    except FileNotFoundError:
+    except FileNotFoundError as e:
         print('config path wrong')
+        logger.error('config path wrong, {}'.format(config_filepath) + str(e))
         raise
     nxxpdf = NxxpdfNexusReader()
     nxxpdf.read(nxxpdf_filepath)
@@ -23,12 +25,12 @@ def helper_function(config_filepath, nxxpdf_filepath):
     simulations = []
     for i, data_collection in enumerate(experiment.data_collections):
         try:
-            filepath = config[KEYS.SIMULATIONn_FILEPATH.format(i)]
+            filepath = config[CKEYS.COMPONENTn_SIMULATION_FILEPATH.format(i)]
         except KeyError:
             err = ('Cannot find path in supplied simulation config '
                    'file. Supplied config filepath:{}, expecting key:'
                    '{}').format(config_filepath,
-                                KEYS.SIMULATIONn_FILEPATH.format(i)
+                                CKEYS.COMPONENTn_SIMULATION_FILEPATH.format(i)
                                 )
             logger.error(err) # where does this go?
             raise
@@ -42,13 +44,10 @@ def helper_function(config_filepath, nxxpdf_filepath):
     return experiment
 
 class Scaler:
-    _f_handler = None
-
     def __init__(self, experiment=None, config_dict={}, config_filepath=None):
         self._log_message = None
         config_from_file = self.load_config_path(config_filepath)
         self.config = {**defaultconfig, **config_from_file, **config_dict}
-        self.setup_logger(self.config[CKEYS.LOGFILE_PATH])
         logger.info('Scaler object constructed')
 
         if self._log_message is not None:
@@ -84,19 +83,6 @@ class Scaler:
         except TypeError:
             config = {}
         return config
-
-    @classmethod
-    def setup_logger(self, filename):
-        if self._f_handler is not None:
-            logger.warning('a log file handler is already set up in this workspace.')
-        elif filename is not None:
-            path = Path(filename).expanduser().absolute()
-            f_handler = logging.FileHandler(path, mode='w')
-            f_handler.setLevel(logging.DEBUG)
-            f_format = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-            f_handler.setFormatter(f_format)
-            vlog.addHandler(f_handler)
-            self._f_handler = f_handler
 
     @property
     def n(self):
