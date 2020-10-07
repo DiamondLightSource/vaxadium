@@ -3,8 +3,8 @@ from pathlib import Path
 import h5py
 import numpy as np
 import xraylib
-
-from ..constants import  KEYS
+from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
+from ..constants import  KEYS, physical
 from vaxadium.core.units import Q_
 
 @singledispatch
@@ -34,6 +34,7 @@ class VanillaNexusReader(object):
         self.f = None
         self.params = {}
         self.nodes = nodes
+        self.pyfai = AzimuthalIntegrator()
     def _open(self, filename):
         self.filename = filename
         try:
@@ -47,6 +48,11 @@ class VanillaNexusReader(object):
         pass
     def _read_common(self):
         self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
+        self.params[KEYS.PRIMARY_BEAM_WAVELENGTH] = (
+                physical.SPEED_OF_LIGHT * 
+                physical.PLANK_CONSTANT / 
+                self.params[KEYS.PRIMARY_BEAM_ENERGY]
+                ).to('angstrom')
         self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
     def _serialize_common(self,serializer, source):
         serializer.start_object(source)
@@ -54,6 +60,16 @@ class VanillaNexusReader(object):
         serializer.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL,  False)
         serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, self.params[KEYS.PRIMARY_BEAM_ENERGY])
         serializer.add_property(KEYS.DETECTOR_DISTANCE, self.params[KEYS.DETECTOR_DISTANCE])
+
+        # also do the pyfai values
+        serializer.add_property(KEYS.DETECTOR_PONI1, Q_(self.pyfai.get_poni1(), 'm'))
+        serializer.add_property(KEYS.DETECTOR_PONI2, Q_(self.pyfai.get_poni2(), 'm'))
+        serializer.add_property(KEYS.DETECTOR_ROT1, Q_(self.pyfai.get_rot1(), 'radians' ))
+        serializer.add_property(KEYS.DETECTOR_ROT2, Q_(self.pyfai.get_rot2(), 'radians'))
+        serializer.add_property(KEYS.DETECTOR_ROT3, Q_(self.pyfai.get_rot3(), 'radians'))
+        serializer.add_property(KEYS.DETECTOR_PYFAI_DIST, Q_(self.pyfai.get_dist(), 'm'))
+        serializer.add_property(KEYS.PRIMARY_BEAM_WAVELENGTH, Q_(self.pyfai.get_wavelength(), 'm'))
+
     def read(self, filename):
         filename_path = Path(filename).expanduser().absolute()
         self._open(filename_path)

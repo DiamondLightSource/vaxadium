@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
-from vaxadium.nexus.serializers import nexus_serializer
+from vaxadium.nexus import nexus_serializer
 from vaxadium.configuration import CKEYS, defaultconfig
 from vaxadium.constants import KEYS
 from vaxadium import vlog
@@ -27,10 +27,10 @@ def helper_function(config_filepath, nxxpdf_filepath):
         except KeyError:
             err = ('Cannot find path in supplied simulation config '
                    'file. Supplied config filepath:{}, expecting key:'
-                   '{}').format(config_filepath, 
+                   '{}').format(config_filepath,
                                 KEYS.SIMULATIONn_FILEPATH.format(i)
                                 )
-            logger.error(err) # where does this go? 
+            logger.error(err) # where does this go?
             raise
         sensor_params = data_collection.detector.sensor
         g4nxs = G4NexusReader()
@@ -114,16 +114,16 @@ class Scaler:
         for each sim not present, serialise into a mac and run (need to consider an mpi call here? raise NotImplementedError!
 
         for eachi simliation result found following that, make a g4nxswrapperthing
-        
+
         hmmm. feels clunky, since the information for which simuilation nxs file to use is in the supplied config and not in the nxxpdf
-        furthermore this makes the nxxpdf object critical and we're keen to make it accessible for data not stored in this format. 
+        furthermore this makes the nxxpdf object critical and we're keen to make it accessible for data not stored in this format.
         so makle an EXPERIMENT class whcih can be serialized from the nxs, or created by the user.
-        what does this class need to do? 
+        what does this class need to do?
             * have a list of components (not sure what class they are at this point - basically an attenuator?
                 > each component has a simulation object
-                    - each simulation object 
-        
-        so how would one construct this experiment object from interactive mode or a json? 
+                    - each simulation object
+
+        so how would one construct this experiment object from interactive mode or a json?
         experiment
         """
         """

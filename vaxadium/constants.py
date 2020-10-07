@@ -7,15 +7,19 @@ Physical constants are usually numbers that represent a physical thing.
 Implementation constants are things like group paths within nexus files, as
 defined by the relevant nexus file definitions.
 """
+from vaxadium.core.units import Q_
 
 # Physical Constants
 class physical:
-    ELECTRON_RADIUS = 2.8179403227e-15
+    ELECTRON_RADIUS = Q_(2.8179403227e-15, 'm')
+    SPEED_OF_LIGHT = Q_(299792458, 'm / s')
+    PLANK_CONSTANT = Q_(6.62607004e-34, 'm**2 kg / s')
 
 class KEYS:
     DATA = 'data'
     BEAM = 'beam'
     PRIMARY_BEAM_ENERGY = 'primary_beam_energy'
+    PRIMARY_BEAM_WAVELENGTH = 'primary_beam_wavelength'
     PRIMARY_BEAM_DIRECTION = 'primary_beam_direction'
     PRIMARY_BEAM_ELLIPTICAL = 'primary_beam_elliptical'
     PRIMARY_BEAM_HALF_X = 'primary_beam_halfx'
@@ -33,6 +37,13 @@ class KEYS:
     DETECTOR_DENSITY = 'detector_density'
     DETECTOR_UI = 'detector_ui'
     DETECTOR_UK = 'detector_uk'
+    DETECTOR_PONI1 = 'detector_poni1'
+    DETECTOR_PONI2 = 'detector_poni2'
+    DETECTOR_ROT1 = 'detector_rot1'
+    DETECTOR_ROT2 = 'detector_rot2'
+    DETECTOR_ROT3 = 'detector_rot3'
+    DETECTOR_PONI_FILEPATH = 'detector_poni_filepath'
+    DETECTOR_PYFAI_DIST = 'detector_pyfai_dist'
     PIXEL_NUMBERS = 'pixel_numbers'
     PIXEL_SIZES = 'pixel_sizes'
     PIXEL_SIZE_FAST = 'pixel_size_fast'
@@ -65,6 +76,7 @@ class J15NXS:
     DETECTOR_THICKNESS = '/entry/instrument/pe2AD/sensor_thickness'
     DETECTOR_MATERIAL = '/entry/instrument/pe2AD/sensor_material'
     DETECTOR_DENSITY = '' # https://jira.diamond.ac.uk/browse/I15_1-1033
+    DETECTOR_PONI_FILEPATH = '' 
     CONTAINERS = '/entry/sample/containers'
     BACKGROUND_FILEPATH = '/entry/sample/containers/container_0/file_name'
     SAMPLE_CHEMICAL_FORMULA = '/entry/sample/chemical_formula'

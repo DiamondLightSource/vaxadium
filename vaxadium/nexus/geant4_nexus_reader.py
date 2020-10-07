@@ -1,6 +1,6 @@
 import numpy as np
 import xraylib
-
+from pyFAI.detectors import Detector as PDetector
 from .nexus_reader import VanillaNexusReader
 from ..constants import G4NXS, KEYS
 from vaxadium.core.units import Q_
@@ -24,6 +24,16 @@ class G4NexusReader(VanillaNexusReader):
             self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
 
+        # configure the pyfai
+        data_shape = self.params[KEYS.DATA].magnitude[0].shape
+        pixel_x = 2 * self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude / data_shape[1]
+        pixel_y = 2 * self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude / data_shape[0]
+        self.pyfai.detector = PDetector(pixel1=pixel_x, pixel2=pixel_y,  max_shape=data_shape)
+        self.pyfai.set_dist(self.params[KEYS.DETECTOR_DISTANCE].to('m').magnitude)
+        self.pyfai.set_poni1(self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude)
+        self.pyfai.set_poni2(self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude)
+        self.pyfai.set_wavelength(self.params[KEYS.PRIMARY_BEAM_WAVELENGTH].to('m').magnitude)
+
     def serialize(self, serializer):
         self._serialize_common(serializer, 'g4')
         dimensions_x = self.params[KEYS.PRIMARY_BEAM_HALF_X].to('m').magnitude
@@ -43,9 +53,12 @@ class G4NexusReader(VanillaNexusReader):
         origin_z = self.params[KEYS.DETECTOR_DISTANCE].to('m').magnitude
 
         detector_origin = Q_(np.asarray((origin_x, origin_y, origin_z)), 'm')
-        serializer.add_property(KEYS.DETECTOR_ORIGIN, detector_origin) # TODO bring this in from pyfai
-        serializer.add_property(KEYS.DETECTOR_UI, (1., 0.,  0.)) # TODO bring this in from pyfai
-        serializer.add_property(KEYS.DETECTOR_UK, (0., 0., -1.)) # TODO bring this in from pyfai
+
+        serializer.add_property(KEYS.DETECTOR_ORIGIN, detector_origin)
+        ui = tuple(self.pyfai.rotation_matrix()[0])
+        uk = tuple(-self.pyfai.rotation_matrix()[1])
+        serializer.add_property(KEYS.DETECTOR_UI, ui)
+        serializer.add_property(KEYS.DETECTOR_UK, uk)
 
         serializer.add_property(KEYS.SAMPLE_NUMBER, self.params[KEYS.SAMPLE_NUMBER])
         for i in range(self.params[KEYS.SAMPLE_NUMBER]):

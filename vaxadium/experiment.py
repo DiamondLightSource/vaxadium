@@ -182,7 +182,7 @@ class Experiment:
         """
         self.components = components
         self.data_collections = data_collections
-        self.simulations = simulations
+        self.simulations = simulations or []
         self.background = background
         if transmission_maps is None:
             #calculate the transmission maps

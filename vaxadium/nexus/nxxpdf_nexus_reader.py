@@ -2,6 +2,7 @@ from copy import deepcopy
 
 import numpy as np
 import xraylib
+from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 
 from .nexus_reader import VanillaNexusReader
 from ..constants import  J15NXS, KEYS
@@ -50,6 +51,9 @@ class NxxpdfNexusReader(VanillaNexusReader):
         # read the background data
         self.params[KEYS.BACKGROUND_DATA] = self._read_node(self.nodes.BACKGROUND_DATA)
 
+        # configure the pyfai 
+        self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/home/fer45166/pyfai/i15-1-34228-pe2-v3.poni' # TODO make processing chain which inserts this
+        self.pyfai.load(self.params[KEYS.DETECTOR_PONI_FILEPATH])
 
     def serialize(self, serializer):
         self._serialize_common(serializer, 'j15')
@@ -96,4 +100,5 @@ class NxxpdfNexusReader(VanillaNexusReader):
         # and the background data
 
         serializer.add_property(KEYS.BACKGROUND_DATA, self.params[KEYS.BACKGROUND_DATA])
+        serializer.add_property(KEYS.PIXEL_NUMBERS, self.params[KEYS.SAMPLEn_DATA.format(i)].shape)
 

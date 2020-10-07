@@ -1,3 +1,8 @@
+import logging
+
+from pyFAI.detectors import Detector as PDetector
+from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
+
 from vaxadium.transmission import Beam
 from vaxadium.transmission import Attenuator
 from vaxadium.core.detector import Detector
@@ -5,35 +10,9 @@ from vaxadium.constants import KEYS
 from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
         G4PhysicsMacro, G4SampleMacro, G4BeamMacro, G4WorldMacro)
 from vaxadium.experiment import Background, Simulation, DataCollection, Experiment
+from vaxadium import defaults
 
-
-class NexusSerializer:
-    def serialize(self, serializable, format):
-        serializer = factory.get_serializer(format)
-        serializable.serialize(serializer)
-        return serializer.get()
-
-class SerializerFactory:
-    def get_serializer(self, format):
-        if format == 'beam':
-            return BeamSerializer()
-        elif format == 'detector':
-            return DetectorSerializer()
-        elif format == 'attenuator':
-            return AttenuatorSerializer()
-        elif format == 'dummy':
-            return DummySerializer()
-        elif format == 'g4diffsim':
-            return Geant4MacrosSerializer()
-        elif format == 'experiment':
-            return ExperimentSerializer()
-        elif format == 'simulation':
-            return SimulationSerializer()
-        else:
-            raise ValueError(format)
-
-factory = SerializerFactory()
-nexus_serializer = NexusSerializer()
+logger = logging.getLogger(__name__)
 
 class DummySerializer:
     def __init__(self):
@@ -43,10 +22,12 @@ class DummySerializer:
     def add_property(self, name, value):
         self._current_object[name] = value
     def get(self):
+        logger.info('serializing to dictionary')
         return self._current_object
 
 class BeamSerializer(DummySerializer):
     def get(self):
+        logger.info('serializing to beam')
         params = {}
         params[KEYS.PRIMARY_BEAM_ENERGY] = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to('keV').magnitude # keV
         params[KEYS.PRIMARY_BEAM_DIRECTION] = self._current_object[KEYS.PRIMARY_BEAM_DIRECTION]
@@ -56,6 +37,7 @@ class BeamSerializer(DummySerializer):
 
 class DetectorSerializer(DummySerializer):
     def get(self):
+        logger.info('serializing to detector')
         params = {}
         params[KEYS.DETECTOR_DISTANCE] = self._current_object[KEYS.DETECTOR_DISTANCE].to('mm').magnitude # mm
         params[KEYS.PIXEL_SIZES] = self._current_object[KEYS.PIXEL_SIZES].to('mm').magnitude # mm
@@ -72,6 +54,7 @@ class DetectorSerializer(DummySerializer):
 
 class AttenuatorSerializer(DummySerializer):
     def get(self):
+        logger.info('serializing to attenuator')
         params = {}
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('cm').magnitude/2
@@ -79,11 +62,13 @@ class AttenuatorSerializer(DummySerializer):
             params[KEYS.SAMPLEn_ROUTER.format(i)] = dimensions[1]# cm, radius
             params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)]
             params[KEYS.SAMPLEn_DENSITY.format(i)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude
-
         return [Attenuator(params, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
 
 class Geant4MacrosSerializer(DummySerializer):
     def get(self):
+        if self._current_object['from'] == 'g4':
+            logger.warning('should not serialize Experiment from g4.nxs')
+        logger.info('serializing to geant4 macros')
         world = G4WorldMacro()
         physics = G4PhysicsMacro()
         materials = G4MaterialsMacro()
@@ -102,33 +87,33 @@ class Geant4MacrosSerializer(DummySerializer):
                     )
             samples.addSample(
                     sample_name,
-                    list(self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('mm').magnitude),
+                    self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('mm').magnitude.tolist(),
                     material_name
                     )
         pb_energy = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to('keV').magnitude
         pb_half_x, pb_half_y = self._current_object[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS].to('mm').magnitude
         beam.addBeam(
-                2000,
+                2 * defaults.G4DIFFSIM.DET_EBINS,
                 2 * pb_energy,
                 pb_energy,
                 pb_half_x,
                 pb_half_y
                 )
         detector.addDiffractionDetector(
-                20, #distance in cm
-                101,
-                101,
-                [51., 51., 0.01],
-                1000,
-                80.
+                defaults.G4DIFFSIM.DET_DIST.to('cm').magnitude,
+                defaults.G4DIFFSIM.DET_XPIXELS,
+                defaults.G4DIFFSIM.DET_YPIXELS,
+                defaults.G4DIFFSIM.DET_SIZE.to('cm').magnitude.tolist(),
+                defaults.G4DIFFSIM.DET_EBINS,
+                defaults.G4DIFFSIM.DET_EMAX.to('keV').magnitude
                 )
-
         return [world, beam, physics, materials, samples, detector]
 
 class SimulationSerializer(DummySerializer):
     def get(self):
+        logger.info('serializing to simulation')
         data = self._current_object[KEYS.DATA].magnitude
-        pyfai = None
+        pyfai = PyFAISerializer.get(self)
         detector = DetectorSerializer.get(self)
         beam = BeamSerializer.get(self)
         simulation = Simulation(data, pyfai, detector, beam)
@@ -136,10 +121,11 @@ class SimulationSerializer(DummySerializer):
 
 class DataCollectionSerializer(DummySerializer):
     def get(self):
+        logger.info('serializing to data collection')
         data_collections = []
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             data = self._current_object[KEYS.SAMPLEn_DATA.format(i)].magnitude
-            pyfai = None
+            pyfai = PyFAISerializer.get(self)
             detector = DetectorSerializer.get(self)
             beam = BeamSerializer.get(self)
             data_collection = [DataCollection(data, pyfai, detector, beam)]
@@ -148,14 +134,39 @@ class DataCollectionSerializer(DummySerializer):
 
 class BackgroundSerializer(DummySerializer):
     def get(self):
+        logger.info('serializing to background')
         background = Background(
                 self._current_object[KEYS.BACKGROUND_DATA].magnitude
                 )
         return background
 
+class PyFAISerializer(DummySerializer):
+    def get(self):
+        logger.info('serializing to pyfai')
+        pixel_sizes = self._current_object[KEYS.PIXEL_SIZES].to('m').magnitude
+        det_shape = self._current_object[KEYS.PIXEL_NUMBERS]
+        pdet = PDetector(pixel1=pixel_sizes[0], pixel2=pixel_sizes[1], max_shape=det_shape)
+        distance = self._current_object[KEYS.DETECTOR_PYFAI_DIST].to('m').magnitude
+        wavelength = self._current_object[KEYS.PRIMARY_BEAM_WAVELENGTH].to('m').magnitude
+        ai = AzimuthalIntegrator(dist=distance, wavelength=wavelength, detector=pdet)
+        ai.set_poni1(self._current_object[KEYS.DETECTOR_PONI1].to('m').magnitude)
+        ai.set_poni2(self._current_object[KEYS.DETECTOR_PONI2].to('m').magnitude)
+        ai.set_rot1(self._current_object[KEYS.DETECTOR_ROT1].to('radians').magnitude)
+        ai.set_rot2(self._current_object[KEYS.DETECTOR_ROT2].to('radians').magnitude)
+        ai.set_rot3(self._current_object[KEYS.DETECTOR_ROT3].to('radians').magnitude)
+        return ai
+
 class ExperimentSerializer(DummySerializer):
     def get(self):
+        if self._current_object['from'] == 'g4':
+            logger.warning('should not serialize Experiment from g4.nxs')
+        logger.info('serializing to experiment')
         attenuators = AttenuatorSerializer.get(self)
         data_collections = DataCollectionSerializer.get(self)
         background = BackgroundSerializer.get(self)
         return Experiment(attenuators, data_collections, None, background, None)
+
+
+
+
+
