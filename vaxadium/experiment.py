@@ -261,6 +261,7 @@ class Experiment:
 
         """
         raise NotImplementedError
+        from vaxadium.g4diffsim.fitting import n_rotated_exponentials
         # this line down copied from old vvvvvvvvvv
         subcap_g4 = (sample_g4 - container_attenuation_correction * capill_g4)
         
