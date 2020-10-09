@@ -7,7 +7,7 @@ from vaxadium.transmission import Beam
 from vaxadium.transmission import Attenuator
 from vaxadium.core.detector import Detector
 from vaxadium.constants import KEYS
-from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro, 
+from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro,
         G4PhysicsMacro, G4SampleMacro, G4BeamMacro, G4WorldMacro)
 from vaxadium.experiment import Background, Simulation, DataCollection, Experiment
 from vaxadium import defaults
@@ -44,6 +44,7 @@ class DetectorSerializer(DummySerializer):
         params[KEYS.DETECTOR_ORIGIN] = self._current_object[KEYS.DETECTOR_ORIGIN].to('mm').magnitude # mm
         params[KEYS.DETECTOR_UI] = self._current_object[KEYS.DETECTOR_UI]
         params[KEYS.DETECTOR_UK] = self._current_object[KEYS.DETECTOR_UK]
+        params[KEYS.PIXEL_NUMBERS] = self._current_object[KEYS.PIXEL_NUMBERS]
         if KEYS.DETECTOR_THICKNESS in self._current_object.keys():
             params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS].to('mm').magnitude # mm
         if KEYS.DETECTOR_MATERIAL in self._current_object.keys():
@@ -116,7 +117,16 @@ class SimulationSerializer(DummySerializer):
         pyfai = PyFAISerializer.get(self)
         detector = DetectorSerializer.get(self)
         beam = BeamSerializer.get(self)
-        simulation = Simulation(data, pyfai, detector, beam)
+        detector_energies = self._current_object[KEYS.DETECTOR_ENERGY_BINS].magnitude
+        number_of_photons = self._current_object[KEYS.PRIMARY_PHOTONS].magnitude
+        simulation = Simulation(
+                data,
+                pyfai,
+                detector,
+                beam,
+                detector_energies,
+                number_of_photons
+                )
         return simulation
 
 class DataCollectionSerializer(DummySerializer):

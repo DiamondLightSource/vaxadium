@@ -1,4 +1,9 @@
+import numpy as np
+import xraylib
 import logging
+import time
+
+from vaxadium.transmission.transmission_map import TransmissionMap
 
 logger = logging.getLogger(__name__)
 
@@ -35,8 +40,33 @@ class DataCollection:
     def solid_angle(self):
         return self.pyfai.solidAngleArray(absolute=True)
 
+    @property
+    def chi(self):
+        return self.pyfai.chiArray()
 
+    @property
+    def tth(self):
+        return self.pyfai.twoThetaArray()
 
+    @property
+    def r(self):
+        return self.pyfai.rArray()
+
+    @property
+    def detector_transmission(self):
+        return self.calc_detector_transmission_correction().squeeze()
+
+    def calc_detector_transmission_correction(self, energy = None, detector = None):
+        if energy is None:
+            energy = [self.beam.energy]
+        detector = detector or self.detector
+        #this method is a placeholder replacement for the Detector.transmission_from_origin(76.69)
+        # which is sloooooooooooow #TODO tidy this up! 
+        (d1,d2) = (np.arange(d) for d in detector.n_pixels)
+        x,y = np.meshgrid(d1,d2)
+        mu = np.array([xraylib.CS_Photo_CP(detector.material, e)/10 for e in energy]) * detector.density
+        result = np.exp(-mu[..., None, None] * detector.thickness/self.pyfai.cos_incidence(y, x)[None, ...])
+        return result
 
 class Simulation(DataCollection):
     """
@@ -50,10 +80,6 @@ class Simulation(DataCollection):
     also does the preprocees maths, the attenutaion correction, the interpolation, etc
     A simulation has n components (ie g4 components) in it. hmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
 
-    def __init__(self, data=None):
-        self.data = data
-    def preprocess(self):
-        pass
     """
     def __init__(
             self,
@@ -65,23 +91,37 @@ class Simulation(DataCollection):
             number_of_photons = 0,
             ):
         super().__init__(data, pyfai, detector, beam)
-        self.detector_eneergies = detector_energies
+        self.detector_energies = detector_energies
+        self.number_of_photons = number_of_photons
+        self._preprocessed = False
 
-    def _configure(self):
-        if self.data is None:
-            #load some data
-            pass
-        if self.pyfai is None:
-            #confiture the pyfair
-            pass
+    @property
+    def detector_transmission(self):
+        return self.calc_detector_transmission_correction(self.detector_energies)
+
+    def preprocess(self):
+        t0 = time.time()
+        self.processed = (
+                self.data 
+                * (1-self.detector_transmission) 
+                / self.solid_angle 
+                / self.number_of_photons
+                ).sum(0)
+        proc_time = (time.time()-t0)*1000
+        logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
+
+    def extract_parameters(self, function):
+        # parameterise the processed data
+        
 
 
 
-        self.g4metadata = None # previously this was all fo the metadata from the simuilation; pixel sizes, energy, energies, number_of_photons,
-        self.g4samplemetadata = None
-        self.detector_information = None
-        self.pixels = None
-        self._omexpnmut = None
+        
+    
+
+
+
+
 
 
 
@@ -93,14 +133,7 @@ class Simulation(DataCollection):
         Corrects the data for the transmission of the sensor.
         For the case of data that is a function of energy, each energy is
         corrected individually.
-        For the case of data that is not a function of energy, the _energy_ key
-        from the g4metadata is used.
         """
-        # check all the things we need are in place before starting
-        assert self.data is not None, "data has not been read, run read()"
-        assert self.azimuthal_integrator is not None, "An azimuthal integrator needs to be defined, run create_azimuthal_integrator()"
-        assert all([t in self.detector_information.keys() for t in ['composition', 'density', 'thickness']]), "detector info needs to be defined"
-        assert self.pixels is not None, "No pixels in the g4metadata"
         if self._omexpnmut is None:
             # find mu as a function of energy for the sensor
             if 'energies' in self.g4metadata:
@@ -203,4 +236,63 @@ class Experiment:
     @property
     def n(self):
          return len(self.data_collections)
+
+    def calc_transmission_maps(self):
+        #need to make the g4 set from the list of simulations, and the nx 
+        # ones from the data_collections
+        tmaps_obj = TransmissionMap({"n_pixels" : [50, 50]})
+        maps = []
+        for t in [self.simulations[0], self.data_collections[0]]:
+            [a.add_beam(t.beam) for a in self.components]
+            maps += [tmaps_obj.calculate(self.components, t.beam, t.detector).transpose((0,1,3,2))]
+        return maps
+
+    def do_container_subtraction(self):
+        raise NotImplementedError
+        # below two lines are what it once was. Make it clever. 
+        container_attenuation_correction = maps[1, 0]
+        subcap_g4 = (sample_g4 - container_attenuation_correction * capill_g4)
+
+
+    def do_simulation_extraction(self):
+        """ Extract the parameters from the simulation[0]
+        Dean, this is obviously an experiment level thing, as it requires access
+        to multiple simulations... ? _DOES IT THOUYGH_
+
+        """
+        raise NotImplementedError
+        # this line down copied from old vvvvvvvvvv
+        subcap_g4 = (sample_g4 - container_attenuation_correction * capill_g4)
+        
+        data = subcap_g4[0].ravel() 
+        the_function = someexpos_rot3
+        # plt.imshow(someexpos((g4_tth,g4_chi,g4_r),0,1,10,10).reshape(101,101))
+        try: 
+            popt_sam, _ = opt.curve_fit(the_function,(g4_tth,g4_chi,g4_r),data, p0 = [0.0005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, bounds = (0,1e6))
+            #popt_sam, _ = opt.curve_fit(the_function,(g4_tth,g4_chi,g4_r),data, p0 = [0.005,1e-1,200.,200.,]+[1e-1,1e5,1e5]*1+[1e-2,1e3,1e3]*4, bounds = (0,1e6))
+            #popt_sam, _ = opt.curve_fit(someexpos_rot2,(g4_tth,g4_chi,g4_r),data, p0 = [0.001]+[0.05,1.e2,1.e2]*5, bounds = (0,1e4))
+            #popt_sam, _ = opt.curve_fit(lorentz4_rot,(g4_tth,g4_chi,g4_r),data, p0 = [0.1,0.1,0.1]*4+[0.001], bounds = (-5,100))
+        except RuntimeError:
+            print ("refinement did not converge, retrying with tighter limits")
+            popt_sam, _ = opt.curve_fit(the_function,(g4_tth,g4_chi,g4_r),data, p0 = [0.000001]+[0.01,1.e3,1.e3]*5, bounds = (0,1e7))
+            #popt_sam, _ = opt.curve_fit(lorentz4_rot,(g4_tth,g4_chi,g4_r),data, p0 = [0.1,0.,0.1]*4+[0.001], bounds = (-5,10))
+        
+        #data_fitted = lorentz4_rot((g4_tth, g4_chi, g4_r), *popt_sam)
+        data_fitted = the_function((g4_tth, g4_chi, g4_r), *popt_sam)
+        ss_res = np.square(data-data_fitted).sum()
+        mean_val = np.mean(data)
+        ss_tot = np.square(data - mean_val).sum()
+        R_squared = 1 - ss_res/ss_tot
+        print (popt_sam[0])
+        print (popt_sam[1])
+        for i in range(len(popt_sam)/3):
+            print("{:6.3e} {:6.3e} {:6.3e}".format(popt_sam[3*i+2],popt_sam[3*i+3],popt_sam[3*i+4])) 
+        print ("R-squared for this function is %3.6f" % float(R_squared))
+
+
+
+
+
+
+
 

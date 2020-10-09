@@ -63,6 +63,8 @@ class NxxpdfNexusReader(VanillaNexusReader):
         pixel_sizes = Q_(np.asarray((pixel_size_x, pixel_size_y)), 'm')
         serializer.add_property(KEYS.PIXEL_SIZES, pixel_sizes)
 
+        # probably something like self.pyfai.position_array()[0,0] for origin
+        # and then self.pyfai.rotation_matrix() for ui, uk
         detector_origin = Q_(np.asarray((0.305, 0.305, 0.234)), 'm')
         serializer.add_property(KEYS.DETECTOR_ORIGIN, detector_origin) # TODO bring this in from pyfai
         serializer.add_property(KEYS.DETECTOR_UI, (-0.707, 0.707, 0)) # TODO bring this in from pyfai
