@@ -44,6 +44,7 @@ class VanillaNexusReader(object):
             self.f = h5py.File(filename, 'r')
         except:
             logger.error('File could not be opened {}'.format(filename))
+            print('File could not be opened')
             raise
     def _close(self):
         self.f.close()
@@ -59,6 +60,7 @@ class VanillaNexusReader(object):
         self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
     def _serialize_common(self,serializer, source):
         serializer.start_object(source)
+        serializer.add_property(KEYS.SOURCE_FILE, self.filename)
         serializer.add_property(KEYS.PRIMARY_BEAM_DIRECTION,  [0,0,1])
         serializer.add_property(KEYS.PRIMARY_BEAM_ELLIPTICAL,  False)
         serializer.add_property(KEYS.PRIMARY_BEAM_ENERGY, self.params[KEYS.PRIMARY_BEAM_ENERGY])

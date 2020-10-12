@@ -9,7 +9,8 @@ from vaxadium.core.detector import Detector
 from vaxadium.constants import KEYS
 from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4MaterialsMacro,
         G4PhysicsMacro, G4SampleMacro, G4BeamMacro, G4WorldMacro)
-from vaxadium.experiment import Background, Simulation, DataCollection, Experiment
+from vaxadium.experiment import Experiment
+from vaxadium.data_descriptors import Background, Simulation, DataCollection
 from vaxadium import defaults
 
 logger = logging.getLogger(__name__)
@@ -17,6 +18,8 @@ logger = logging.getLogger(__name__)
 class DummySerializer:
     def __init__(self):
         self._current_object = None
+    def log_to(self, destination):
+        logger.info('serializing {} from {}'.format(destination, self._current_object[KEYS.SOURCE_FILE]))
     def start_object(self, source):
         self._current_object = { 'from' : source }
     def add_property(self, name, value):
@@ -27,7 +30,7 @@ class DummySerializer:
 
 class BeamSerializer(DummySerializer):
     def get(self):
-        logger.info('serializing to beam')
+        self.log_to('beam')
         params = {}
         params[KEYS.PRIMARY_BEAM_ENERGY] = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to('keV').magnitude # keV
         params[KEYS.PRIMARY_BEAM_DIRECTION] = self._current_object[KEYS.PRIMARY_BEAM_DIRECTION]
@@ -37,7 +40,7 @@ class BeamSerializer(DummySerializer):
 
 class DetectorSerializer(DummySerializer):
     def get(self):
-        logger.info('serializing to detector')
+        self.log_to('detector')
         params = {}
         params[KEYS.DETECTOR_DISTANCE] = self._current_object[KEYS.DETECTOR_DISTANCE].to('mm').magnitude # mm
         params[KEYS.PIXEL_SIZES] = self._current_object[KEYS.PIXEL_SIZES].to('mm').magnitude # mm
@@ -55,7 +58,7 @@ class DetectorSerializer(DummySerializer):
 
 class AttenuatorSerializer(DummySerializer):
     def get(self):
-        logger.info('serializing to attenuator')
+        self.log_to('attenuator')
         params = {}
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('cm').magnitude/2
@@ -69,7 +72,7 @@ class Geant4MacrosSerializer(DummySerializer):
     def get(self):
         if self._current_object['from'] == 'g4':
             logger.warning('should not serialize Experiment from g4.nxs')
-        logger.info('serializing to geant4 macros')
+        self.log_to('geant4 macro')
         world = G4WorldMacro()
         physics = G4PhysicsMacro()
         materials = G4MaterialsMacro()
@@ -112,7 +115,7 @@ class Geant4MacrosSerializer(DummySerializer):
 
 class SimulationSerializer(DummySerializer):
     def get(self):
-        logger.info('serializing to simulation')
+        self.log_to('simulation')
         data = self._current_object[KEYS.DATA].magnitude
         pyfai = PyFAISerializer.get(self)
         detector = DetectorSerializer.get(self)
@@ -131,7 +134,7 @@ class SimulationSerializer(DummySerializer):
 
 class DataCollectionSerializer(DummySerializer):
     def get(self):
-        logger.info('serializing to data collection')
+        self.log_to('data collection')
         data_collections = []
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             data = self._current_object[KEYS.SAMPLEn_DATA.format(i)].magnitude
@@ -144,7 +147,7 @@ class DataCollectionSerializer(DummySerializer):
 
 class BackgroundSerializer(DummySerializer):
     def get(self):
-        logger.info('serializing to background')
+        self.log_to('background')
         background = Background(
                 self._current_object[KEYS.BACKGROUND_DATA].magnitude
                 )
@@ -152,7 +155,7 @@ class BackgroundSerializer(DummySerializer):
 
 class PyFAISerializer(DummySerializer):
     def get(self):
-        logger.info('serializing to pyfai')
+        self.log_to('pyfai')
         pixel_sizes = self._current_object[KEYS.PIXEL_SIZES].to('m').magnitude
         det_shape = self._current_object[KEYS.PIXEL_NUMBERS]
         pdet = PDetector(pixel1=pixel_sizes[0], pixel2=pixel_sizes[1], max_shape=det_shape)
@@ -170,7 +173,7 @@ class ExperimentSerializer(DummySerializer):
     def get(self):
         if self._current_object['from'] == 'g4':
             logger.warning('should not serialize Experiment from g4.nxs')
-        logger.info('serializing to experiment')
+        self.log_to('experiment')
         attenuators = AttenuatorSerializer.get(self)
         data_collections = DataCollectionSerializer.get(self)
         background = BackgroundSerializer.get(self)

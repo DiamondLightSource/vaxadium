@@ -65,6 +65,7 @@ class KEYS:
     BACKGROUND_DATA = 'background_data'
     SAMPLEn_DATA = 'sample{}_data'
     SIMULATIONn_FILEPATH = 'simulation{}_filepath'
+    SOURCE_FILE = 'source_file_path'
 
 class J15NXS:
     PRIMARY_BEAM_ENERGY = '/entry/sample/beam/incident_energy'
