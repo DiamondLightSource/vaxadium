@@ -5,7 +5,8 @@ Created on 22 Oct 2018
 '''
 import numpy as np
 import scipy.interpolate
-
+import logging
+logger = logging.getLogger(__name__)
 class TransmissionMap(object):
     '''
     A class to hold the component transmission maps for XPDF processing
@@ -27,7 +28,7 @@ class TransmissionMap(object):
 
         for (i,j), t in itery:
             if (j == 0):
-                print("Tracing pixel (", i, ", ", j, ")")
+                logger.debug("Tracing pixel ({},{})".format(i,j))
             transmission_map[i, j] = scatterer.calculate_mean_transmission(attenuator, beam, target_directions[i, j])
 
         return transmission_map
@@ -43,19 +44,19 @@ class TransmissionMap(object):
             scatterer = components[i_scatterer].get_scatterer(n_voxels)
             for j_attenuator in range(n_components):
                 attenuator = components[j_attenuator]
-                print("Asking for directions")
+                logger.debug("Asking for directions")
                 if (hasattr(self, "n_pixels")):
-                    print("Decimating")
+                    logger.debug("Decimating")
 
                     dirs = self.decimate_dirs(detector)
                 else:
-                    print("Using full size")
+                    logger.info("Using full size")
                     dirs = detector.get_target_directions()
-                print("Calculating map ", i_scatterer, ", ", j_attenuator)
+                logger.info("Calculating map {}, {}".format(i_scatterer, j_attenuator))
                 tmaps[i_scatterer, j_attenuator] = self.calculate_single_map(scatterer, attenuator, beam, dirs)
 
         if (tmaps[0,0].shape != detector.n_pixels):
-            print("Upscaling")
+            logger.info("Upscaling")
             tmaps = self.upscale_maps(tmaps, detector.n_pixels)
 
         return tmaps
@@ -90,7 +91,7 @@ class TransmissionMap(object):
                 spline = scipy.interpolate.RectBivariateSpline(x, y, maps[i, j])
                 for k in range(target_shape[0]):
                     if (k % 10 == 0):
-                        print("(i,j) = (", i, ", ", j, "), k=", k)
+                        logger.debug("(i,j) = ({},{}), k={}".format(i,j,k))
                     for l in range(target_shape[1]):
                         large_maps[i, j, k, l] = spline.ev(k, l)
 

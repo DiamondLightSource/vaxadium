@@ -32,7 +32,7 @@ def helper_function(config_filepath, nxxpdf_filepath):
                    '{}').format(config_filepath,
                                 CKEYS.COMPONENTn_SIMULATION_FILEPATH.format(i)
                                 )
-            logger.error(err) # where does this go?
+            logger.error(err)
             raise
         sensor_params = data_collection.detector.sensor
         g4nxs = G4NexusReader()
@@ -84,51 +84,20 @@ class Scaler:
             config = {}
         return config
 
-    @property
-    def n(self):
-        raise NotImplementedError
-        if KEYS.SAMPLE_NUMBER in self.nxxpdf.params.keys():
-            return self.nxxpdf.params[KEYS.SAMPLE_NUMBER]
-        else:
-            return 0
-
-
-    def get_simulations(self):
-        """
-        inspect nxs file, look for number of data files involved in total and therfore number of sims required
-        inspect config for paths to those sims
-        for each sim not present, serialise into a mac and run (need to consider an mpi call here? raise NotImplementedError!
-
-        for eachi simliation result found following that, make a g4nxswrapperthing
-
-        hmmm. feels clunky, since the information for which simuilation nxs file to use is in the supplied config and not in the nxxpdf
-        furthermore this makes the nxxpdf object critical and we're keen to make it accessible for data not stored in this format.
-        so makle an EXPERIMENT class whcih can be serialized from the nxs, or created by the user.
-        what does this class need to do?
-            * have a list of components (not sure what class they are at this point - basically an attenuator?
-                > each component has a simulation object
-                    - each simulation object
-
-        so how would one construct this experiment object from interactive mode or a json?
-        experiment
-        """
-        """
-        for sim in sims_required:
-            # try and find the relevant information in the configuration for this simulation
-            try:
-                pass
-        """
-
     def preprocess(self):
         """
         is going to do fitting, absorption correction calcs, ....
         for simulation in self.simulations:
-            preprocessor = g4preprocessor()
-            preprocessor.process(simulation)
-        for experiment in self.experiments:
-            preprocessor = nxxpdfpreprocessor()
-            preprocessor.process(experiment)
+            simulation.preprocess()
+        #now do the conmtainer subtreaction with the absorption correction
+        # finally, extract the parameters from the resulting dataset
+
+        for data_colelction in self.data_collections:
+            data_colelction.preprocess()
+        #now do the conmtainer subtreaction with the absorption correction
+        # finally, extrapolate the simulated parameters onto the experiemnt coords
         """
+        
         pass
     def iterate_scaling(self):
         """

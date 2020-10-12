@@ -1,4 +1,5 @@
 import numpy as np
+import scipy.optimize as opt
 
 def n_rotated_exponentials(tth_chi_r,bkg,power,*args):
     tth,chi,r = tth_chi_r
@@ -13,3 +14,43 @@ def n_rotated_exponentials(tth_chi_r,bkg,power,*args):
         else:
             arr += a
     return arr.ravel()
+
+functions = {}
+functions['standard'] = n_rotated_exponentials
+
+
+class Extraction:
+    def __init__(self, function):
+        self.f = function
+        self.p0 = [0.0005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2
+        self.bounds = (0,1e6)
+        self.popt=None
+        self.r_squared=None
+
+    def fit(self, tth_chi_r, data):
+        self.data_shape = data.shape
+        popt, _ = opt.curve_fit(
+                self.f,
+                tth_chi_r,
+                data.ravel(),
+                p0 = self.p0,
+                bounds = self.bounds
+                )
+        self.fitted_data = self.f(tth_chi_r, *popt).reshape(self.data_shape)
+        ss_res = np.square(data-self.fitted_data).sum()
+        mean_val = np.mean(data)
+        ss_tot = np.square(data - mean_val).sum()
+        self.r_squared = 1 - ss_res/ss_tot
+        self.popt = popt
+
+    def interpolate(self, tth_chi_r):
+        return self.f(tth_chi_r, self.popt)
+
+    def __repr__(self):
+        output = (
+                'r_squared: {};  '
+                'popt: {};  '
+                'p0: {}.'
+                ).format(self.r_squared, list(self.popt), self.p0)
+        return output
+

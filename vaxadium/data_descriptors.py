@@ -1,0 +1,134 @@
+import numpy as np
+import xraylib
+import logging
+import time
+
+from vaxadium.transmission.transmission_map import TransmissionMap
+from vaxadium.g4diffsim import fitting
+
+logger = logging.getLogger(__name__)
+
+class LABELS:
+    RAW = 'raw'
+    PREPROCESSED = 'preprocessed'
+
+class Component:
+    """
+    A component object describes a part of the sample. so a powder in
+    a capillary is two components, the powder, and the capillary.
+
+    the canonical "SAMPLE" is just the Component the user is interested in
+    Every component has EXACTLY one:
+        * attenuator object for doing absorption
+
+    we use this wrapper instead of the attenuator directly for extensibility purposes
+    """
+    def __init__(self,  attenuator):
+        self.attenuator = attenuator
+
+class DataCollection:
+    """
+    A datacollection is essentially a thin API object which either comes from a nxs file or
+    is manually constructed by the user. A data_collection has EXACTLY one:
+        * dataset
+        * pyFAI
+        * transmission map detector
+        * beam
+    """
+    def __init__(self, data=None, pyfai=None, detector=None, beam=None):
+        self._data = {'raw':data}
+        self._current_data_label = 'raw'
+        self.raw_data = data
+        self.pyfai = pyfai
+        self.detector = detector
+        self.beam = beam
+        self.preprocessed = None
+
+    @property
+    def data(self):
+        return self._data[self._current_data_label]
+
+    @property
+    def solid_angle(self):
+        return self.pyfai.solidAngleArray(absolute=True)
+
+    @property
+    def chi(self):
+        return self.pyfai.chiArray()
+
+    @property
+    def tth(self):
+        return self.pyfai.twoThetaArray()
+
+    @property
+    def r(self):
+        return self.pyfai.rArray()
+
+    @property
+    def detector_transmission(self):
+        return self.calc_detector_transmission_correction().squeeze()
+
+    def calc_detector_transmission_correction(self, energy = None, detector = None):
+        if energy is None:
+            energy = [self.beam.energy]
+        detector = detector or self.detector
+        #this method is a placeholder replacement for the Detector.transmission_from_origin(76.69)
+        # which is sloooooooooooow #TODO tidy this up!
+        (d1,d2) = (np.arange(d) for d in detector.n_pixels)
+        x,y = np.meshgrid(d1,d2)
+        mu = np.array([xraylib.CS_Photo_CP(detector.material, e)/10 for e in energy]) * detector.density
+        result = np.exp(-mu[..., None, None] * detector.thickness/self.pyfai.cos_incidence(y, x)[None, ...])
+        return result
+
+    def preprocess(self, label=None):
+        label = label or self._current_data_label
+        self._data[LABELS.PREPROCESSED] = self._data[label]
+        self._current_data_label = LABELS.PREPROCESSED
+
+class Simulation(DataCollection):
+    """
+    The simulation needs to be able to do everything the satacollection can do
+    but also needs to manage the extraction process
+
+    A wrapper class for a geant4 simulation. Not the same as the nexus reader
+    which exclusievly reads the file and parses the info.
+    this is a higher level wrapper which acts as an inteface to the g4 reader,
+    but also handles the creation of a simulation which is not available.
+    also does the preprocees maths, the attenutaion correction, the interpolation, etc
+    A simulation has n components (ie g4 components) in it. hmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+
+    """
+    def __init__(
+            self,
+            data = None,
+            pyfai = None,
+            detector = None,
+            beam = None,
+            detector_energies = None,
+            number_of_photons = 0,
+            ):
+        super().__init__(data, pyfai, detector, beam)
+        self.detector_energies = detector_energies
+        self.number_of_photons = number_of_photons
+
+    @property
+    def detector_transmission(self):
+        return self.calc_detector_transmission_correction(self.detector_energies)
+
+    def preprocess(self, label=None):
+        t0 = time.time()
+        label = label or self._current_data_label
+        self._data[LABELS.PREPROCESSED] = (
+                self._data[label]
+                * (1-self.detector_transmission)
+                / self.solid_angle
+                / self.number_of_photons
+                ).sum(0)
+        self._current_data_label = LABELS.PREPROCESSED
+        proc_time = (time.time()-t0)*1000
+        logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
+
+class Background:
+    def __init__(self, data):
+        self.data = data
+
