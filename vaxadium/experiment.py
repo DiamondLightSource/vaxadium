@@ -47,6 +47,15 @@ class Experiment:
         self.experimental_result = None
         logging.info('Experiment object created')
 
+    @classmethod
+    def from_config(cls, json_file_path):
+        #open the json file
+        #for sim* in keys serialize file into sims Simulation(data,pyfai,detector,beam,detector_energies,number_of_photons)
+        #for dc* in keys serialize fileinto dcs DataCollection(data=None, pyfai=None, detector=None, beam=None)
+        # move sensor params from one det t'other
+        # constreuct experiment
+        #return cls()
+
     def __str__(self):
         i = 50
         line = '-'*i
