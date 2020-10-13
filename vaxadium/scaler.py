@@ -1,9 +1,9 @@
 import json
 import logging
 from pathlib import Path
-from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
-from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
-from vaxadium.nexus import nexus_serializer
+from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
+from vaxadium.io.geant4_nexus_reader import G4NexusReader
+from vaxadium.io import nexus_serializer
 from vaxadium.configuration import CKEYS, defaultconfig
 
 logger = logging.getLogger(__name__)

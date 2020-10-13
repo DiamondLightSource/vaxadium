@@ -1,5 +1,5 @@
-from vaxadium.nexus.nxxpdf_nexus_reader import NxxpdfNexusReader
-from vaxadium.nexus.serializers import NexusSerializer
+from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
+from vaxadium.io.serializers import NexusSerializer
 
 nexus_serializer = NexusSerializer()
 

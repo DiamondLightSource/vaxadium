@@ -1,4 +1,4 @@
-from vaxadium.nexus.serializers import (DummySerializer, BeamSerializer,
+from vaxadium.io.serializers import (DummySerializer, BeamSerializer,
         DetectorSerializer, AttenuatorSerializer, Geant4MacrosSerializer,
         ExperimentSerializer, SimulationSerializer, PyFAISerializer)
 

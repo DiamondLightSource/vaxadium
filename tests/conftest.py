@@ -5,7 +5,7 @@ from vaxadium.transmission import Attenuator
 from vaxadium.core.detector import Detector
 from vaxadium.transmission import TransmissionMap
 from vaxadium.constants import KEYS
-from vaxadium.nexus.serializers import AttenuatorSerializer, BeamSerializer, DetectorSerializer
+from vaxadium.io.serializers import AttenuatorSerializer, BeamSerializer, DetectorSerializer
 from vaxadium.core.units import Q_
 
 

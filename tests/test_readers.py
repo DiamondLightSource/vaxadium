@@ -2,7 +2,7 @@ import h5py
 import pytest
 from pytest_mock import mocker
 
-from vaxadium.nexus.geant4_nexus_reader import G4NexusReader
+from vaxadium.io.geant4_nexus_reader import G4NexusReader
 
 """
 def test_file_opening(mocker):
