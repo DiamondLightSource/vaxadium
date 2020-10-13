@@ -35,6 +35,7 @@ class TransmissionMap(object):
 
     def calculate(self, components, beam, detector):
         n_voxels = 512
+        logger.info('starting calculation with {} voxels'.format(n_voxels))
         n_components = len(components)
         if hasattr(self, "n_pixels"):
             tmaps = np.zeros((n_components, n_components), dtype = (float, self.n_pixels))
