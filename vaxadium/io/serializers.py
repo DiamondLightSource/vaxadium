@@ -56,9 +56,9 @@ class DetectorSerializer(DummySerializer):
             params[KEYS.DETECTOR_DENSITY] = self._current_object[KEYS.DETECTOR_DENSITY].to('g/cm³').magnitude
         return Detector(params)
 
-class AttenuatorSerializer(DummySerializer):
+class AttenuatorsSerializer(DummySerializer):
     def get(self):
-        self.log_to('attenuator')
+        self.log_to('attenuators')
         params = {}
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('cm').magnitude/2
@@ -68,15 +68,15 @@ class AttenuatorSerializer(DummySerializer):
             params[KEYS.SAMPLEn_DENSITY.format(i)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude
         return [Attenuator(params, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
 
-class Attenuator0Serializer(DummySerializer):
+class AttenuatorSerializer(DummySerializer):
     def get(self):
-        self.log_to('attenuator0')
+        self.log_to('attenuator')
         params = {}
         dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(0)].to('cm').magnitude/2
         params[KEYS.SAMPLEn_RINNER.format(0)] = dimensions[0] # cm, radius
         params[KEYS.SAMPLEn_ROUTER.format(0)] = dimensions[1]# cm, radius
-        params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)]
-        params[KEYS.SAMPLEn_DENSITY.format(0)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude
+        params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)]
+        params[KEYS.SAMPLEn_DENSITY.format(0)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(0)].to('g / cm ** 3').magnitude
         return Attenuator(params, 0)
 
 class Geant4MacrosSerializer(DummySerializer):
@@ -148,7 +148,8 @@ class DataCollectionSerializer(DummySerializer):
         self.log_to('data collection')
         data_collections = []
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
-            data = self._current_object[KEYS.SAMPLEn_DATA.format(i)].magnitude
+            #data = self._current_object[KEYS.SAMPLEn_DATA.format(i)].magnitude
+            data = None
             pyfai = PyFAISerializer.get(self)
             detector = DetectorSerializer.get(self)
             beam = BeamSerializer.get(self)
@@ -159,8 +160,8 @@ class DataCollectionSerializer(DummySerializer):
 class BackgroundSerializer(DummySerializer):
     def get(self):
         self.log_to('background')
-        background = Background(
-                self._current_object[KEYS.BACKGROUND_DATA].magnitude
+        background = Background(None
+                #self._current_object[KEYS.BACKGROUND_DATA].magnitude
                 )
         return background
 

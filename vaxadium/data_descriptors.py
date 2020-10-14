@@ -129,6 +129,6 @@ class Simulation(DataCollection):
         logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
 
 class Background:
-    def __init__(self, data):
+    def __init__(self, data=None):
         self.data = data
 

@@ -1,11 +1,35 @@
 import numpy as np
+import json
 import logging
+from pathlib import Path
 import time
 
 from vaxadium.transmission.transmission_map import TransmissionMap
+from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.g4diffsim import fitting
-
+from vaxadium.data_descriptors import Background, DataCollection, Simulation
 logger = logging.getLogger(__name__)
+
+
+
+class ScaledExperiment:
+    """ A ScaledExperiment is the holder of the result from a single Experiment. 
+        it has a differential scattering cross section ready for further maths fun.
+        It can be passed to the top-ha"""
+    def __init__(self):
+        pass
+
+class ScaledExperimentCollection:
+    """ A ScaledExperimentCollection is a col,ection of scaled experiments and is invoked 
+        when an experiment runner creates more than one Experiment. 
+        It provides a useful way of tracking axis data, and for applying axis-dependant processing
+        where requried. 
+    """
+    def __init__(self):
+        pass
+
+
+
 
 class Experiment:
     """
@@ -49,12 +73,8 @@ class Experiment:
 
     @classmethod
     def from_config(cls, json_file_path):
-        #open the json file
-        #for sim* in keys serialize file into sims Simulation(data,pyfai,detector,beam,detector_energies,number_of_photons)
-        #for dc* in keys serialize fileinto dcs DataCollection(data=None, pyfai=None, detector=None, beam=None)
-        # move sensor params from one det t'other
-        # constreuct experiment
         #return cls()
+        pass
 
     def __str__(self):
         i = 50
@@ -83,12 +103,6 @@ class Experiment:
             maps = a[...,None, None] * b[None, None, ...]
         return maps
 
-    def do_preprocess(self):
-        for s in self.simulations:
-            s.preprocess()
-        for d in self.data_collections:
-            d.preprocess()
-
     def calc_transmission_maps(self, n_pixels=50, falsify=False):
         t0 = time.time()
         self.tmaps_sims = self._map_transmission(
@@ -105,6 +119,13 @@ class Experiment:
                 )
         proc_time = (time.time()-t0)*1000
         logger.info('Transmission maps calculated in {:6.4f} ms'.format(proc_time))
+
+    def do_preprocess(self):
+        for s in self.simulations:
+            s.preprocess()
+        for d in self.data_collections:
+            d.preprocess()
+
 
     @staticmethod
     def _subtract_containers(sims_or_dcs, maps):

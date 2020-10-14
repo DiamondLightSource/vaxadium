@@ -94,6 +94,8 @@ class J15NXS:
     PIXEL_NUMBERS = '/entry/instrument/pe2AD/detector_module/data_size'
     BACKGROUND_DATA = '/entry/sample/containers/container_0/reference_measurement/pe2AD/data'
     SAMPLEn_DATA = '/entry/sample/containers/container_{}/reference_measurement/pe2AD/data'
+    UNIQUE_KEYS = '/entry/solstice_scan/keys/uniqueKeys'
+    PIXEL_NUMBERS = '/entry/instrument/pe2AD/detector_module/data_size'
 
 class G4NXS:
     PRIMARY_BEAM_ENERGY = '/entry/diffraction/instrument/energy'

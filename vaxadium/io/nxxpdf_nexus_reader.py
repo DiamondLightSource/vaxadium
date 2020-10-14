@@ -1,3 +1,4 @@
+import logging
 from copy import deepcopy
 
 import numpy as np
@@ -8,11 +9,43 @@ from .nexus_reader import VanillaNexusReader
 from ..constants import  J15NXS, KEYS
 from vaxadium.core.units import Q_
 
+logger = logging.getLogger(__name__)
+
+class NexusDataIterator:
+    def __init__(self, nxs):
+        self._nxs = nxs
+        self._index = 0
+    def __next__(self):
+        if self._nxs.n_points == 0:
+            logger.warn('Iterating over nxs handler with no data points')
+        if self._index < self._nxs.n_points:
+            result = self._nxs.read_data(self._index)
+            self._index += 1
+            return result
+        raise StopIteration
+
 class NxxpdfNexusReader(VanillaNexusReader):
     def __init__(self):
         super().__init__(J15NXS)
+        self.n_points = 0
+
+    def __iter__(self):
+        return NexusDataIterator(self)
+
+    def read_data(self, frame=0):
+        logger.info('loading data slice {} from {}'.format(frame, self.filename))
+        self._open(self.filename)
+        data = self.f[self.nodes.DATA][frame]
+        self._close()
+        return data
 
     def _read(self):
+        try: 
+            n_points = len(self._read_node(self.nodes.UNIQUE_KEYS).magnitude)
+        except TypeError:
+            n_points = 1
+        self.n_points = n_points
+
         hack = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
 
         self.params[KEYS.PRIMARY_BEAM_EXTENT]  = Q_(hack.magnitude, 'um') # TODO https://jira.diamond.ac.uk/browse/I15_1-1030
@@ -31,7 +64,7 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self.params[KEYS.SAMPLEn_NAME.format(0)] = self._read_node(self.nodes.SAMPLE_NAME)
         self.params[KEYS.SAMPLEn_DESCRIPTION.format(0)] = self._read_node(self.nodes.SAMPLE_DESCRIPTION)
         self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(0)] = self._read_node(self.nodes.SAMPLE_VOLUME_FRACTION)
-        self.params[KEYS.SAMPLEn_DATA.format(0)] = self._read_node(self.nodes.DATA)
+        #self.params[KEYS.SAMPLEn_DATA.format(0)] = self._read_node(self.nodes.DATA)
         # Read the containers
         self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.CONTAINERS) # one container is background; sample is not container
         for i in range(1, self.params[KEYS.SAMPLE_NUMBER]):
@@ -54,6 +87,7 @@ class NxxpdfNexusReader(VanillaNexusReader):
         # configure the pyfai 
         self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/home/fer45166/pyfai/i15-1-34228-pe2-v3.poni' # TODO make processing chain which inserts this
         self.pyfai.load(self.params[KEYS.DETECTOR_PONI_FILEPATH])
+        self.params[KEYS.PIXEL_NUMBERS] = self._read_node(self.nodes.PIXEL_NUMBERS)
 
     def serialize(self, serializer):
         self._serialize_common(serializer, 'j15')
@@ -98,9 +132,9 @@ class NxxpdfNexusReader(VanillaNexusReader):
             serializer.add_property(KEYS.SAMPLEn_MASS_FRACTIONS.format(i), mass_fractions)
 
             #and the data
-            serializer.add_property(KEYS.SAMPLEn_DATA.format(i), self.params[KEYS.SAMPLEn_DATA.format(i)])
+            #serializer.add_property(KEYS.SAMPLEn_DATA.format(i), self.params[KEYS.SAMPLEn_DATA.format(i)])
         # and the background data
 
         serializer.add_property(KEYS.BACKGROUND_DATA, self.params[KEYS.BACKGROUND_DATA])
-        serializer.add_property(KEYS.PIXEL_NUMBERS, self.params[KEYS.SAMPLEn_DATA.format(i)].shape)
+        serializer.add_property(KEYS.PIXEL_NUMBERS, self.params[KEYS.PIXEL_NUMBERS].magnitude)
 

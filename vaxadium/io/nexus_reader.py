@@ -82,11 +82,14 @@ class VanillaNexusReader(object):
         self._read()
         self._close()
     def _read_node(self, address):
+        if not bool(self.f):
+            logger.error('Attempted to read node from closed hdf5 file object')
+            raise IOError('hdf5 file object is closed')
         try:
             node = self.f[address]
         except KeyError:
-            print('Key not found in file; key = {}; file = {}'.format(address,self.filename))
-            raise
+            logger.error('Key not found in file; key = {}; file = {}'.format(address,self.filename))
+            return False
         value = get_value(node[()])
         if 'units' in node.attrs.keys():
             units = get_units(node.attrs['units'])
@@ -96,5 +99,10 @@ class VanillaNexusReader(object):
         else:
             return Q_(value, None)
     def _get_number_of_members(self, address):
-        return len(self.f[address].keys())
+        try:
+            n = len(self.f[address].keys())
+        except KeyError:
+            logger.error('cannot get number of members of {}'.format(address))
+            n = 0
+        return n
 

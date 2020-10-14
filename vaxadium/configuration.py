@@ -1,5 +1,9 @@
 class CKEYS:
-    COMPONENTn_SIMULATION_FILEPATH = 'simulation0_filepath'
+    BACKGROUND = 'background'
+    SAMPLE = 'sample'
+    SIMULATION = 'sim'
+    DATACOLLECTION = 'dc'
+    CONTAINERn = 'container{}'
 
 defaultconfig = {}
 
