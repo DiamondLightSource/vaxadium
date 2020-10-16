@@ -28,8 +28,22 @@ class Attenuator(object):
         self.__r_outer__ = params[KEYS.SAMPLEn_ROUTER.format(sample_number)] # cm
         self.material = params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(sample_number)]
         self.density = params[KEYS.SAMPLEn_DENSITY.format(sample_number)] # g/cm³
+        self.mu = None
         if KEYS.BEAM in params.keys():
             self.add_beam(params[KEYS.BEAM])
+
+    def __eq__(self, other):
+        if type(other) is type(self):
+            return all((
+                    self.__r_inner__ == other.__r_inner__, 
+                    self.__r_outer__ == other.__r_outer__, 
+                    self.material == other.material, 
+                    self.density == other.density, 
+                    self.mu == other.mu
+                    ))
+        else:
+            return False
+
     def add_beam(self, beam):
         sigma = xraylib.CS_Total_CP(self.material, beam.energy) # cm²/g
         self.mu = sigma * self.density # 1/cm
