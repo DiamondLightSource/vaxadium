@@ -39,6 +39,9 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self._close()
         return data
 
+    def _read_axes(self, address):
+        return axes
+
     def _read(self):
         try: 
             n_points = len(self._read_node(self.nodes.UNIQUE_KEYS).magnitude)
@@ -64,10 +67,10 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self.params[KEYS.SAMPLEn_NAME.format(0)] = self._read_node(self.nodes.SAMPLE_NAME)
         self.params[KEYS.SAMPLEn_DESCRIPTION.format(0)] = self._read_node(self.nodes.SAMPLE_DESCRIPTION)
         self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(0)] = self._read_node(self.nodes.SAMPLE_VOLUME_FRACTION)
-        #self.params[KEYS.SAMPLEn_DATA.format(0)] = self._read_node(self.nodes.DATA)
-        # Read the containers
+        # Read the number of linked files by inspecting members of the containers group
         self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.CONTAINERS) # one container is background; sample is not container
         for i in range(1, self.params[KEYS.SAMPLE_NUMBER]):
+            self.params[KEYS.SAMPLEn_FILEPATH] = self._read_node(self.nodes.CONTAINERn_FILEPATH.format(i))
             self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._read_node(self.nodes.CONTAINERn_CHEMICAL_FORMULA.format(i))
             hack = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i)) # https://jira.diamond.ac.uk/browse/I15_1-1040
             self.params[KEYS.SAMPLEn_DENSITY.format(i)] = Q_(hack.magnitude, 'g/cm³') # https://jira.diamond.ac.uk/browse/I15_1-1040

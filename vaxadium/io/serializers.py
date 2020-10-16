@@ -19,7 +19,7 @@ class DummySerializer:
     def __init__(self):
         self._current_object = None
     def log_to(self, destination):
-        logger.info('serializing {} from {}'.format(destination, self._current_object[KEYS.SOURCE_FILE]))
+        logger.debug('serializing {} from {}'.format(destination, self._current_object[KEYS.SOURCE_FILE]))
     def start_object(self, source):
         self._current_object = { 'from' : source }
     def add_property(self, name, value):
@@ -67,7 +67,7 @@ class AttenuatorsSerializer(DummySerializer):
             params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)]
             params[KEYS.SAMPLEn_DENSITY.format(i)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude
         return [Attenuator(params, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
-
+"""
 class AttenuatorSerializer(DummySerializer):
     def get(self):
         self.log_to('attenuator')
@@ -78,7 +78,7 @@ class AttenuatorSerializer(DummySerializer):
         params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)]
         params[KEYS.SAMPLEn_DENSITY.format(0)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(0)].to('g / cm ** 3').magnitude
         return Attenuator(params, 0)
-
+"""
 class Geant4MacrosSerializer(DummySerializer):
     def get(self):
         if self._current_object['from'] == 'g4':
@@ -143,12 +143,12 @@ class SimulationSerializer(DummySerializer):
                 )
         return simulation
 
-class DataCollectionSerializer(DummySerializer):
+class DataCollectionsSerializer(DummySerializer):
     def get(self):
         self.log_to('data collection')
         data_collections = []
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
-            #data = self._current_object[KEYS.SAMPLEn_DATA.format(i)].magnitude
+            logger.debug('serializing sample {}'.format(i))
             data = None
             pyfai = PyFAISerializer.get(self)
             detector = DetectorSerializer.get(self)

@@ -5,6 +5,7 @@ import time
 
 from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.g4diffsim import fitting
+from vaxadium.g4diffsim.fitting import Extraction
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +37,7 @@ class DataCollection:
         * beam
     """
     def __init__(self, data=None, pyfai=None, detector=None, beam=None):
-        self._data = {'raw':data}
-        self._current_data_label = 'raw'
-        self.raw_data = data
+        self.set_raw_data(data)
         self.pyfai = pyfai
         self.detector = detector
         self.beam = beam
@@ -65,8 +64,16 @@ class DataCollection:
         return self.pyfai.rArray()
 
     @property
+    def tth_chi_r(self):
+        return (self.tth, self.chi, self.r)
+
+    @property
     def detector_transmission(self):
         return self.calc_detector_transmission_correction().squeeze()
+
+    def set_raw_data(self, data):
+        self._data = {'raw':data}
+        self._current_data_label = 'raw'
 
     def calc_detector_transmission_correction(self, energy = None, detector = None):
         if energy is None:
@@ -76,7 +83,10 @@ class DataCollection:
         # which is sloooooooooooow #TODO tidy this up!
         (d1,d2) = (np.arange(d) for d in detector.n_pixels)
         x,y = np.meshgrid(d1,d2)
-        mu = np.array([xraylib.CS_Photo_CP(detector.material, e)/10 for e in energy]) * detector.density
+        try:
+            mu = np.array([xraylib.CS_Photo_CP(detector.material, e)/10 for e in energy]) * detector.density
+        except AttributeError as e:
+            logger.error('likely that no sensor properties set on detector' + str(e))
         result = np.exp(-mu[..., None, None] * detector.thickness/self.pyfai.cos_incidence(y, x)[None, ...])
         return result
 
@@ -110,6 +120,7 @@ class Simulation(DataCollection):
         super().__init__(data, pyfai, detector, beam)
         self.detector_energies = detector_energies
         self.number_of_photons = number_of_photons
+        self.extraction = None
 
     @property
     def detector_transmission(self):
@@ -127,6 +138,15 @@ class Simulation(DataCollection):
         self._current_data_label = LABELS.PREPROCESSED
         proc_time = (time.time()-t0)*1000
         logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
+
+    def fit(self, function, p0):
+        """Creates an extraction object, and performs an exctraction"""
+        logger.info('performing fit extraction')
+
+
+
+
+        self.extraction = Extraction.from_library()
 
 class Background:
     def __init__(self, data=None):

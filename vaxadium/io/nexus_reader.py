@@ -88,7 +88,7 @@ class VanillaNexusReader(object):
         try:
             node = self.f[address]
         except KeyError:
-            logger.error('Key not found in file; key = {}; file = {}'.format(address,self.filename))
+            logger.debug('Key not found in file; key = {}; file = {}'.format(address,self.filename))
             return False
         value = get_value(node[()])
         if 'units' in node.attrs.keys():
@@ -102,7 +102,7 @@ class VanillaNexusReader(object):
         try:
             n = len(self.f[address].keys())
         except KeyError:
-            logger.error('cannot get number of members of {}'.format(address))
+            logger.debug('cannot get number of members of {}, assuming n=0'.format(address))
             n = 0
         return n
 

@@ -10,23 +10,64 @@ from vaxadium.g4diffsim import fitting
 from vaxadium.data_descriptors import Background, DataCollection, Simulation
 logger = logging.getLogger(__name__)
 
+class TopHatter:
+    def __init__(self):
+        pass
+
+class FourierTransformer:
+    def __init__(self):
+        pass
 
 
 class ScaledExperiment:
-    """ A ScaledExperiment is the holder of the result from a single Experiment. 
+    """ A ScaledExperiment is the holder of the result from a single Experiment.
         it has a differential scattering cross section ready for further maths fun.
-        It can be passed to the top-ha"""
-    def __init__(self):
+        It can be passed to the top-hatter fucntion, etc.
+        """
+    def __init__(self, q, dscs, rho, g0_minus_1):
+        self.q = q
+        self.dscs = dscs
+        self.rho = rho
+        self.g0_minus_1 = g0_minus_1
+        self.tophatter = TopHatter()
+        self.fourier_transformer = FourierTransformer()
+
+    def tophat(self):
+        pass
+
+    def fourier_transform(self):
         pass
 
 class ScaledExperimentCollection:
-    """ A ScaledExperimentCollection is a col,ection of scaled experiments and is invoked 
-        when an experiment runner creates more than one Experiment. 
-        It provides a useful way of tracking axis data, and for applying axis-dependant processing
-        where requried. 
+    """ 
+    A ScaledExperimentCollection is a col,ection of scaled experiments and is invoked
+    when an experiment runner creates more than one Experiment.
+    It provides a useful way of tracking axis data, and for applying axis-dependant processing
+    where requried.
+
+    It also has a nxs saver, so the results can be inspected/updated as the fields are updated.
+
     """
     def __init__(self):
-        pass
+        self.save_filepath = ''
+        self.experiments = []
+        
+    def save(self, filepath=None):
+        """
+        goes through the memebers and gets the data sets, and saves them to the nxs file
+        probbaly in swmr mode?
+
+        this is going to get called at the end of every iteration in the runner
+
+        shoudl ALSO save out a txt file (and in fact can do this forst!)
+        """
+
+    def add_scaled_experiment(self, scaled, slice=0):
+        #do some things
+        self.experiments.append(scaled)
+        # probably call (exp.tophat for exp in self.experiments) etc. etc. etc. 
+
+        self.save()
 
 
 
@@ -126,7 +167,6 @@ class Experiment:
         for d in self.data_collections:
             d.preprocess()
 
-
     @staticmethod
     def _subtract_containers(sims_or_dcs, maps):
         container_attenuation_correction = maps[1, 0]
@@ -147,13 +187,8 @@ class Experiment:
         logger.info('Containers subtracted in {:6.4f} ms'.format(proc_time))
 
     def do_simulation_extraction(self, function = 'standard'):
-        tth_chi_r = (
-                self.simulations[0].tth,
-                self.simulations[0].chi,
-                self.simulations[0].r
-                )
-        self.extractor = fitting.Extraction(fitting.functions[function])
-        self.extractor.fit(tth_chi_r, self.simulated_result)
+        self.extractor = fitting.Extraction.from_library(function)
+        self.extractor.fit(self.simulations[0].tth_chi_r, self.simulated_result)
         logger.info('Simulation extraction complete. ' + str(self.extractor))
 
-
+    d

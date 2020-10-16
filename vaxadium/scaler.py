@@ -8,7 +8,23 @@ from vaxadium.configuration import CKEYS, defaultconfig
 
 logger = logging.getLogger(__name__)
 
+
+class ScaledExperiment:
+    def __init__(self):
+        pass
+
+def scale_experiment(experiment):
+    #do something to the experiment
+    scaled = ScaledExperiment()
+    return scaled
+
+
+
+
+
+
 def helper_function(config_filepath, nxxpdf_filepath):
+    raise DeprecationWarning
     logging.info('helper function assembling experiment from configuration:'
                  ' {} and nxs file {}'.format(config_filepath, nxxpdf_filepath)
                  )
@@ -44,7 +60,16 @@ def helper_function(config_filepath, nxxpdf_filepath):
     return experiment
 
 class Scaler:
+    """ 
+    The scaler object takes an experiment object and scales it. 
+    One good question could be why this is an object and not a fucntion...?
+    The output is a scaled experiment. so it sounds like a function. 
+
+    or a ScaledExperiment with a factory classmthod? 
+    """
+
     def __init__(self, experiment=None, config_dict={}, config_filepath=None):
+        raise DeprecationWarning
         self._log_message = None
         config_from_file = self.load_config_path(config_filepath)
         self.config = {**defaultconfig, **config_from_file, **config_dict}
@@ -185,7 +210,7 @@ class Scaler:
           - provide canonical chemical formula (but interface so interactive user can override)
             > mehtod to calculate the KM sum
             > method to calculate the sum of the f**2s
-            > method to calculate rho
+            > method to calculate te rho
             > method to calculate g0-1
 
         step 2 - Do the extraction from the simulation

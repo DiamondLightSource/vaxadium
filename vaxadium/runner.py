@@ -6,8 +6,11 @@ import time
 
 from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
+from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.g4diffsim import fitting
 from vaxadium.io import nexus_serializer, SERIALIZERS
+from vaxadium.scaler import Scaler
+from vaxadium.experiment import Experiment
 logger = logging.getLogger(__name__)
 
 class ExperimentRunner:
@@ -43,6 +46,11 @@ class ExperimentRunner:
         # move sensor params from one det t'other
         # constreuct experiment
         self.json_filepath = Path(json_filepath)
+        self.simulations = []
+        self.data_collections = []
+        self.components = []
+        self.transmission_maps = []
+
     def open_config(self, json_filepath=None):
         json_fp = json_filepath or self.json_filepath
         try:
@@ -55,21 +63,97 @@ class ExperimentRunner:
 
         try:
             bkg_fp = self.config['background']
-            bkg_nxs = NxxpdfNexusReader()
-            bkg_nxs.read(bkg_fp)
-            self.bkg = nexus_serializer.serialize(bkg_nxs,SERIALIZERS.BACKGROUND)
-            self.bkg.data = bkg_nxs.read_data()
         except KeyError:
-            logger.warning('No background found in config file')
+            logger.error('No background found in config file')
+        bkg_nxs = NxxpdfNexusReader()
+        bkg_nxs.read(bkg_fp)
+        self.background = nexus_serializer.serialize(bkg_nxs,SERIALIZERS.BACKGROUND)
+        self.background.data = bkg_nxs.read_data()
 
+        # get the sample paths from the config
+        self.nxs = self._add_dc_and_sim(self.config['sample'], 'sample')
+
+        # Now count the container nxs files and retrieve info
+        for i in range(10):
+            for k,v in self.config.items():
+                if str(i) in k:
+                    try:
+                        _ = self._add_dc_and_sim(v,k)
+                    except KeyError as e:
+                        logger.error('Could not read data for key {}'.format(k) + str(e))
+
+        #once the config has been parsed, we can construct the results holder
+
+        self.results = []
+
+    def _add_dc_and_sim(self, dict_of_paths, k=''):
+        sensor = {}
+        # get the dc filepath from the dixt
         try:
-            sam_fp = self.config['sample']['dc']
-            sam_nxs = NxxpdfNexusReader()
-            sam_nxs.read(sam_fp)
-            self.components = [nexus_serializer.serialize(sam_nxs,SERIALIZERS.ATTENUATORS)[0]]
-            self.data_collections = [nexus_serializer.serialize(sam_nxs,SERIALIZERS.DATACOLLECTION)[0]]
-        except KeyError as e:
-            logger.warning('No sample found in config file' + str(e))
+            dc_fp = dict_of_paths['dc']
+        except KeyError:
+            logger.error('no "dc" key in {}'.format(k))
+
+        logger.info('Getting data collection metadata from ' + str(dc_fp))
+
+        # construct nxs reader
+        dc_nxs = NxxpdfNexusReader()
+        dc_nxs.read(dc_fp)
+
+        #serialize nxs reader into components and then data collections
+        try:
+            self.components += [nexus_serializer.serialize(dc_nxs,SERIALIZERS.ATTENUATORS)[0]]
+        except IndexError:
+            logger.error('Incomplete sample metadata in {}'.format(dc_fp))
+        try:
+            dc = nexus_serializer.serialize(dc_nxs,SERIALIZERS.DATACOLLECTIONS)[0]
+            sensor = dc.detector.sensor
+            self.data_collections += [dc]
+        except IndexError:
+            logger.error('Incomplete data collection metadata in {}'.format(dc_fp))
+
+        #get the sim filepath from the dict
+        try:
+            sim_fp = dict_of_paths['sim']
+        except KeyError:
+            logger.error('no "sim" key in {}'.format(k))
+
+        logger.info('Getting simulation data from ' + str(sim_fp))
+
+        #construct nxs reader
+        sim_nxs = G4NexusReader()
+        sim_nxs.read(sim_fp)
+
+        #serialize into simulation object
+        try:
+            sim = nexus_serializer.serialize(sim_nxs, SERIALIZERS.SIMULATION)
+            sim.detector.apply_params(sensor)
+            self.simulations += [sim]
+        except:
+            logger.error('There was an uncaught error reading the simulation data from {}'.format(sim_fp))
+
+
+        return dc_nxs
+
+    def run(self):
+        self.transmission_maps = None
+        scaler = Scaler()
+        e = Experiment(
+            self.components,
+            self.data_collections,
+            self.simulations,
+            self.background,
+            self.transmission_maps
+            )
+        for data in self.nxs:
+            e.data_collections[0].set_raw_data(data)
+            scaled_data = scaler.scale(e)
+            self.results += scaled_data
+            #put those results into the holder in some way? 
+            # how do we access results as we go through? 
+            # --> the holder needs a save method
+            # --> the holder saver should be able to save the various outputs. so the nxs file will have various data blocks for all the jazz
+            
 
 
     #experiment def __init__(self, components, data_collections, simulations, background, transmission_maps=None):
