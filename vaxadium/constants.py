@@ -14,6 +14,7 @@ class physical:
     ELECTRON_RADIUS = Q_(2.8179403227e-15, 'm')
     SPEED_OF_LIGHT = Q_(299792458, 'm / s')
     PLANK_CONSTANT = Q_(6.62607004e-34, 'm**2 kg / s')
+    AVAGADRO = Q_(6.02214076e23)
 
 class KEYS:
     DATA = 'data'

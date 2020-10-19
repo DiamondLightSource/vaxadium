@@ -90,10 +90,21 @@ class DataCollection:
         result = np.exp(-mu[..., None, None] * detector.thickness/self.pyfai.cos_incidence(y, x)[None, ...])
         return result
 
+    def _already_preprocessed(self, label):
+        if self._current_data_label == LABELS.PREPROCESSED and not label==LABELS.PREPROCESSED:
+            logger.info('you are trying to preprocess already preprocessed '
+                    'data. The call to preprocess has been ignored. Override '
+                    'this behaviour by explicitly including preprocessed label ')
+            already_preprocessed = True
+        else:
+            already_preprocessed = False
+        return already_preprocessed
+
     def preprocess(self, label=None):
-        label = label or self._current_data_label
-        self._data[LABELS.PREPROCESSED] = self._data[label]
-        self._current_data_label = LABELS.PREPROCESSED
+        if not self._already_preprocessed(label):
+            label = label or self._current_data_label
+            self._data[LABELS.PREPROCESSED] = self._data[label]
+            self._current_data_label = LABELS.PREPROCESSED
 
 class Simulation(DataCollection):
     """
@@ -128,16 +139,17 @@ class Simulation(DataCollection):
 
     def preprocess(self, label=None):
         t0 = time.time()
-        label = label or self._current_data_label
-        self._data[LABELS.PREPROCESSED] = (
-                self._data[label]
-                * (1-self.detector_transmission)
-                / self.solid_angle
-                / self.number_of_photons
-                ).sum(0)
-        self._current_data_label = LABELS.PREPROCESSED
-        proc_time = (time.time()-t0)*1000
-        logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
+        if not self._already_preprocessed(label):
+            label = label or self._current_data_label
+            self._data[LABELS.PREPROCESSED] = (
+                    self._data[label]
+                    * (1-self.detector_transmission)
+                    / self.solid_angle
+                    / self.number_of_photons
+                    ).sum(0)
+            self._current_data_label = LABELS.PREPROCESSED
+            proc_time = (time.time()-t0)*1000
+            logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
 
     def fit(self, function, p0):
         """Creates an extraction object, and performs an exctraction"""

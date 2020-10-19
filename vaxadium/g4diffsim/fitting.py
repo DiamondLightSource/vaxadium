@@ -27,9 +27,9 @@ class Extraction:
         self.f = f
         self.p0 = p0
         self.bounds = bounds
-        self.popt=[]
-        self.r_squared=1
-        self.fitted_data ==[]
+        self.popt = []
+        self.r_squared = None
+        self.fitted_result = []
 
     @classmethod
     def from_library(cls, label='standard'):
@@ -51,8 +51,8 @@ class Extraction:
                 p0 = self.p0,
                 bounds = self.bounds
                 )
-        self.fitted_data = self.f(tth_chi_r, *popt).reshape(self.data_shape)
-        ss_res = np.square(data-self.fitted_data).sum()
+        self.fitted_result = self.f(tth_chi_r, *popt).reshape(self.data_shape)
+        ss_res = np.square(data-self.fitted_result).sum()
         mean_val = np.mean(data)
         ss_tot = np.square(data - mean_val).sum()
         self.r_squared = 1 - ss_res/ss_tot

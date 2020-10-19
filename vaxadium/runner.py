@@ -9,8 +9,9 @@ from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.g4diffsim import fitting
 from vaxadium.io import nexus_serializer, SERIALIZERS
-from vaxadium.scaler import Scaler
+from vaxadium.scaler import scale_experiment, ScaledExperimentCollection
 from vaxadium.experiment import Experiment
+from vaxadium.configuration import defaultconfig, CKEYS
 logger = logging.getLogger(__name__)
 
 class ExperimentRunner:
@@ -51,7 +52,11 @@ class ExperimentRunner:
         self.components = []
         self.transmission_maps = []
 
-    def open_config(self, json_filepath=None):
+    @property
+    def n_points(self):
+        return self.nxs.n_points
+
+    def configure(self, json_filepath=None):
         json_fp = json_filepath or self.json_filepath
         try:
             with open(json_fp.expanduser().absolute(), 'r') as f:
@@ -82,9 +87,23 @@ class ExperimentRunner:
                     except KeyError as e:
                         logger.error('Could not read data for key {}'.format(k) + str(e))
 
-        #once the config has been parsed, we can construct the results holder
+        # now construct the experiment
+        self.experiment = Experiment(
+                self.components,
+                self.data_collections,
+                self.simulations,
+                self.background,
+                None 
+                )
 
-        self.results = []
+        # now construct the user configuration dict by combining the defaults
+        # with the user_configuration dict in self.config
+        self.user_configuration = {**defaultconfig, **self.config[CKEYS.USER_CONFIG]}
+
+
+
+        # finally, we can onstruct the results holder
+        self.scaled_results = ScaledExperimentCollection(self.n_points)
 
     def _add_dc_and_sim(self, dict_of_paths, k=''):
         sensor = {}
@@ -135,28 +154,26 @@ class ExperimentRunner:
 
         return dc_nxs
 
+    def prepare_to_run(self):
+        #prepare to call run. This mostly involves getting the extracted numbers, calculating the tmaps, et
+        #every axtion of this function is checked by an assert in the scale_experimebnt fuicntions
+        
+        #recall that the thing you want to fit is the sample sim, having been correcrted for detector effects
+        # and photoins and solid angle, having had the equivalent capillary sim subtracted from it. should perhaps
+        # also correct the simulation for self-attenuation before extraction... #TODO think about this! 
+        self.experiment.calc_transmission_maps(falsify=True)
+        self.experiment.do_container_subtraction()
+        self.experiment.do_simulation_extraction()
+
     def run(self):
-        self.transmission_maps = None
-        scaler = Scaler()
-        e = Experiment(
-            self.components,
-            self.data_collections,
-            self.simulations,
-            self.background,
-            self.transmission_maps
-            )
+        logger.info('running...')
         for data in self.nxs:
-            e.data_collections[0].set_raw_data(data)
-            scaled_data = scaler.scale(e)
-            self.results += scaled_data
-            #put those results into the holder in some way? 
-            # how do we access results as we go through? 
-            # --> the holder needs a save method
-            # --> the holder saver should be able to save the various outputs. so the nxs file will have various data blocks for all the jazz
-            
+            self.experiment.data_collections[0].set_raw_data(data)
+            logger.error('this currently not qworking because only one dc appears in experiment from config file')
+            scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
+            self.scaled_results.add_scaled_experiment(scaled_experiment)
+            self.scaled_results.process()
 
-
-    #experiment def __init__(self, components, data_collections, simulations, background, transmission_maps=None):
-
-
+        logger.info('running complete!')
+        return self.scaled_results
 

@@ -5,17 +5,115 @@ from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.io import nexus_serializer
 from vaxadium.configuration import CKEYS, defaultconfig
-
+from vaxadium.physics import g0_minus_one, atom_number_density
 logger = logging.getLogger(__name__)
 
 
-class ScaledExperiment:
+class TopHatter:
     def __init__(self):
         pass
 
-def scale_experiment(experiment):
+class FourierTransformer:
+    def __init__(self):
+        pass
+
+
+class ScaledExperiment:
+    """
+    A ScaledExperiment is the holder of the result from a single Experiment.
+    it has a differential scattering cross section ready for further maths fun.
+    """
+    def __init__(self, q, dscs, rho, g0_minus_1):
+        self.q = q
+        self.dscs = dscs
+        self.rho = rho
+        self.g0_minus_1 = g0_minus_1
+
+    @classmethod
+    def from_experiment(cls, q, dscs, experiment):
+        #calculate rho and g0_minus_1 from the expeiment object
+        sample = experiment.components[0]
+        rho = atom_number_density(sample.material, sample.density)
+        g0 = g0_minus_one(sample.material)
+        return cls(q, dscs, rho, g0)
+
+    def tophat(self):
+        pass
+
+    def fourier_transform(self):
+        pass
+
+class ScaledExperimentCollection:
+    """
+    A ScaledExperimentCollection is a col,ection of scaled experiments and is invoked
+    when an experiment runner creates more than one Experiment.
+    It provides a useful way of tracking axis data, and for applying axis-dependant processing
+    where requried.
+
+    It also has a nxs saver, so the results can be inspected/updated as the fields are updated.
+
+    """
+    def __init__(self, n_points, save_filepath='', experiments=[]):
+        self.n_points = n_points
+        self.save_filepath = save_filepath
+        self.experiments = experiments
+        self.tophatter = TopHatter()
+        self.fourier_transformer = FourierTransformer()
+
+    @property
+    def data(self):
+        return None # TODO can a property setter be useed as a clever way of adding results?
+
+
+    def save(self, filepath=None):
+        """
+        goes through the memebers and gets the data sets, and saves them to the nxs file
+        probbaly in swmr mode?
+
+        this is going to get called at the end of every iteration in the runner
+
+        shoudl ALSO save out a txt file (and in fact can do this forst!)
+    """
+
+    def add_scaled_experiment(self, scaled, slice=0):
+        #do some things
+        self.experiments.append(scaled)
+        # probably call (exp.tophat for exp in self.experiments) etc. etc. etc.
+
+        self.save()
+
+    def process(self, slice=None):
+        """
+        process runs the experiments in scaled through the as-defined process
+        updates self.sofq, self.dofr, etc.
+        """
+        pass
+
+class illDefinedExperimentException(Exception):
+    pass
+
+def scale_experiment(experiment, user_configuration):
     #do something to the experiment
-    scaled = ScaledExperiment()
+    # (scale it, dickhead)
+
+    #this function requires that the experiment has been suitably preprocessed.
+    #we chgeck that here before proceeding.
+    if not experiment.tmaps_exps:
+        raise illDefinedExperimentException('no tmaps_exps on experiment')
+    if not experiment.extractor:
+        raise illDefinedExperimentException('no extractor object on experiment')
+    if not experiment.extractor.r_squared:
+        raise illDefinedExperimentException('no successful extractor on experiment')
+
+    dc = experiment.data_collections[0]
+
+    #interpolate simulation data onto experiment detector
+    interpolated = experiment.extractor.interpolate(dc.tth_chi_r)
+
+    # we need q and dscs in order to make scaled experiment
+    q = np.arange(0,user_configuration[CONFIGKEYS.QMAX_INST], 1001)
+    scaled = ScaledExperiment.from_experiment(q, dscs, experiment)
+
     return scaled
 
 
@@ -60,12 +158,12 @@ def helper_function(config_filepath, nxxpdf_filepath):
     return experiment
 
 class Scaler:
-    """ 
-    The scaler object takes an experiment object and scales it. 
+    """
+    The scaler object takes an experiment object and scales it.
     One good question could be why this is an object and not a fucntion...?
-    The output is a scaled experiment. so it sounds like a function. 
+    The output is a scaled experiment. so it sounds like a function.
 
-    or a ScaledExperiment with a factory classmthod? 
+    or a ScaledExperiment with a factory classmthod?
     """
 
     def __init__(self, experiment=None, config_dict={}, config_filepath=None):
@@ -122,8 +220,9 @@ class Scaler:
         #now do the conmtainer subtreaction with the absorption correction
         # finally, extrapolate the simulated parameters onto the experiemnt coords
         """
-        
+
         pass
+
     def iterate_scaling(self):
         """
         dot he famous loop
