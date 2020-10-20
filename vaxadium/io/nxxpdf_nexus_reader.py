@@ -139,5 +139,5 @@ class NxxpdfNexusReader(VanillaNexusReader):
         # and the background data
 
         serializer.add_property(KEYS.BACKGROUND_DATA, self.params[KEYS.BACKGROUND_DATA])
-        serializer.add_property(KEYS.PIXEL_NUMBERS, self.params[KEYS.PIXEL_NUMBERS].magnitude)
+        serializer.add_property(KEYS.PIXEL_NUMBERS, tuple(self.params[KEYS.PIXEL_NUMBERS].magnitude))
 

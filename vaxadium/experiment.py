@@ -66,6 +66,24 @@ class Experiment:
         text += [line]
         return '\n'.join(text)
 
+    def __eq__(self, other):
+        """
+        two experiments are declared as equal if:
+           1) the components are the same
+           2) the simulations are the same
+        """
+        if type(self) is type(other):
+            try:
+                sims = [a == b for a,b in zip(self.simulations, other.simulations)]
+                comp = [a == b for a,b in zip(self.components, other.components)]
+                bools = sims + comp
+                logger.debug('comparison of {} and {} --> {}'.format(self.__repr__(), other.__repr__(), bools))
+                return all(bools)
+            except IndexError:
+                return False
+        else:
+            return False
+
     @property
     def n(self):
          return len(self.data_collections)
@@ -100,11 +118,16 @@ class Experiment:
         proc_time = (time.time()-t0)*1000
         logger.info('Transmission maps calculated in {:6.4f} ms'.format(proc_time))
 
-    def do_preprocess(self):
-        for s in self.simulations:
-            s.preprocess()
-        for d in self.data_collections:
-            d.preprocess()
+    @staticmethod
+    def _do_preprocess(list_of_things_to_preprocess):
+        for thing in list_of_things_to_preprocess:
+            thing.preprocess()
+
+    def do_simulation_preprocess(self):
+        self._do_preprocess(self.simulations)
+
+    def do_experimental_preprocess(self):
+        self._do_preprocess(self.data_collections)
 
     @staticmethod
     def _subtract_containers(sims_or_dcs, maps):
@@ -112,20 +135,20 @@ class Experiment:
         return (sims_or_dcs[0].data
                 - container_attenuation_correction * sims_or_dcs[1].data)
 
-    def do_container_subtraction(self, force_sim = False):
-        t0 = time.time()
-        if not self.simulated_result or force_sim:
-            logger.debug('simulated result present, not re-calculating')
+    def do_simulation_container_subtraction(self, force=False):
+        if not self.simulated_result or force:
             self.simulated_result = self._subtract_containers(
-                    self.simulations,
-                    self.tmaps_sims
-                    )
+                        self.simulations,
+                        self.tmaps_sims
+                        )
+            logger.info('simulation container subtraction complete')
+
+    def do_experimental_container_subtraction(self):
         self.experimental_result = self._subtract_containers(
                 self.data_collections,
                 self.tmaps_exps
                 )
-        proc_time = (time.time()-t0)*1000
-        logger.info('Containers subtracted in {:6.4f} ms'.format(proc_time))
+        logger.info('experimental container subtraction complete')
 
     def do_simulation_extraction(self, function = 'standard'):
         self.extractor = fitting.Extraction.from_library(function)

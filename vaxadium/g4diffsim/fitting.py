@@ -59,7 +59,7 @@ class Extraction:
         self.popt = popt
 
     def interpolate(self, tth_chi_r):
-        return self.f(tth_chi_r, self.popt)
+        return self.f(tth_chi_r, *self.popt)
 
     def __repr__(self):
         output = (

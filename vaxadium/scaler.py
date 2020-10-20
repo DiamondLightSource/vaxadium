@@ -1,10 +1,13 @@
 import json
 import logging
 from pathlib import Path
+
+import numpy as np
+
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.io import nexus_serializer
-from vaxadium.configuration import CKEYS, defaultconfig
+from vaxadium.configuration import CONFIGKEYS
 from vaxadium.physics import g0_minus_one, atom_number_density
 logger = logging.getLogger(__name__)
 
@@ -98,11 +101,11 @@ def scale_experiment(experiment, user_configuration):
 
     #this function requires that the experiment has been suitably preprocessed.
     #we chgeck that here before proceeding.
-    if not experiment.tmaps_exps:
+    if experiment.tmaps_exps is None:
         raise illDefinedExperimentException('no tmaps_exps on experiment')
-    if not experiment.extractor:
+    if experiment.extractor is None:
         raise illDefinedExperimentException('no extractor object on experiment')
-    if not experiment.extractor.r_squared:
+    if experiment.extractor.r_squared is None:
         raise illDefinedExperimentException('no successful extractor on experiment')
 
     dc = experiment.data_collections[0]

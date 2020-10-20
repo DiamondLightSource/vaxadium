@@ -87,24 +87,24 @@ class ExperimentRunner:
                     except KeyError as e:
                         logger.error('Could not read data for key {}'.format(k) + str(e))
 
-        # now construct the experiment
+        # now construct the user configuration dict by combining the defaults
+        # with the user_configuration dict in self.config
+        self.user_configuration = {**defaultconfig, **self.config[CKEYS.USER_CONFIG]}
+
+        self.construct_experiment()
+
+    def construct_results_collection(self):
+        self.scaled_results = ScaledExperimentCollection(self.n_points)
+
+    def construct_experiment(self):
         self.experiment = Experiment(
                 self.components,
                 self.data_collections,
                 self.simulations,
                 self.background,
-                None 
+                None
                 )
-
-        # now construct the user configuration dict by combining the defaults
-        # with the user_configuration dict in self.config
-        self.user_configuration = {**defaultconfig, **self.config[CKEYS.USER_CONFIG]}
-
-
-
-        # finally, we can onstruct the results holder
-        self.scaled_results = ScaledExperimentCollection(self.n_points)
-
+        self._requires_reprocessing = True
     def _add_dc_and_sim(self, dict_of_paths, k=''):
         sensor = {}
         # get the dc filepath from the dixt
@@ -155,21 +155,28 @@ class ExperimentRunner:
         return dc_nxs
 
     def prepare_to_run(self):
-        #prepare to call run. This mostly involves getting the extracted numbers, calculating the tmaps, et
+        #prepare to call run. This mostly involves getting the extracted numbers, calculating the tmaps, etc
         #every axtion of this function is checked by an assert in the scale_experimebnt fuicntions
-        
+
         #recall that the thing you want to fit is the sample sim, having been correcrted for detector effects
         # and photoins and solid angle, having had the equivalent capillary sim subtracted from it. should perhaps
-        # also correct the simulation for self-attenuation before extraction... #TODO think about this! 
+        # also correct the simulation for self-attenuation before extraction... #TODO think about this!
+        self.construct_results_collection()
+
         self.experiment.calc_transmission_maps(falsify=True)
-        self.experiment.do_container_subtraction()
+        self.experiment.do_simulation_preprocess()
+        self.experiment.do_simulation_container_subtraction()
         self.experiment.do_simulation_extraction()
 
     def run(self):
         logger.info('running...')
+        if self._requires_reprocessing:
+            logger.debug('preprocessing required')
+            self.prepare_to_run()
         for data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
-            logger.error('this currently not qworking because only one dc appears in experiment from config file')
+            self.experiment.do_experimental_preprocess()
+            self.experiment.do_experimental_container_subtraction()
             scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
             self.scaled_results.add_scaled_experiment(scaled_experiment)
             self.scaled_results.process()
@@ -177,3 +184,6 @@ class ExperimentRunner:
         logger.info('running complete!')
         return self.scaled_results
 
+    def change_sample_composition(self, composition):
+        self.experiment.components[0].material = composition
+        self._requires_reprocessing = True

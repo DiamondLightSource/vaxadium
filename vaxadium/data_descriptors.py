@@ -87,6 +87,7 @@ class DataCollection:
             mu = np.array([xraylib.CS_Photo_CP(detector.material, e)/10 for e in energy]) * detector.density
         except AttributeError as e:
             logger.error('likely that no sensor properties set on detector' + str(e))
+            raise
         result = np.exp(-mu[..., None, None] * detector.thickness/self.pyfai.cos_incidence(y, x)[None, ...])
         return result
 
@@ -132,6 +133,23 @@ class Simulation(DataCollection):
         self.detector_energies = detector_energies
         self.number_of_photons = number_of_photons
         self.extraction = None
+    
+    def __eq__(self, other):
+        """
+        two simulations are equal if they have the same data,
+        number_of_photons, detector_energies, beam, detector, and pyfai. 
+        """
+        if type(other) is type(self):
+            data = np.array_equal(self.data,other.data)
+            n_photons = self.number_of_photons == other.number_of_photons
+            det_energy = all(self.detector_energies == other.detector_energies)
+            beam = self.beam == other.beam
+            pyfai = str(self.pyfai) == str(other.pyfai)
+            bools = (data, n_photons, det_energy, beam, pyfai)
+            logger.debug('comparison of {} and {} --> {}'.format(self, other, bools))
+            return all(bools)
+        else:
+            return False
 
     @property
     def detector_transmission(self):

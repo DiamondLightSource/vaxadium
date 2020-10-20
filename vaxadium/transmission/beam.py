@@ -4,9 +4,13 @@ Created on 8 Mar 2019
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 '''
 import math
-
+import logging
 import numpy as np
 from ..constants import KEYS
+
+logger = logging.getLogger(__name__)
+
+
 class Beam(object):
     '''
     Represents a beam in the context of transmission maps
@@ -27,6 +31,18 @@ class Beam(object):
         else:
             self.beam_x = self.rectangular_beam_x
         (self.a, self.b) = params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS]
+
+    def __eq__(self,other):
+        if type(self) is type(other):
+            a = self.a == other.a
+            b = self.b == other.b
+            e = self.energy == other.energy
+            d = all(self.direction == other.direction)
+            bools = (a,b,e,d)
+            logger.debug('comparison of {} and {} --> {}'.format(self, other, bools))
+            return all(bools)
+        else:
+            return False
 
     def elliptical_beam_x(self, y):
         if (y < self.b):
