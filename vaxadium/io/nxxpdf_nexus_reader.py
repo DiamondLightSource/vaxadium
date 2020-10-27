@@ -24,7 +24,7 @@ class NexusDataIterator:
             return result
         raise StopIteration
 
-class NNxxpdfNexusReaderxxpdfNexusReader(VanillaNexusReader):
+class NxxpdfNexusReader(VanillaNexusReader):
     def __init__(self):
         super().__init__(J15NXS)
         self.n_points = 0

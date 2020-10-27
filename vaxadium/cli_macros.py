@@ -2,16 +2,11 @@
 import argparse
 import sys
 from pathlib import Path
-
-from vaxadium.g4diffsim.macro_maker import MacroMaker
-
-def main_macro_maker(nxxpdf_fp, output_fp):
-    """
-    Console script for vaxadium.macro
-    This creates a macro file suitable for launching g4diffsim from an 
-    nxxpdf nexus file.
-    """
-    return 0
+#import logging
+#from vaxadium.logging import add_logging_handlers
+#add_logging_handlers()
+from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
+from vaxadium.io import nexus_serializer, SERIALIZERS
 
 def main():
     text = "extract the relevant information from an nxxpdf nexus file and creates a mac file for g4diffsim"
@@ -31,8 +26,15 @@ def main():
     args = parser.parse_args()
     nxxpdf_fp = Path(args.nxxpdf_fp).absolute()
     output_fp = Path(args.output_fp).absolute()
-    macro_maker = MacroMaker()
-    macro_maker.make(nxxpdf_fp, output_fp)
+
+    nxs = NxxpdfNexusReader()
+    nxs.read(nxxpdf_fp)
+    macros = nexus_serializer.serialize(nxs, SERIALIZERS.G4DIFFSIM)
+    lines = [line for macro in macros for line in macro.echo()]
+
+    with open(output_fp, 'w') as f:
+        f.write('\n'.join(lines))
+
 
 if __name__ == "__main__":
     sys.exit(main()) #pragma: no cover
