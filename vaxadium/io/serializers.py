@@ -92,7 +92,7 @@ class Geant4MacrosSerializer(DummySerializer):
         detector = G4DetectorMacro()
 
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
-            sample_name = self._current_object[KEYS.SAMPLEn_NAME.format(i)] + '_{}'.format(i)
+            sample_name = self._current_object[KEYS.SAMPLEn_NAME.format(i)].replace(' ', '_') + '_{}'.format(i)
             material_name = sample_name + '_material'
             materials.addMaterial(
                     material_name,
@@ -100,9 +100,13 @@ class Geant4MacrosSerializer(DummySerializer):
                     self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude,
                     self._current_object[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)]
                     )
+            #reverse the order from outer, inner, length to inner, outer, length
+            # and diameters to radii
+            wrong_dims = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('mm').magnitude.tolist()
+            dims = [wrong_dims[1]/2, wrong_dims[0]/2, wrong_dims[2]]
             samples.addSample(
                     sample_name,
-                    self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('mm').magnitude.tolist(),
+                    dims,
                     material_name
                     )
         pb_energy = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to('keV').magnitude

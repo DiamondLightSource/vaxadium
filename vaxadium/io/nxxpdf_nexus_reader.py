@@ -24,7 +24,7 @@ class NexusDataIterator:
             return result
         raise StopIteration
 
-class NxxpdfNexusReader(VanillaNexusReader):
+class NNxxpdfNexusReaderxxpdfNexusReader(VanillaNexusReader):
     def __init__(self):
         super().__init__(J15NXS)
         self.n_points = 0
@@ -49,20 +49,17 @@ class NxxpdfNexusReader(VanillaNexusReader):
             n_points = 1
         self.n_points = n_points
 
-        hack = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
-
-        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = Q_(hack.magnitude, 'um') # TODO https://jira.diamond.ac.uk/browse/I15_1-1030
+        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
         self.params[KEYS.PIXEL_SIZE_SLOW] = self._read_node(self.nodes.PIXEL_SIZE_SLOW)
         self.params[KEYS.PIXEL_SIZE_FAST] = self._read_node(self.nodes.PIXEL_SIZE_FAST)
         self.params[KEYS.DETECTOR_THICKNESS] = self._read_node(self.nodes.DETECTOR_THICKNESS)
-        #TODO https://jira.diamond.ac.uk/browse/I15_1-1033
-        self.params[KEYS.DETECTOR_DENSITY] = Q_(4.5, 'g/cm³')
+        self.params[KEYS.DETECTOR_DENSITY] = self._read_node(self.nodes.DETECTOR_DENSITY)
         self.params[KEYS.DETECTOR_MATERIAL] = self._read_node(self.nodes.DETECTOR_MATERIAL)
         self.params[KEYS.BACKGROUND_FILEPATH] = self._read_node(self.nodes.BACKGROUND_FILEPATH)
         # Read the sample
         self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._read_node(self.nodes.SAMPLE_CHEMICAL_FORMULA)
-        hack = self._read_node(self.nodes.SAMPLE_DENSITY)
-        self.params[KEYS.SAMPLEn_DENSITY.format(0)] = Q_(hack.magnitude, 'g/cm³') # TODO https://jira.diamond.ac.uk/browse/I15_1-1040
+        self.params[KEYS.SAMPLEn_DENSITY.format(0)] = self._read_node(self.nodes.SAMPLE_DENSITY)
+        self.params[KEYS.SAMPLEn_DIMENSIONS.format(0)] = self._read_node(self.nodes.SAMPLE_DIMENSIONS)
 
         self.params[KEYS.SAMPLEn_NAME.format(0)] = self._read_node(self.nodes.SAMPLE_NAME)
         self.params[KEYS.SAMPLEn_DESCRIPTION.format(0)] = self._read_node(self.nodes.SAMPLE_DESCRIPTION)
@@ -72,15 +69,11 @@ class NxxpdfNexusReader(VanillaNexusReader):
         for i in range(1, self.params[KEYS.SAMPLE_NUMBER]):
             self.params[KEYS.SAMPLEn_FILEPATH] = self._read_node(self.nodes.CONTAINERn_FILEPATH.format(i))
             self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._read_node(self.nodes.CONTAINERn_CHEMICAL_FORMULA.format(i))
-            hack = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i)) # https://jira.diamond.ac.uk/browse/I15_1-1040
-            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = Q_(hack.magnitude, 'g/cm³') # https://jira.diamond.ac.uk/browse/I15_1-1040
+            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_NAME.format(i)] = self._read_node(self.nodes.CONTAINERn_NAME.format(i))
             self.params[KEYS.SAMPLEn_DESCRIPTION.format(i)] = self._read_node(self.nodes.CONTAINERn_DESCRIPTION.format(i))
             self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(i)] = self._read_node(self.nodes.CONTAINERn_VOLUME_FRACTION.format(i))
-            # TODO this hack required until https://jira.diamond.ac.uk/browse/I15_1-1036 is resolved
-            # self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
-            dimensions = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
-            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = Q_(dimensions.magnitude, units='mm')
+            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
             # read the container data
             self.params[KEYS.SAMPLEn_DATA.format(i)] = self._read_node(self.nodes.SAMPLEn_DATA.format(i))
 
@@ -118,9 +111,11 @@ class NxxpdfNexusReader(VanillaNexusReader):
                          KEYS.SAMPLEn_DENSITY,
                          KEYS.SAMPLEn_NAME,
                          KEYS.SAMPLEn_VOLUME_FRACTION,
+                         KEYS.SAMPLEn_DIMENSIONS,
                          KEYS.SAMPLEn_DESCRIPTION]:
                 key = keyn.format(i)
                 serializer.add_property(key, self.params[key])
+            """
             if i == 0:
                 # the special case of the sample, which has no dimensions currently in the nexus file
                 dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(1)])
@@ -128,6 +123,7 @@ class NxxpdfNexusReader(VanillaNexusReader):
             else:
                 dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])[[1,0,2]]# j15 dim order is outer, inner, length
             serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i),dimensions ) 
+            """
             xrl_compound = xraylib.CompoundParser(self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)])
             atoms = [xraylib.AtomicNumberToSymbol(x) for x in xrl_compound['Elements']]
             mass_fractions = xrl_compound['massFractions']

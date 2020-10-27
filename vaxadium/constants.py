@@ -78,7 +78,7 @@ class J15NXS:
     PIXEL_SIZE_SLOW = '/entry/instrument/pe2AD/detector_module/slow_pixel_direction'
     DETECTOR_THICKNESS = '/entry/instrument/pe2AD/sensor_thickness'
     DETECTOR_MATERIAL = '/entry/instrument/pe2AD/sensor_material'
-    DETECTOR_DENSITY = '' # https://jira.diamond.ac.uk/browse/I15_1-1033
+    DETECTOR_DENSITY = '/entry/instrument/pe2AD/sensor_density'
     DETECTOR_PONI_FILEPATH = '' 
     CONTAINERS = '/entry/sample/containers'
     BACKGROUND_FILEPATH = '/entry/sample/containers/container_0/file_name'
@@ -88,6 +88,7 @@ class J15NXS:
     SAMPLE_DESCRIPTION = '/entry/sample/description'
     SAMPLE_NAME = '/entry/sample/name'
     SAMPLE_VOLUME_FRACTION = '/entry/sample/volume_fraction'
+    SAMPLE_DIMENSIONS = '/entry/sample/shape/size'
     CONTAINERn_CHEMICAL_FORMULA = '/entry/sample/containers/container_{}/chemical_formula'
     CONTAINERn_DENSITY = '/entry/sample/containers/container_{}/density'
     CONTAINERn_DESCRIPTION = '/entry/sample/containers/container_{}/description'
