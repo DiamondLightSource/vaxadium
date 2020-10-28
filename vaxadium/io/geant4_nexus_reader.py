@@ -24,6 +24,7 @@ class G4NexusReader(VanillaNexusReader):
             self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_DIMENSIONS.format(i))
             self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.SAMPLEn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)] = self._read_node(self.nodes.SAMPLEn_MASS_FRACTIONS.format(i))
+            self.params[KEYS.SAMPLEn_NAME.format(i)] = self._read_node(self.nodes.SAMPLEn_NAME.format(i))
 
         # configure the pyfai
         data_shape = self.params[KEYS.DATA].magnitude[0].shape
@@ -74,4 +75,5 @@ class G4NexusReader(VanillaNexusReader):
             molar_fractions = np.array([mass/weight for (weight, mass) in zip(atomic_weights, self.params[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)].magnitude)])
             chemical_formula = ['{}{:.5f}'.format(sym,num) for (sym, num) in zip(atoms, molar_fractions/molar_fractions.min())]
             serializer.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i), ''.join(chemical_formula))
+            serializer.add_property(KEYS.SAMPLEn_NAME.format(i), self.params[KEYS.SAMPLEn_NAME.format(i)])
         serializer.add_property(KEYS.DATA, self.params[KEYS.DATA])

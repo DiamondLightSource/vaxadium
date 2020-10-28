@@ -108,13 +108,17 @@ def scale_experiment(experiment, user_configuration):
     if experiment.extractor.r_squared is None:
         raise illDefinedExperimentException('no successful extractor on experiment')
 
-    dc = experiment.data_collections[0]
-
     #interpolate simulation data onto experiment detector
-    interpolated = experiment.extractor.interpolate(dc.tth_chi_r)
+    interpolated = experiment.extractor.interpolate(
+            experiment.data_collections[0].tth_chi_r
+            )
 
     # we need q and dscs in order to make scaled experiment
-    q = np.arange(0,user_configuration[CONFIGKEYS.QMAX_INST], 1001)
+    q = np.arange(user_configuration[CONFIGKEYS.QMIN],
+                  user_configuration[CONFIGKEYS.QMAX_INST],
+                  user_configuration[CONFIGKEYS.QSTEP]
+            )
+
     scaled = ScaledExperiment.from_experiment(q, dscs, experiment)
 
     return scaled

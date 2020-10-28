@@ -153,5 +153,6 @@ class Experiment:
     def do_simulation_extraction(self, function = 'standard'):
         self.extractor = fitting.Extraction.from_library(function)
         self.extractor.fit(self.simulations[0].tth_chi_r, self.simulated_result)
-        logger.info('Simulation extraction complete. ' + str(self.extractor))
+        logger.info('Simulation extraction complete, r² = {}'.format(self.extractor.r_squared))
+        logger.debug('Simulation extraction complete. ' + str(self.extractor))
 

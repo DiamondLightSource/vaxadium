@@ -137,13 +137,15 @@ class SimulationSerializer(DummySerializer):
         beam = BeamSerializer.get(self)
         detector_energies = self._current_object[KEYS.DETECTOR_ENERGY_BINS].magnitude
         number_of_photons = self._current_object[KEYS.PRIMARY_PHOTONS].magnitude
+        name = self._current_object[KEYS.SAMPLEn_NAME.format(0)]
         simulation = Simulation(
                 data,
                 pyfai,
                 detector,
                 beam,
                 detector_energies,
-                number_of_photons
+                number_of_photons,
+                name
                 )
         return simulation
 

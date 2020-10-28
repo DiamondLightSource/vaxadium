@@ -36,12 +36,13 @@ class DataCollection:
         * transmission map detector
         * beam
     """
-    def __init__(self, data=None, pyfai=None, detector=None, beam=None):
+    def __init__(self, data=None, pyfai=None, detector=None, beam=None, name=None):
         self.set_raw_data(data)
         self.pyfai = pyfai
         self.detector = detector
         self.beam = beam
         self.preprocessed = None
+        self.name = name
 
     @property
     def data(self):
@@ -128,8 +129,9 @@ class Simulation(DataCollection):
             beam = None,
             detector_energies = None,
             number_of_photons = 0,
+            name = None
             ):
-        super().__init__(data, pyfai, detector, beam)
+        super().__init__(data, pyfai, detector, beam, name)
         self.detector_energies = detector_energies
         self.number_of_photons = number_of_photons
         self.extraction = None
@@ -156,8 +158,8 @@ class Simulation(DataCollection):
         return self.calc_detector_transmission_correction(self.detector_energies)
 
     def preprocess(self, label=None):
-        t0 = time.time()
         if not self._already_preprocessed(label):
+            logger.info('Starting preprocessing of {}...'.format(self.name))
             label = label or self._current_data_label
             self._data[LABELS.PREPROCESSED] = (
                     self._data[label]
@@ -166,8 +168,7 @@ class Simulation(DataCollection):
                     / self.number_of_photons
                     ).sum(0)
             self._current_data_label = LABELS.PREPROCESSED
-            proc_time = (time.time()-t0)*1000
-            logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
+            logger.debug('simulation preprocessed')
 
     def fit(self, function, p0):
         """Creates an extraction object, and performs an exctraction"""

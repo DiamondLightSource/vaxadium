@@ -83,7 +83,7 @@ class ExperimentRunner:
             for k,v in self.config.items():
                 if str(i) in k:
                     try:
-                        _ = self._add_dc_and_sim(v,k)
+                        _ = self._add_dc_and_sim(v,k,True)
                     except KeyError as e:
                         logger.error('Could not read data for key {}'.format(k) + str(e))
 
@@ -104,8 +104,8 @@ class ExperimentRunner:
                 self.background,
                 None
                 )
-        self._requires_reprocessing = True
-    def _add_dc_and_sim(self, dict_of_paths, k=''):
+        self._preprocessed = False
+    def _add_dc_and_sim(self, dict_of_paths, k='', load_data=False):
         sensor = {}
         # get the dc filepath from the dixt
         try:
@@ -126,6 +126,8 @@ class ExperimentRunner:
             logger.error('Incomplete sample metadata in {}'.format(dc_fp))
         try:
             dc = nexus_serializer.serialize(dc_nxs,SERIALIZERS.DATACOLLECTIONS)[0]
+            if load_data:
+                dc.set_raw_data(next((x for x in dc_nxs)))
             sensor = dc.detector.sensor
             self.data_collections += [dc]
         except IndexError:
@@ -148,8 +150,8 @@ class ExperimentRunner:
             sim = nexus_serializer.serialize(sim_nxs, SERIALIZERS.SIMULATION)
             sim.detector.apply_params(sensor)
             self.simulations += [sim]
-        except:
-            logger.error('There was an uncaught error reading the simulation data from {}'.format(sim_fp))
+        except Exception as e:
+            logger.error('There was an uncaught error reading the simulation data from {}: {}'.format(sim_fp, e))
 
 
         return dc_nxs
@@ -167,10 +169,11 @@ class ExperimentRunner:
         self.experiment.do_simulation_preprocess()
         self.experiment.do_simulation_container_subtraction()
         self.experiment.do_simulation_extraction()
+        self._preprocessed = True
 
     def run(self):
         logger.info('running...')
-        if self._requires_reprocessing:
+        if not self._preprocessed:
             logger.debug('preprocessing required')
             self.prepare_to_run()
         for data in self.nxs:
@@ -186,4 +189,4 @@ class ExperimentRunner:
 
     def change_sample_composition(self, composition):
         self.experiment.components[0].material = composition
-        self._requires_reprocessing = True
+        self._preprocessed = False
