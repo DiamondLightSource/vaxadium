@@ -5,6 +5,7 @@ import time
 
 from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.g4diffsim import fitting
+from vaxadium.g4diffsim.fitting import Extraction
 
 logger = logging.getLogger(__name__)
 
@@ -35,14 +36,13 @@ class DataCollection:
         * transmission map detector
         * beam
     """
-    def __init__(self, data=None, pyfai=None, detector=None, beam=None):
-        self._data = {'raw':data}
-        self._current_data_label = 'raw'
-        self.raw_data = data
+    def __init__(self, data=None, pyfai=None, detector=None, beam=None, name=None):
+        self.set_raw_data(data)
         self.pyfai = pyfai
         self.detector = detector
         self.beam = beam
         self.preprocessed = None
+        self.name = name
 
     @property
     def data(self):
@@ -65,8 +65,16 @@ class DataCollection:
         return self.pyfai.rArray()
 
     @property
+    def tth_chi_r(self):
+        return (self.tth, self.chi, self.r)
+
+    @property
     def detector_transmission(self):
         return self.calc_detector_transmission_correction().squeeze()
+
+    def set_raw_data(self, data):
+        self._data = {'raw':data}
+        self._current_data_label = 'raw'
 
     def calc_detector_transmission_correction(self, energy = None, detector = None):
         if energy is None:
@@ -76,14 +84,29 @@ class DataCollection:
         # which is sloooooooooooow #TODO tidy this up!
         (d1,d2) = (np.arange(d) for d in detector.n_pixels)
         x,y = np.meshgrid(d1,d2)
-        mu = np.array([xraylib.CS_Photo_CP(detector.material, e)/10 for e in energy]) * detector.density
+        try:
+            mu = np.array([xraylib.CS_Photo_CP(detector.material, e)/10 for e in energy]) * detector.density
+        except AttributeError as e:
+            logger.error('likely that no sensor properties set on detector' + str(e))
+            raise
         result = np.exp(-mu[..., None, None] * detector.thickness/self.pyfai.cos_incidence(y, x)[None, ...])
         return result
 
+    def _already_preprocessed(self, label):
+        if self._current_data_label == LABELS.PREPROCESSED and not label==LABELS.PREPROCESSED:
+            logger.info('you are trying to preprocess already preprocessed '
+                    'data. The call to preprocess has been ignored. Override '
+                    'this behaviour by explicitly including preprocessed label ')
+            already_preprocessed = True
+        else:
+            already_preprocessed = False
+        return already_preprocessed
+
     def preprocess(self, label=None):
-        label = label or self._current_data_label
-        self._data[LABELS.PREPROCESSED] = self._data[label]
-        self._current_data_label = LABELS.PREPROCESSED
+        if not self._already_preprocessed(label):
+            label = label or self._current_data_label
+            self._data[LABELS.PREPROCESSED] = self._data[label]/self.beam.normalisation
+            self._current_data_label = LABELS.PREPROCESSED
 
 class Simulation(DataCollection):
     """
@@ -106,29 +129,57 @@ class Simulation(DataCollection):
             beam = None,
             detector_energies = None,
             number_of_photons = 0,
+            name = None
             ):
-        super().__init__(data, pyfai, detector, beam)
+        super().__init__(data, pyfai, detector, beam, name)
         self.detector_energies = detector_energies
         self.number_of_photons = number_of_photons
+        self.extraction = None
+    
+    def __eq__(self, other):
+        """
+        two simulations are equal if they have the same data,
+        number_of_photons, detector_energies, beam, detector, and pyfai. 
+        """
+        if type(other) is type(self):
+            data = np.array_equal(self.data,other.data)
+            n_photons = self.number_of_photons == other.number_of_photons
+            det_energy = all(self.detector_energies == other.detector_energies)
+            beam = self.beam == other.beam
+            pyfai = str(self.pyfai) == str(other.pyfai)
+            bools = (data, n_photons, det_energy, beam, pyfai)
+            logger.debug('comparison of {} and {} --> {}'.format(self, other, bools))
+            return all(bools)
+        else:
+            return False
 
     @property
     def detector_transmission(self):
         return self.calc_detector_transmission_correction(self.detector_energies)
 
     def preprocess(self, label=None):
-        t0 = time.time()
-        label = label or self._current_data_label
-        self._data[LABELS.PREPROCESSED] = (
-                self._data[label]
-                * (1-self.detector_transmission)
-                / self.solid_angle
-                / self.number_of_photons
-                ).sum(0)
-        self._current_data_label = LABELS.PREPROCESSED
-        proc_time = (time.time()-t0)*1000
-        logger.info('Simulation preprocessed in {:6.4f} ms'.format(proc_time))
+        if not self._already_preprocessed(label):
+            logger.info('Starting preprocessing of {}...'.format(self.name))
+            label = label or self._current_data_label
+            self._data[LABELS.PREPROCESSED] = (
+                    self._data[label]
+                    * (1-self.detector_transmission)
+                    / self.solid_angle
+                    / self.number_of_photons
+                    ).sum(0)
+            self._current_data_label = LABELS.PREPROCESSED
+            logger.debug('simulation preprocessed')
+
+    def fit(self, function, p0):
+        """Creates an extraction object, and performs an exctraction"""
+        logger.info('performing fit extraction')
+
+
+
+
+        self.extraction = Extraction.from_library()
 
 class Background:
-    def __init__(self, data):
+    def __init__(self, data=None):
         self.data = data
 

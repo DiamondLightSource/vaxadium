@@ -1,11 +1,15 @@
 import numpy as np
+import json
 import logging
+from pathlib import Path
 import time
 
 from vaxadium.transmission.transmission_map import TransmissionMap
+from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.g4diffsim import fitting
-
+from vaxadium.data_descriptors import Background, DataCollection, Simulation
 logger = logging.getLogger(__name__)
+
 
 class Experiment:
     """
@@ -47,6 +51,11 @@ class Experiment:
         self.experimental_result = None
         logging.info('Experiment object created')
 
+    @classmethod
+    def from_config(cls, json_file_path):
+        #return cls()
+        pass
+
     def __str__(self):
         i = 50
         line = '-'*i
@@ -56,6 +65,24 @@ class Experiment:
         text += ['Simulations: {}'.format(len(self.simulations))]
         text += [line]
         return '\n'.join(text)
+
+    def __eq__(self, other):
+        """
+        two experiments are declared as equal if:
+           1) the components are the same
+           2) the simulations are the same
+        """
+        if type(self) is type(other):
+            try:
+                sims = [a == b for a,b in zip(self.simulations, other.simulations)]
+                comp = [a == b for a,b in zip(self.components, other.components)]
+                bools = sims + comp
+                logger.debug('comparison of {} and {} --> {}'.format(self.__repr__(), other.__repr__(), bools))
+                return all(bools)
+            except IndexError:
+                return False
+        else:
+            return False
 
     @property
     def n(self):
@@ -73,12 +100,6 @@ class Experiment:
             b = np.ones(t.detector.n_pixels)
             maps = a[...,None, None] * b[None, None, ...]
         return maps
-
-    def do_preprocess(self):
-        for s in self.simulations:
-            s.preprocess()
-        for d in self.data_collections:
-            d.preprocess()
 
     def calc_transmission_maps(self, n_pixels=50, falsify=False):
         t0 = time.time()
@@ -98,32 +119,40 @@ class Experiment:
         logger.info('Transmission maps calculated in {:6.4f} ms'.format(proc_time))
 
     @staticmethod
+    def _do_preprocess(list_of_things_to_preprocess):
+        for thing in list_of_things_to_preprocess:
+            thing.preprocess()
+
+    def do_simulation_preprocess(self):
+        self._do_preprocess(self.simulations)
+
+    def do_experimental_preprocess(self):
+        self._do_preprocess(self.data_collections)
+
+    @staticmethod
     def _subtract_containers(sims_or_dcs, maps):
         container_attenuation_correction = maps[1, 0]
         return (sims_or_dcs[0].data
                 - container_attenuation_correction * sims_or_dcs[1].data)
 
-    def do_container_subtraction(self):
-        t0 = time.time()
-        self.simulated_result = self._subtract_containers(
-                self.simulations,
-                self.tmaps_sims
-                )
+    def do_simulation_container_subtraction(self, force=False):
+        if not self.simulated_result or force:
+            self.simulated_result = self._subtract_containers(
+                        self.simulations,
+                        self.tmaps_sims
+                        )
+            logger.info('simulation container subtraction complete')
+
+    def do_experimental_container_subtraction(self):
         self.experimental_result = self._subtract_containers(
                 self.data_collections,
                 self.tmaps_exps
                 )
-        proc_time = (time.time()-t0)*1000
-        logger.info('Containers subtracted in {:6.4f} ms'.format(proc_time))
+        logger.info('experimental container subtraction complete')
 
     def do_simulation_extraction(self, function = 'standard'):
-        tth_chi_r = (
-                self.simulations[0].tth,
-                self.simulations[0].chi,
-                self.simulations[0].r
-                )
-        self.extractor = fitting.Extraction(fitting.functions[function])
-        self.extractor.fit(tth_chi_r, self.simulated_result)
-        logger.info('Simulation extraction complete. ' + str(self.extractor))
-
+        self.extractor = fitting.Extraction.from_library(function)
+        self.extractor.fit(self.simulations[0].tth_chi_r, self.simulated_result)
+        logger.info('Simulation extraction complete, r² = {}'.format(self.extractor.r_squared))
+        logger.debug('Simulation extraction complete. ' + str(self.extractor))
 

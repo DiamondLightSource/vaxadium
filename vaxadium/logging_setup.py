@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 import logging
 
@@ -11,6 +12,11 @@ def add_logging_handlers(filename = 'vaxadium.log'):
     logger.setLevel(logging.DEBUG)
     logger.addHandler(f_handler)
     logger.info('log file handler added')
+    s_handler = logging.StreamHandler(sys.stdout)
+    s_handler.setLevel(logging.INFO)
+    s_format = logging.Formatter('%(name)s - %(levelname)s - %(message)s')
+    s_handler.setFormatter(s_format)
+    logger.addHandler(s_handler)
 
 
 

@@ -14,6 +14,7 @@ class physical:
     ELECTRON_RADIUS = Q_(2.8179403227e-15, 'm')
     SPEED_OF_LIGHT = Q_(299792458, 'm / s')
     PLANK_CONSTANT = Q_(6.62607004e-34, 'm**2 kg / s')
+    AVAGADRO = Q_(6.02214076e23)
 
 class KEYS:
     DATA = 'data'
@@ -61,11 +62,15 @@ class KEYS:
     SAMPLEn_ROUTER = 'sample{}_router'
     SAMPLEn_DESCRIPTION = 'sample{}_description'
     SAMPLEn_VOLUME_FRACTION = 'sample{}_volume_fraction'
+    SAMPLEn_FILEPATH = 'sample{}_filepath'
     BACKGROUND_FILEPATH = 'background_filepath'
     BACKGROUND_DATA = 'background_data'
     SAMPLEn_DATA = 'sample{}_data'
     SIMULATIONn_FILEPATH = 'simulation{}_filepath'
     SOURCE_FILE = 'source_file_path'
+    AXES_NAMES = 'axes_names'
+    AXES_VALUES = 'axes_values'
+    ATTENUATOR_TRANSMISSION = 'attenuator_transmission'
 
 class J15NXS:
     PRIMARY_BEAM_ENERGY = '/entry/sample/beam/incident_energy'
@@ -76,15 +81,17 @@ class J15NXS:
     PIXEL_SIZE_SLOW = '/entry/instrument/pe2AD/detector_module/slow_pixel_direction'
     DETECTOR_THICKNESS = '/entry/instrument/pe2AD/sensor_thickness'
     DETECTOR_MATERIAL = '/entry/instrument/pe2AD/sensor_material'
-    DETECTOR_DENSITY = '' # https://jira.diamond.ac.uk/browse/I15_1-1033
-    DETECTOR_PONI_FILEPATH = '' 
+    DETECTOR_DENSITY = '/entry/instrument/pe2AD/sensor_density'
+    DETECTOR_PONI_FILEPATH = ''
     CONTAINERS = '/entry/sample/containers'
     BACKGROUND_FILEPATH = '/entry/sample/containers/container_0/file_name'
+    CONTAINERn_FILEPATH = '/entry/sample/containers/container_{}/file_name'
     SAMPLE_CHEMICAL_FORMULA = '/entry/sample/chemical_formula'
     SAMPLE_DENSITY = '/entry/sample/density'
     SAMPLE_DESCRIPTION = '/entry/sample/description'
     SAMPLE_NAME = '/entry/sample/name'
     SAMPLE_VOLUME_FRACTION = '/entry/sample/volume_fraction'
+    SAMPLE_DIMENSIONS = '/entry/sample/shape/size'
     CONTAINERn_CHEMICAL_FORMULA = '/entry/sample/containers/container_{}/chemical_formula'
     CONTAINERn_DENSITY = '/entry/sample/containers/container_{}/density'
     CONTAINERn_DESCRIPTION = '/entry/sample/containers/container_{}/description'
@@ -94,6 +101,10 @@ class J15NXS:
     PIXEL_NUMBERS = '/entry/instrument/pe2AD/detector_module/data_size'
     BACKGROUND_DATA = '/entry/sample/containers/container_0/reference_measurement/pe2AD/data'
     SAMPLEn_DATA = '/entry/sample/containers/container_{}/reference_measurement/pe2AD/data'
+    UNIQUE_KEYS = '/entry/solstice_scan/keys/uniqueKeys'
+    PIXEL_NUMBERS = '/entry/instrument/pe2AD/detector_module/data_size'
+    DETECTOR_FOR_AXES = '/entry/pe2AD'
+    ATTENUATOR_TRANSMISSION = '/entry/instrument/experimental_hutch/f2/attenuator_transmission'
 
 class G4NXS:
     PRIMARY_BEAM_ENERGY = '/entry/diffraction/instrument/energy'

@@ -1,3 +1,4 @@
+import logging
 from copy import deepcopy
 
 import numpy as np
@@ -8,43 +9,76 @@ from .nexus_reader import VanillaNexusReader
 from ..constants import  J15NXS, KEYS
 from vaxadium.core.units import Q_
 
+logger = logging.getLogger(__name__)
+
+class NexusDataIterator:
+    def __init__(self, nxs):
+        self._nxs = nxs
+        self._index = 0
+    def __next__(self):
+        if self._nxs.n_points == 0:
+            logger.warn('Iterating over nxs handler with no data points')
+        if self._index < self._nxs.n_points:
+            axis_value, result = self._nxs.read_data_and_axes(self._index)
+            self._index += 1
+            return axis_value, result
+        raise StopIteration
+
 class NxxpdfNexusReader(VanillaNexusReader):
     def __init__(self):
         super().__init__(J15NXS)
+        self.n_points = 0
+
+    def __iter__(self):
+        return NexusDataIterator(self)
+
+    def read_data(self, frame=0):
+        logger.info('loading data slice {} from {}'.format(frame, self.filename))
+        self._open(self.filename)
+        data = self.f[self.nodes.DATA][frame]
+        self._close()
+        return data
+
+    def read_data_and_axes(self, frame=0):
+        logger.info('loading data slice {} from {}'.format(frame, self.filename))
+        self._open(self.filename)
+        data = self.f[self.nodes.DATA][frame]
+        _, axis_value = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
+        self._close()
+        return axis_value[0][frame], data
 
     def _read(self):
-        hack = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
+        try: 
+            n_points = len(self._read_node(self.nodes.UNIQUE_KEYS).magnitude)
+        except TypeError:
+            n_points = 1
+        self.n_points = n_points
 
-        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = Q_(hack.magnitude, 'um') # TODO https://jira.diamond.ac.uk/browse/I15_1-1030
+        self.params[KEYS.PRIMARY_BEAM_EXTENT]  = self._read_node(self.nodes.PRIMARY_BEAM_EXTENT)
         self.params[KEYS.PIXEL_SIZE_SLOW] = self._read_node(self.nodes.PIXEL_SIZE_SLOW)
         self.params[KEYS.PIXEL_SIZE_FAST] = self._read_node(self.nodes.PIXEL_SIZE_FAST)
         self.params[KEYS.DETECTOR_THICKNESS] = self._read_node(self.nodes.DETECTOR_THICKNESS)
-        #TODO https://jira.diamond.ac.uk/browse/I15_1-1033
-        self.params[KEYS.DETECTOR_DENSITY] = Q_(4.5, 'g/cm³')
+        self.params[KEYS.DETECTOR_DENSITY] = self._read_node(self.nodes.DETECTOR_DENSITY)
         self.params[KEYS.DETECTOR_MATERIAL] = self._read_node(self.nodes.DETECTOR_MATERIAL)
         self.params[KEYS.BACKGROUND_FILEPATH] = self._read_node(self.nodes.BACKGROUND_FILEPATH)
         # Read the sample
         self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._read_node(self.nodes.SAMPLE_CHEMICAL_FORMULA)
-        hack = self._read_node(self.nodes.SAMPLE_DENSITY)
-        self.params[KEYS.SAMPLEn_DENSITY.format(0)] = Q_(hack.magnitude, 'g/cm³') # TODO https://jira.diamond.ac.uk/browse/I15_1-1040
+        self.params[KEYS.SAMPLEn_DENSITY.format(0)] = self._read_node(self.nodes.SAMPLE_DENSITY)
+        self.params[KEYS.SAMPLEn_DIMENSIONS.format(0)] = self._read_node(self.nodes.SAMPLE_DIMENSIONS)
 
         self.params[KEYS.SAMPLEn_NAME.format(0)] = self._read_node(self.nodes.SAMPLE_NAME)
         self.params[KEYS.SAMPLEn_DESCRIPTION.format(0)] = self._read_node(self.nodes.SAMPLE_DESCRIPTION)
         self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(0)] = self._read_node(self.nodes.SAMPLE_VOLUME_FRACTION)
-        self.params[KEYS.SAMPLEn_DATA.format(0)] = self._read_node(self.nodes.DATA)
-        # Read the containers
+        # Read the number of linked files by inspecting members of the containers group
         self.params[KEYS.SAMPLE_NUMBER] = self._get_number_of_members(self.nodes.CONTAINERS) # one container is background; sample is not container
         for i in range(1, self.params[KEYS.SAMPLE_NUMBER]):
+            self.params[KEYS.SAMPLEn_FILEPATH] = self._read_node(self.nodes.CONTAINERn_FILEPATH.format(i))
             self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._read_node(self.nodes.CONTAINERn_CHEMICAL_FORMULA.format(i))
-            hack = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i)) # https://jira.diamond.ac.uk/browse/I15_1-1040
-            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = Q_(hack.magnitude, 'g/cm³') # https://jira.diamond.ac.uk/browse/I15_1-1040
+            self.params[KEYS.SAMPLEn_DENSITY.format(i)] = self._read_node(self.nodes.CONTAINERn_DENSITY.format(i))
             self.params[KEYS.SAMPLEn_NAME.format(i)] = self._read_node(self.nodes.CONTAINERn_NAME.format(i))
             self.params[KEYS.SAMPLEn_DESCRIPTION.format(i)] = self._read_node(self.nodes.CONTAINERn_DESCRIPTION.format(i))
             self.params[KEYS.SAMPLEn_VOLUME_FRACTION.format(i)] = self._read_node(self.nodes.CONTAINERn_VOLUME_FRACTION.format(i))
-            # TODO this hack required until https://jira.diamond.ac.uk/browse/I15_1-1036 is resolved
-            # self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
-            dimensions = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
-            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = Q_(dimensions.magnitude, units='mm')
+            self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)] = self._read_node(self.nodes.CONTAINERn_DIMENSIONS.format(i))
             # read the container data
             self.params[KEYS.SAMPLEn_DATA.format(i)] = self._read_node(self.nodes.SAMPLEn_DATA.format(i))
 
@@ -54,6 +88,15 @@ class NxxpdfNexusReader(VanillaNexusReader):
         # configure the pyfai 
         self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/home/fer45166/pyfai/i15-1-34228-pe2-v3.poni' # TODO make processing chain which inserts this
         self.pyfai.load(self.params[KEYS.DETECTOR_PONI_FILEPATH])
+        self.params[KEYS.PIXEL_NUMBERS] = self._read_node(self.nodes.PIXEL_NUMBERS)
+
+        # now the axis
+        #axes_names, axes_values = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
+        #self.params[KEYS.AXES_NAMES] = axes_names
+        #self.params[KEYS.AXES_VALUES] = axes_values
+
+        # now the attenuation in place of an I0 measurement
+        self.params[KEYS.ATTENUATOR_TRANSMISSION] = self._read_node(self.nodes.ATTENUATOR_TRANSMISSION)
 
     def serialize(self, serializer):
         self._serialize_common(serializer, 'j15')
@@ -81,26 +124,24 @@ class NxxpdfNexusReader(VanillaNexusReader):
                          KEYS.SAMPLEn_DENSITY,
                          KEYS.SAMPLEn_NAME,
                          KEYS.SAMPLEn_VOLUME_FRACTION,
+                         KEYS.SAMPLEn_DIMENSIONS,
                          KEYS.SAMPLEn_DESCRIPTION]:
                 key = keyn.format(i)
                 serializer.add_property(key, self.params[key])
-            if i == 0:
-                # the special case of the sample, which has no dimensions currently in the nexus file
-                dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(1)])
-                dimensions.magnitude[0] = 0
-            else:
-                dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])[[1,0,2]]# j15 dim order is outer, inner, length
-            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i),dimensions ) 
             xrl_compound = xraylib.CompoundParser(self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)])
             atoms = [xraylib.AtomicNumberToSymbol(x) for x in xrl_compound['Elements']]
             mass_fractions = xrl_compound['massFractions']
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), atoms)
             serializer.add_property(KEYS.SAMPLEn_MASS_FRACTIONS.format(i), mass_fractions)
 
-            #and the data
-            serializer.add_property(KEYS.SAMPLEn_DATA.format(i), self.params[KEYS.SAMPLEn_DATA.format(i)])
         # and the background data
-
         serializer.add_property(KEYS.BACKGROUND_DATA, self.params[KEYS.BACKGROUND_DATA])
-        serializer.add_property(KEYS.PIXEL_NUMBERS, self.params[KEYS.SAMPLEn_DATA.format(i)].shape)
+        serializer.add_property(KEYS.PIXEL_NUMBERS, tuple(self.params[KEYS.PIXEL_NUMBERS].magnitude))
+
+        # and the axes
+        #serializer.add_property(KEYS.AXES_NAMES, self.params[KEYS.AXES_NAMES])
+        #serializer.add_property(KEYS.AXES_VALUES, self.params[KEYS.AXES_VALUES])
+
+        # and the attenuator
+        serializer.add_property(KEYS.ATTENUATOR_TRANSMISSION, self.params[KEYS.ATTENUATOR_TRANSMISSION])
 

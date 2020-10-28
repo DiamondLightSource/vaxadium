@@ -81,12 +81,22 @@ class VanillaNexusReader(object):
         self._read_common()
         self._read()
         self._close()
-    def _read_node(self, address):
+
+    def _get_node(self, address):
+        if not bool(self.f):
+            logger.error('Attempted to read node from closed hdf5 file object')
+            raise IOError('hdf5 file object is closed')
         try:
             node = self.f[address]
         except KeyError:
-            print('Key not found in file; key = {}; file = {}'.format(address,self.filename))
-            raise
+            logger.debug('Key not found in file; key = {}; file = {}'.format(address,self.filename))
+            return False
+        return node
+
+    def _read_node(self, address):
+        node = self._get_node(address)
+        if node is False:
+            return node
         value = get_value(node[()])
         if 'units' in node.attrs.keys():
             units = get_units(node.attrs['units'])
@@ -95,6 +105,24 @@ class VanillaNexusReader(object):
             return value
         else:
             return Q_(value, None)
+
+    def _read_axes_from_node(self, address):
+        node = self._get_node(address)
+        if 'axes' in node.attrs.keys():
+            axes_labels = get_value(node.attrs['axes'])[:-2] # -2 so as to avoid x and y
+            axes_values = []
+            for label in axes_labels:
+                axis_values = self._read_node(address + '/' + label)
+                axes_values += [axis_values]
+            return axes_labels, axes_values
+        else:
+            return None
+
     def _get_number_of_members(self, address):
-        return len(self.f[address].keys())
+        try:
+            n = len(self.f[address].keys())
+        except KeyError:
+            logger.debug('cannot get number of members of {}, assuming n=0'.format(address))
+            n = 0
+        return n
 
