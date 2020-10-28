@@ -19,9 +19,9 @@ class NexusDataIterator:
         if self._nxs.n_points == 0:
             logger.warn('Iterating over nxs handler with no data points')
         if self._index < self._nxs.n_points:
-            result = self._nxs.read_data(self._index)
+            axis_value, result = self._nxs.read_data_and_axes(self._index)
             self._index += 1
-            return result
+            return axis_value, result
         raise StopIteration
 
 class NxxpdfNexusReader(VanillaNexusReader):
@@ -39,8 +39,13 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self._close()
         return data
 
-    def _read_axes(self, address):
-        return axes
+    def read_data_and_axes(self, frame=0):
+        logger.info('loading data slice {} from {}'.format(frame, self.filename))
+        self._open(self.filename)
+        data = self.f[self.nodes.DATA][frame]
+        _, axis_value = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
+        self._close()
+        return axis_value[0][frame], data
 
     def _read(self):
         try: 
@@ -85,6 +90,14 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self.pyfai.load(self.params[KEYS.DETECTOR_PONI_FILEPATH])
         self.params[KEYS.PIXEL_NUMBERS] = self._read_node(self.nodes.PIXEL_NUMBERS)
 
+        # now the axis
+        #axes_names, axes_values = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
+        #self.params[KEYS.AXES_NAMES] = axes_names
+        #self.params[KEYS.AXES_VALUES] = axes_values
+
+        # now the attenuation in place of an I0 measurement
+        self.params[KEYS.ATTENUATOR_TRANSMISSION] = self._read_node(self.nodes.ATTENUATOR_TRANSMISSION)
+
     def serialize(self, serializer):
         self._serialize_common(serializer, 'j15')
         serializer.add_property(KEYS.PRIMARY_BEAM_HALF_DIMENSIONS, self.params[KEYS.PRIMARY_BEAM_EXTENT]/2)
@@ -115,25 +128,20 @@ class NxxpdfNexusReader(VanillaNexusReader):
                          KEYS.SAMPLEn_DESCRIPTION]:
                 key = keyn.format(i)
                 serializer.add_property(key, self.params[key])
-            """
-            if i == 0:
-                # the special case of the sample, which has no dimensions currently in the nexus file
-                dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(1)])
-                dimensions.magnitude[0] = 0
-            else:
-                dimensions = deepcopy(self.params[KEYS.SAMPLEn_DIMENSIONS.format(i)])[[1,0,2]]# j15 dim order is outer, inner, length
-            serializer.add_property(KEYS.SAMPLEn_DIMENSIONS.format(i),dimensions ) 
-            """
             xrl_compound = xraylib.CompoundParser(self.params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)])
             atoms = [xraylib.AtomicNumberToSymbol(x) for x in xrl_compound['Elements']]
             mass_fractions = xrl_compound['massFractions']
             serializer.add_property(KEYS.SAMPLEn_ATOMS.format(i), atoms)
             serializer.add_property(KEYS.SAMPLEn_MASS_FRACTIONS.format(i), mass_fractions)
 
-            #and the data
-            #serializer.add_property(KEYS.SAMPLEn_DATA.format(i), self.params[KEYS.SAMPLEn_DATA.format(i)])
         # and the background data
-
         serializer.add_property(KEYS.BACKGROUND_DATA, self.params[KEYS.BACKGROUND_DATA])
         serializer.add_property(KEYS.PIXEL_NUMBERS, tuple(self.params[KEYS.PIXEL_NUMBERS].magnitude))
+
+        # and the axes
+        #serializer.add_property(KEYS.AXES_NAMES, self.params[KEYS.AXES_NAMES])
+        #serializer.add_property(KEYS.AXES_VALUES, self.params[KEYS.AXES_VALUES])
+
+        # and the attenuator
+        serializer.add_property(KEYS.ATTENUATOR_TRANSMISSION, self.params[KEYS.ATTENUATOR_TRANSMISSION])
 

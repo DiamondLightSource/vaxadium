@@ -12,6 +12,8 @@ from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4Materials
 from vaxadium.experiment import Experiment
 from vaxadium.data_descriptors import Background, Simulation, DataCollection
 from vaxadium import defaults
+from vaxadium.scaler import ScaledExperimentCollection
+from vaxadium.axes import Axis
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +38,8 @@ class BeamSerializer(DummySerializer):
         params[KEYS.PRIMARY_BEAM_DIRECTION] = self._current_object[KEYS.PRIMARY_BEAM_DIRECTION]
         params[KEYS.PRIMARY_BEAM_ELLIPTICAL] = self._current_object[KEYS.PRIMARY_BEAM_ELLIPTICAL]
         params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS] = self._current_object[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS].to('mm').magnitude
+        if KEYS.ATTENUATOR_TRANSMISSION in self._current_object.keys():
+            params[KEYS.ATTENUATOR_TRANSMISSION] = self._current_object[KEYS.ATTENUATOR_TRANSMISSION].magnitude/100
         return Beam(params)
 
 class DetectorSerializer(DummySerializer):
@@ -197,6 +201,14 @@ class ExperimentSerializer(DummySerializer):
         background = BackgroundSerializer.get(self)
         return Experiment(attenuators, data_collections, None, background, None)
 
+class ScaledExperimentCollectionSerializer(DummySerializer):
+    def get(self):
+        axes = []
+        for name, values in zip(self._current_object[KEYS.AXES_NAMES],
+                                self._current_object[KEYS.AXES_VALUES]
+                                ):
+            axes += [Axis(name,values)]
+        return ScaledExperimentCollection(axes)
 
 
 

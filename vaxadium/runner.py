@@ -56,6 +56,7 @@ class ExperimentRunner:
     def n_points(self):
         return self.nxs.n_points
 
+
     def configure(self, json_filepath=None):
         json_fp = json_filepath or self.json_filepath
         try:
@@ -94,7 +95,9 @@ class ExperimentRunner:
         self.construct_experiment()
 
     def construct_results_collection(self):
-        self.scaled_results = ScaledExperimentCollection(self.n_points)
+        pass
+        #self.scaled_results = ScaledExperimentCollection(self.axes)
+
 
     def construct_experiment(self):
         self.experiment = Experiment(
@@ -127,7 +130,7 @@ class ExperimentRunner:
         try:
             dc = nexus_serializer.serialize(dc_nxs,SERIALIZERS.DATACOLLECTIONS)[0]
             if load_data:
-                dc.set_raw_data(next((x for x in dc_nxs)))
+                dc.set_raw_data(dc_nxs.read_data())
             sensor = dc.detector.sensor
             self.data_collections += [dc]
         except IndexError:
@@ -176,7 +179,8 @@ class ExperimentRunner:
         if not self._preprocessed:
             logger.debug('preprocessing required')
             self.prepare_to_run()
-        for data in self.nxs:
+        for axisv, data in self.nxs:
+            print(axisv)
             self.experiment.data_collections[0].set_raw_data(data)
             self.experiment.do_experimental_preprocess()
             self.experiment.do_experimental_container_subtraction()

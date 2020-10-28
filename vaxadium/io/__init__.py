@@ -1,7 +1,8 @@
 from vaxadium.io.serializers import (DummySerializer, BeamSerializer,
         DetectorSerializer, AttenuatorsSerializer,
         Geant4MacrosSerializer, ExperimentSerializer, SimulationSerializer,
-        PyFAISerializer, DataCollectionsSerializer, BackgroundSerializer)
+        PyFAISerializer, DataCollectionsSerializer, BackgroundSerializer, 
+        ScaledExperimentCollectionSerializer)
 
 class NexusSerializer:
     def serialize(self, serializable, format):
@@ -31,6 +32,7 @@ class SERIALIZERS:
     PYFAI = 'pyfai'
     DATACOLLECTIONS = 'datacollections'
     BACKGROUND = 'background'
+    SCALEDCOLLECTION = 'scaled'
 
 
 factory = SerializerFactory()
@@ -44,5 +46,6 @@ factory.register_format(SERIALIZERS.SIMULATION, SimulationSerializer)
 factory.register_format(SERIALIZERS.PYFAI, PyFAISerializer)
 factory.register_format(SERIALIZERS.DATACOLLECTIONS, DataCollectionsSerializer)
 factory.register_format(SERIALIZERS.BACKGROUND, BackgroundSerializer)
+factory.register_format(SERIALIZERS.SCALEDCOLLECTION, ScaledExperimentCollectionSerializer)
 
 nexus_serializer = NexusSerializer()

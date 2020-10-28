@@ -68,6 +68,9 @@ class KEYS:
     SAMPLEn_DATA = 'sample{}_data'
     SIMULATIONn_FILEPATH = 'simulation{}_filepath'
     SOURCE_FILE = 'source_file_path'
+    AXES_NAMES = 'axes_names'
+    AXES_VALUES = 'axes_values'
+    ATTENUATOR_TRANSMISSION = 'attenuator_transmission'
 
 class J15NXS:
     PRIMARY_BEAM_ENERGY = '/entry/sample/beam/incident_energy'
@@ -79,7 +82,7 @@ class J15NXS:
     DETECTOR_THICKNESS = '/entry/instrument/pe2AD/sensor_thickness'
     DETECTOR_MATERIAL = '/entry/instrument/pe2AD/sensor_material'
     DETECTOR_DENSITY = '/entry/instrument/pe2AD/sensor_density'
-    DETECTOR_PONI_FILEPATH = '' 
+    DETECTOR_PONI_FILEPATH = ''
     CONTAINERS = '/entry/sample/containers'
     BACKGROUND_FILEPATH = '/entry/sample/containers/container_0/file_name'
     CONTAINERn_FILEPATH = '/entry/sample/containers/container_{}/file_name'
@@ -100,6 +103,8 @@ class J15NXS:
     SAMPLEn_DATA = '/entry/sample/containers/container_{}/reference_measurement/pe2AD/data'
     UNIQUE_KEYS = '/entry/solstice_scan/keys/uniqueKeys'
     PIXEL_NUMBERS = '/entry/instrument/pe2AD/detector_module/data_size'
+    DETECTOR_FOR_AXES = '/entry/pe2AD'
+    ATTENUATOR_TRANSMISSION = '/entry/instrument/experimental_hutch/f2/attenuator_transmission'
 
 class G4NXS:
     PRIMARY_BEAM_ENERGY = '/entry/diffraction/instrument/energy'

@@ -26,6 +26,10 @@ class Beam(object):
         assert KEYS.PRIMARY_BEAM_HALF_DIMENSIONS in params, 'primary beam dimension must be supplied in params'
         self.energy = params[KEYS.PRIMARY_BEAM_ENERGY]
         self.direction = np.array(params[KEYS.PRIMARY_BEAM_DIRECTION], dtype='float')
+        if KEYS.ATTENUATOR_TRANSMISSION in params:
+            self.normalisation = params[KEYS.ATTENUATOR_TRANSMISSION]
+        else:
+            self.normalisation = 1.
         if (KEYS.PRIMARY_BEAM_ELLIPTICAL in params and params[KEYS.PRIMARY_BEAM_ELLIPTICAL]):
             self.beam_x = self.elliptical_beam_x
         else:
