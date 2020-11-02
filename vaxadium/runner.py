@@ -95,8 +95,7 @@ class ExperimentRunner:
         self.construct_experiment()
 
     def construct_results_collection(self):
-        pass
-        #self.scaled_results = ScaledExperimentCollection(self.axes)
+        self.scaled_results = ScaledExperimentCollection()
 
 
     def construct_experiment(self):
@@ -169,6 +168,7 @@ class ExperimentRunner:
         self.construct_results_collection()
 
         self.experiment.calc_transmission_maps(falsify=True)
+        self.experiment.do_background_preprocess()
         self.experiment.do_simulation_preprocess()
         self.experiment.do_simulation_container_subtraction()
         self.experiment.do_simulation_extraction()
@@ -180,7 +180,6 @@ class ExperimentRunner:
             logger.debug('preprocessing required')
             self.prepare_to_run()
         for axisv, data in self.nxs:
-            print(axisv)
             self.experiment.data_collections[0].set_raw_data(data)
             self.experiment.do_experimental_preprocess()
             self.experiment.do_experimental_container_subtraction()

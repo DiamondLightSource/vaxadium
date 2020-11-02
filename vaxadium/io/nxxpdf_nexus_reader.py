@@ -43,8 +43,9 @@ class NxxpdfNexusReader(VanillaNexusReader):
         logger.info('loading data slice {} from {}'.format(frame, self.filename))
         self._open(self.filename)
         data = self.f[self.nodes.DATA][frame]
-        _, axis_value = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
+        axis_names, axis_value = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
         self._close()
+        logger.info('axis name/s: {}, axis value = {}'.format(axis_names[0],axis_value[0][frame] ))
         return axis_value[0][frame], data
 
     def _read(self):
@@ -84,6 +85,9 @@ class NxxpdfNexusReader(VanillaNexusReader):
 
         # read the background data
         self.params[KEYS.BACKGROUND_DATA] = self._read_node(self.nodes.BACKGROUND_DATA)
+
+        # read the actual data
+        self.params[KEYS.DATA] = self._read_node(self.nodes.DATA)
 
         # configure the pyfai 
         self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/home/fer45166/pyfai/i15-1-34228-pe2-v3.poni' # TODO make processing chain which inserts this
@@ -138,10 +142,12 @@ class NxxpdfNexusReader(VanillaNexusReader):
         serializer.add_property(KEYS.BACKGROUND_DATA, self.params[KEYS.BACKGROUND_DATA])
         serializer.add_property(KEYS.PIXEL_NUMBERS, tuple(self.params[KEYS.PIXEL_NUMBERS].magnitude))
 
+        # and the data
+        serializer.add_property(KEYS.DATA, self.params[KEYS.DATA])
+
         # and the axes
         #serializer.add_property(KEYS.AXES_NAMES, self.params[KEYS.AXES_NAMES])
         #serializer.add_property(KEYS.AXES_VALUES, self.params[KEYS.AXES_VALUES])
 
         # and the attenuator
         serializer.add_property(KEYS.ATTENUATOR_TRANSMISSION, self.params[KEYS.ATTENUATOR_TRANSMISSION])
-

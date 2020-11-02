@@ -55,10 +55,10 @@ class ScaledExperimentCollection:
     It also has a nxs saver, so the results can be inspected/updated as the fields are updated.
 
     """
-    def __init__(self, axes):
-        self.axes = axes
+    def __init__(self):
         self.tophatter = TopHatter()
         self.fourier_transformer = FourierTransformer()
+        self.experiments = []
 
     @property
     def data(self):
@@ -73,7 +73,9 @@ class ScaledExperimentCollection:
         this is going to get called at the end of every iteration in the runner
 
         shoudl ALSO save out a txt file (and in fact can do this forst!)
-    """
+        """
+        pass
+
 
     def add_scaled_experiment(self, scaled, slice=0):
         #do some things
@@ -108,7 +110,7 @@ def scale_experiment(experiment, user_configuration):
     #interpolate simulation data onto experiment detector
     interpolated = experiment.extractor.interpolate(
             experiment.data_collections[0].tth_chi_r
-            )
+            ).reshape(experiment.detector_shape)
 
     # we need q and dscs in order to make scaled experiment
     q = np.arange(user_configuration[CONFIGKEYS.QMIN],
@@ -116,6 +118,8 @@ def scale_experiment(experiment, user_configuration):
                   user_configuration[CONFIGKEYS.QSTEP]
             )
 
+    
+    dscs = interpolated
     scaled = ScaledExperiment.from_experiment(q, dscs, experiment)
 
     return scaled

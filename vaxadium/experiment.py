@@ -86,7 +86,11 @@ class Experiment:
 
     @property
     def n(self):
-         return len(self.data_collections)
+        return len(self.data_collections)
+
+    @property 
+    def detector_shape(self):
+        return self.data_collections[0].detector.n_pixels
 
     @staticmethod
     def _map_transmission(sims_or_dcs, components, n_pixels, falsify=False):
@@ -128,6 +132,9 @@ class Experiment:
 
     def do_experimental_preprocess(self):
         self._do_preprocess(self.data_collections)
+
+    def do_background_preprocess(self):
+        self.background.preprocess()
 
     @staticmethod
     def _subtract_containers(sims_or_dcs, maps):

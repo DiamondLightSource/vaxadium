@@ -170,10 +170,22 @@ class DataCollectionsSerializer(DummySerializer):
 class BackgroundSerializer(DummySerializer):
     def get(self):
         self.log_to('background')
+
+        data = self._current_object[KEYS.DATA]
+        pyfai = PyFAISerializer.get(self)
+        detector = DetectorSerializer.get(self)
+        beam = BeamSerializer.get(self)
+        data_collection = DataCollection(data, pyfai, detector, beam)
+        return data_collection
+
+
+        """
+        self.log_to('background')
         background = Background(None
                 #self._current_object[KEYS.BACKGROUND_DATA].magnitude
                 )
         return background
+        """
 
 class PyFAISerializer(DummySerializer):
     def get(self):
