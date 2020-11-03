@@ -19,9 +19,9 @@ class NexusDataIterator:
         if self._nxs.n_points == 0:
             logger.warn('Iterating over nxs handler with no data points')
         if self._index < self._nxs.n_points:
-            axis_value, result = self._nxs.read_data_and_axes(self._index)
+            axis_names, axis_values, result = self._nxs.read_data_and_axes(self._index)
             self._index += 1
-            return axis_value, result
+            return axis_names, axis_values, result
         raise StopIteration
 
 class NxxpdfNexusReader(VanillaNexusReader):
@@ -46,7 +46,7 @@ class NxxpdfNexusReader(VanillaNexusReader):
         axis_names, axis_value = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
         self._close()
         logger.info('axis name/s: {}, axis value = {}'.format(axis_names[0],axis_value[0][frame] ))
-        return axis_value[0][frame], data
+        return axis_names, axis_value[0][frame], data
 
     def _read(self):
         try: 

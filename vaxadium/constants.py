@@ -123,3 +123,12 @@ class G4NXS:
     SAMPLEn_MASS_FRACTIONS = '/entry/diffraction/sample/sample_{}/mass_fractions'
     SAMPLEn_MATERIAL_NAME = '/entry/diffraction/sample/sample_{}/material_name'
     SAMPLEn_NAME = '/entry/diffraction/sample/sample_{}/name'
+
+class DATAKEYS:
+    RAW = 'raw'
+    NORMIO = 'normalised_to_io'
+    SOLID_ANGLE = 'solid_angle_corrected'
+    SUBBAK = 'background_subtracted'
+    SUBCAP = 'capillary_subtracted'
+
+

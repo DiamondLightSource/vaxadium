@@ -92,6 +92,10 @@ class Experiment:
     def detector_shape(self):
         return self.data_collections[0].detector.n_pixels
 
+    @property 
+    def all_data_collections(self):
+        return [self.background] + self.data_collections
+
     @staticmethod
     def _map_transmission(sims_or_dcs, components, n_pixels, falsify=False):
         tmaps_obj = TransmissionMap({"n_pixels" : [n_pixels, n_pixels]})
@@ -120,7 +124,8 @@ class Experiment:
                 falsify,
                 )
         proc_time = (time.time()-t0)*1000
-        logger.info('Transmission maps calculated in {:6.4f} ms'.format(proc_time))
+        proc = 'falsified' if falsify else 'calculated'
+        logger.info('Transmission maps {} in {:6.4f} ms'.format(proc, proc_time))
 
     @staticmethod
     def _do_preprocess(list_of_things_to_preprocess):
@@ -133,8 +138,10 @@ class Experiment:
     def do_experimental_preprocess(self):
         self._do_preprocess(self.data_collections)
 
-    def do_background_preprocess(self):
-        self.background.preprocess()
+    def do_background_preprocess(self, set_pyfai=True):
+        if set_pyfai:
+            logger.debug('overwriting background pyfai with dc0')
+            self.background.pyfai = self.data_collections[0].pyfai
 
     @staticmethod
     def _subtract_containers(sims_or_dcs, maps):
@@ -151,6 +158,7 @@ class Experiment:
             logger.info('simulation container subtraction complete')
 
     def do_experimental_container_subtraction(self):
+        raise NotImplementedError
         self.experimental_result = self._subtract_containers(
                 self.data_collections,
                 self.tmaps_exps
@@ -163,3 +171,7 @@ class Experiment:
         logger.info('Simulation extraction complete, r² = {}'.format(self.extractor.r_squared))
         logger.debug('Simulation extraction complete. ' + str(self.extractor))
 
+    def do_interpolation(self):
+        tth_chi_r = self.data_collections[0].tth_chi_r
+        interpolated = self.extractor.interpolate(tth_chi_r)
+        return interpolated.reshape(self.detector_shape)

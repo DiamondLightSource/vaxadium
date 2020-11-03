@@ -6,6 +6,7 @@ import time
 from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.g4diffsim import fitting
 from vaxadium.g4diffsim.fitting import Extraction
+from vaxadium.constants import DATAKEYS as DKEYS
 
 logger = logging.getLogger(__name__)
 
@@ -73,8 +74,21 @@ class DataCollection:
         return self.calc_detector_transmission_correction().squeeze()
 
     def set_raw_data(self, data):
-        self._data = {'raw':data}
-        self._current_data_label = 'raw'
+        self._data = {}
+        self.set_new_data(data, DKEYS.RAW)
+
+    def set_new_data(self, data, label):
+        if label in self._data.keys():
+            logger.debug('Overwriting data with label {} in dc {}'.format(label, self.name))
+        self._data[label] = data
+        self._current_data_label = label
+
+    def apply(self, function, new_label):
+        if new_label in self._data.keys():
+            logger.debug('Data label {} already exists in dc {}, ignoring'.format(new_label, self.name))
+            return
+        new_data = function(self.data)
+        self.set_new_data(new_data, new_label)
 
     def calc_detector_transmission_correction(self, energy = None, detector = None):
         if energy is None:
@@ -94,7 +108,7 @@ class DataCollection:
 
     def _already_preprocessed(self, label):
         if self._current_data_label == LABELS.PREPROCESSED and not label==LABELS.PREPROCESSED:
-            logger.info('you are trying to preprocess already preprocessed '
+            logger.debug('you are trying to preprocess already preprocessed '
                     'data. The call to preprocess has been ignored. Override '
                     'this behaviour by explicitly including preprocessed label ')
             already_preprocessed = True
@@ -135,11 +149,11 @@ class Simulation(DataCollection):
         self.detector_energies = detector_energies
         self.number_of_photons = number_of_photons
         self.extraction = None
-    
+
     def __eq__(self, other):
         """
         two simulations are equal if they have the same data,
-        number_of_photons, detector_energies, beam, detector, and pyfai. 
+        number_of_photons, detector_energies, beam, detector, and pyfai.
         """
         if type(other) is type(self):
             data = np.array_equal(self.data,other.data)
@@ -171,18 +185,12 @@ class Simulation(DataCollection):
             logger.debug('simulation preprocessed')
 
     def fit(self, function, p0):
-        """Creates an extraction object, and performs an exctraction"""
+        """Creates an extraction object"""
         logger.info('performing fit extraction')
-
-
-
-
         self.extraction = Extraction.from_library()
 
 class Background:
     def __init__(self, data=None):
         self.data = data
-
-    def 
 
 

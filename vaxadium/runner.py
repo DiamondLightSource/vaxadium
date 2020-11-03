@@ -74,7 +74,6 @@ class ExperimentRunner:
         bkg_nxs = NxxpdfNexusReader()
         bkg_nxs.read(bkg_fp)
         self.background = nexus_serializer.serialize(bkg_nxs,SERIALIZERS.BACKGROUND)
-        self.background.data = bkg_nxs.read_data()
 
         # get the sample paths from the config
         self.nxs = self._add_dc_and_sim(self.config['sample'], 'sample')
@@ -93,10 +92,6 @@ class ExperimentRunner:
         self.user_configuration = {**defaultconfig, **self.config[CKEYS.USER_CONFIG]}
 
         self.construct_experiment()
-
-    def construct_results_collection(self):
-        self.scaled_results = ScaledExperimentCollection()
-
 
     def construct_experiment(self):
         self.experiment = Experiment(
@@ -130,6 +125,7 @@ class ExperimentRunner:
             dc = nexus_serializer.serialize(dc_nxs,SERIALIZERS.DATACOLLECTIONS)[0]
             if load_data:
                 dc.set_raw_data(dc_nxs.read_data())
+            dc.name = k
             sensor = dc.detector.sensor
             self.data_collections += [dc]
         except IndexError:
@@ -155,7 +151,6 @@ class ExperimentRunner:
         except Exception as e:
             logger.error('There was an uncaught error reading the simulation data from {}: {}'.format(sim_fp, e))
 
-
         return dc_nxs
 
     def prepare_to_run(self):
@@ -165,13 +160,12 @@ class ExperimentRunner:
         #recall that the thing you want to fit is the sample sim, having been correcrted for detector effects
         # and photoins and solid angle, having had the equivalent capillary sim subtracted from it. should perhaps
         # also correct the simulation for self-attenuation before extraction... #TODO think about this!
-        self.construct_results_collection()
 
         self.experiment.calc_transmission_maps(falsify=True)
-        self.experiment.do_background_preprocess()
         self.experiment.do_simulation_preprocess()
         self.experiment.do_simulation_container_subtraction()
         self.experiment.do_simulation_extraction()
+        self.experiment.do_background_preprocess()
         self._preprocessed = True
 
     def run(self):
@@ -179,16 +173,18 @@ class ExperimentRunner:
         if not self._preprocessed:
             logger.debug('preprocessing required')
             self.prepare_to_run()
-        for axisv, data in self.nxs:
+        scaled_results = ScaledExperimentCollection()
+        for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
-            self.experiment.do_experimental_preprocess()
-            self.experiment.do_experimental_container_subtraction()
+            #self.experiment.do_experimental_preprocess()
+            #self.experiment.do_experimental_container_subtraction()
             scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
-            self.scaled_results.add_scaled_experiment(scaled_experiment)
-            self.scaled_results.process()
+            axis = {k:v for k,v in zip(axisn,[axisv])}
+            scaled_results.add_scaled_experiment(axis, scaled_experiment)
+            scaled_results.process()
 
         logger.info('running complete!')
-        return self.scaled_results
+        return scaled_results
 
     def change_sample_composition(self, composition):
         self.experiment.components[0].material = composition

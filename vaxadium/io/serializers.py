@@ -171,21 +171,13 @@ class BackgroundSerializer(DummySerializer):
     def get(self):
         self.log_to('background')
 
-        data = self._current_object[KEYS.DATA]
+        data = self._current_object[KEYS.DATA].magnitude
         pyfai = PyFAISerializer.get(self)
         detector = DetectorSerializer.get(self)
         beam = BeamSerializer.get(self)
         data_collection = DataCollection(data, pyfai, detector, beam)
+        data_collection.name  = 'background'
         return data_collection
-
-
-        """
-        self.log_to('background')
-        background = Background(None
-                #self._current_object[KEYS.BACKGROUND_DATA].magnitude
-                )
-        return background
-        """
 
 class PyFAISerializer(DummySerializer):
     def get(self):
@@ -205,6 +197,8 @@ class PyFAISerializer(DummySerializer):
 
 class ExperimentSerializer(DummySerializer):
     def get(self):
+        print('is this even used?')
+        raise NotImplementedError
         if self._current_object['from'] == 'g4':
             logger.warning('should not serialize Experiment from g4.nxs')
         self.log_to('experiment')
