@@ -133,11 +133,13 @@ class Detector(object):
 
     # returns the Thomson differential scattering cross-section in square electron radii
     def thomson_dscp(self, beam):
+        raise NotImplementedError
         re = 2.8179403227e-15 # m
         re_sq = re**2 # m²
         re_sq_b = re_sq / 1e-28 # barns
 
         thoms = np.zeros(self.n_pixels, dtype=float)
+        outth = np.zeros(self.n_pixels, dtype=float)
         for i in range(self.n_pixels[0]):
             for j in range(self.n_pixels[1]):
                 direc = self.get_pixel_position(i, j)
@@ -148,7 +150,13 @@ class Detector(object):
                 polarization_parallel /= np.linalg.norm(polarization_parallel)
                 # ui is here taken to be the direction of polarization
                 phi = math.acos(np.dot(polarization_parallel, self.ui))
+                outth[i,j] = phi
+                if i == 0 and j == 1:
+                    print(direc)
+                    print(ttheta)
+                    print(polarization_parallel)
+                    print(phi)
                 thoms[i, j] = xraylib.DCSP_Thoms(ttheta, phi) / re_sq_b
 
-        return thoms
+        return thoms, outth
 

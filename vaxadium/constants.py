@@ -10,7 +10,7 @@ defined by the relevant nexus file definitions.
 from vaxadium.core.units import Q_
 
 # Physical Constants
-class physical:
+class PHYSICAL:
     ELECTRON_RADIUS = Q_(2.8179403227e-15, 'm')
     SPEED_OF_LIGHT = Q_(299792458, 'm / s')
     PLANK_CONSTANT = Q_(6.62607004e-34, 'm**2 kg / s')
@@ -130,5 +130,6 @@ class DATAKEYS:
     SOLID_ANGLE = 'solid_angle_corrected'
     SUBBAK = 'background_subtracted'
     SUBCAP = 'capillary_subtracted'
+    SUBSIM = 'simulation_subtracted'
 
 

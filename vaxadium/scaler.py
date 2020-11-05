@@ -3,16 +3,16 @@ import logging
 from pathlib import Path
 
 import numpy as np
+from pyFAI import units as pyFAIunits
 
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.configuration import CONFIGKEYS
-from vaxadium.physics import g0_minus_one, atom_number_density
+from vaxadium.physics import g0_minus_one, atom_number_density, krogh_mode_sum_from_formula, thomson_dscs
 from vaxadium.constants import DATAKEYS as DKEYS
-
+from vaxadium.constants import PHYSICAL
 
 logger = logging.getLogger(__name__)
-
 
 class TopHatter:
     def __init__(self):
@@ -131,40 +131,69 @@ def scale_experiment(experiment, user_configuration):
 
     # calculate / get the transmission maps? and formulate corrections
     container_attenuation_correction = experiment.tmaps_exps[1,0]
-    sample_attenuation_correction = experiment.tmaps_exps[0,0] * experiment.tmaps_exps[0,1]
+    sample_attenuation_correction = (experiment.tmaps_exps[0,0]
+                                     * experiment.tmaps_exps[0,1])
 
     # subtract capillary from sample
     dcs = experiment.data_collections
     subcap = dcs[0].data - dcs[1].data * container_attenuation_correction
     dcs[0].set_new_data(subcap, DKEYS.SUBCAP)
 
-    # scale the interpolated so that it becomes a differential scattering cross
-    # section.
-    #TODO why is this being done here... could it be done earlier? 
-    sample_length_m = -experiment.components[0].path_length_canon([0,0,100]) / 100
-    sample_density_atoms_per_cubic_metre = 
-
-
-
     # generically prepare for iteration
+    det_trans_corr = 1 - experiment.dc.detector_transmission
+    # we need q for performing the iteration
+    pyfai_inst_range = (user_configuration[CONFIGKEYS.QMIN],
+                        user_configuration[CONFIGKEYS.QMAX_INST])
+    pyfai_inst_npts = ((pyfai_inst_range[1]
+        - pyfai_inst_range[0])
+        / user_configuration[CONFIGKEYS.QSTEP])
+
+    temp = experiment.dc.pyfai.integrate1d(interpolated,
+                                pyfai_inst_npts,
+                                correctSolidAngle = False,
+                                unit=pyFAIunits.Q_A,
+                                radial_range=pyfai_inst_range
+                                )
+    q = temp[0]
+    thomson = thomson_dscs(experiment.dc.tth, experiment.dc.chi)
+    k_m = krogh_mode_sum_from_formula(experiment.sample.density,
+                                      experiment.sample.material)
+    gain = user_configuration[CONFIGKEYS.GAIN]
 
     # ITERATE
+    for i in range(user_configuration[CONFIGKEYS.ITERATIONS]):
+        #    scale the subcap
+        scaled_real = experiment.dc._data[DKEYS.SUBCAP] / gain
 
-    #    scale the subcap
+        #    subtract the interpolated from the data
+        subtracted = ((scaled_real - interpolated)
+                      / det_trans_corr
+                      / sample_attenuation_correction
+                      )
 
-    #    subtract the interpolated from the data
+        #    integrate to 1d
+        iterated_result = experiment.dc.pyfai.integrate1d(subtracted,
+                                pyfai_inst_npts,
+                                correctSolidAngle = False,
+                                unit=pyFAIunits.Q_A,
+                                radial_range=pyfai_inst_range,
+                                polarization_factor=user_configuration[CONFIGKEYS.POLARIZATION]
+                                )
+        #    qsq integral
+        numerator = iterated_result[1]
+        qsq_integral = np.trapz(numerator * q**2, x = q)
 
-    #    correct for detector transmission
-
-    #    correct for sample attenuation
-
-    #    integrate to 1d
-
-    #    qsq integral 
-
-    #    correct the previous scale factor
-
-    scaled = ScaledExperiment.from_experiment(q, experiment.data_collections[0].data, experiment)
+        #    correct the previous scale factor
+        gain = gain + qsq_integral + k_m
+        logger.info('Iteration {} of {} done. gain: {}, qsq: {}'.format(
+                i,
+                user_configuration[CONFIGKEYS.ITERATIONS],
+                gain,
+                qsq_integral
+                )
+            )
+    experiment.dc.set_new_data(subtracted, DKEYS.SUBSIM)
+    scaled = ScaledExperiment.from_experiment(q, numerator, experiment)
 
     return scaled
 

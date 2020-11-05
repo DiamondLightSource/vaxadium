@@ -14,6 +14,9 @@ class CONFIGKEYS:
     RMIN = 'rmin'
     QSTEP = 'qstep'
     QMIN = 'qmin'
+    GAIN = 'gain'
+    ITERATIONS = 'iterations'
+    POLARIZATION = 'polarization'
 
 defaultconfig = {}
 defaultconfig[CONFIGKEYS.QMAX_INST] = 32
@@ -21,5 +24,8 @@ defaultconfig[CONFIGKEYS.QMAX] = 27.5
 defaultconfig[CONFIGKEYS.QSTEP] = 0.02
 defaultconfig[CONFIGKEYS.QMIN] = 0.0
 defaultconfig[CONFIGKEYS.RMIN] = 1.0
+defaultconfig[CONFIGKEYS.GAIN] = 1.0
+defaultconfig[CONFIGKEYS.ITERATIONS] = 10
+defaultconfig[CONFIGKEYS.POLARIZATION] = 0.9
 
 

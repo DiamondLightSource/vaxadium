@@ -5,7 +5,7 @@ import h5py
 import numpy as np
 import xraylib
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
-from ..constants import  KEYS, physical
+from ..constants import  KEYS, PHYSICAL
 from vaxadium.core.units import Q_
 
 logger = logging.getLogger(__name__)
@@ -53,8 +53,8 @@ class VanillaNexusReader(object):
     def _read_common(self):
         self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
         self.params[KEYS.PRIMARY_BEAM_WAVELENGTH] = (
-                physical.SPEED_OF_LIGHT * 
-                physical.PLANK_CONSTANT / 
+                PHYSICAL.SPEED_OF_LIGHT * 
+                PHYSICAL.PLANK_CONSTANT / 
                 self.params[KEYS.PRIMARY_BEAM_ENERGY]
                 ).to('angstrom')
         self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)

@@ -8,6 +8,9 @@ from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.g4diffsim import fitting
 from vaxadium.data_descriptors import Background, DataCollection, Simulation
+from vaxadium.physics import atom_number_density
+from vaxadium.constants import PHYSICAL
+
 logger = logging.getLogger(__name__)
 
 
@@ -109,6 +112,14 @@ class Experiment:
             maps = a[...,None, None] * b[None, None, ...]
         return maps
 
+    @property
+    def sample(self):
+        return self.components[0]
+
+    @property
+    def dc(self):
+        return self.data_collections[0]
+
     def calc_transmission_maps(self, n_pixels=50, falsify=False):
         t0 = time.time()
         self.tmaps_sims = self._map_transmission(
@@ -174,4 +185,12 @@ class Experiment:
     def do_interpolation(self):
         tth_chi_r = self.data_collections[0].tth_chi_r
         interpolated = self.extractor.interpolate(tth_chi_r)
-        return interpolated.reshape(self.detector_shape)
+        # apply the scaling to put into differential scattering cross section
+        sample = self.components[0]
+        sample_length_m = -sample.path_length_canon([0,0,100]) / 100 # returns cm
+        sample_rho = atom_number_density(sample.material, sample.density)
+        scaled = (interpolated
+                  / sample_length_m
+                  / sample_rho
+                  / PHYSICAL.ELECTRON_RADIUS ** 2)
+        return scaled.reshape(self.detector_shape)
