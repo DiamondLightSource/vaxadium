@@ -107,6 +107,13 @@ def scale_experiment(experiment, user_configuration):
     if experiment.extractor.r_squared is None:
         raise illDefinedExperimentException('no successful extractor on experiment')
 
+    # check there are no borked keys in user_configuration
+    allowed_keys = [b for a,b in vars(CONFIGKEYS).items() if not a.startswith('__')]
+    for k in user_configuration.keys():
+        if k not in allowed_keys:
+            logger.warning('unexpected key in user configuration. '
+                           'Ignoring the supplied key "{}"'.format(k))
+
     #interpolate simulation data onto experiment detector
     interpolated = experiment.do_interpolation()
 
@@ -169,6 +176,7 @@ def scale_experiment(experiment, user_configuration):
         subtracted = ((scaled_real - interpolated)
                       / det_trans_corr
                       / sample_attenuation_correction
+                      / thomson
                       )
 
         #    integrate to 1d
@@ -185,7 +193,7 @@ def scale_experiment(experiment, user_configuration):
 
         #    correct the previous scale factor
         gain = gain + qsq_integral + k_m
-        logger.info('Iteration {} of {} done. gain: {}, qsq: {}'.format(
+        logger.debug('Iteration {} of {} done. gain: {}, qsq: {}'.format(
                 i,
                 user_configuration[CONFIGKEYS.ITERATIONS],
                 gain,
