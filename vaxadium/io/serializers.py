@@ -94,7 +94,8 @@ class Geant4MacrosSerializer(DummySerializer):
         beam = G4BeamMacro()
         samples = G4SampleMacro()
         detector = G4DetectorMacro()
-
+        if self._current_object[KEYS.SAMPLE_NUMBER] < 1:
+            logger.warning('serializable has no samples, macro files incomplete')
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             sample_name = self._current_object[KEYS.SAMPLEn_NAME.format(i)].replace(' ', '_') + '_{}'.format(i)
             material_name = sample_name + '_material'
