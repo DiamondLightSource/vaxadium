@@ -1,7 +1,11 @@
-import numpy as np
+import logging
 import json
 from collections import OrderedDict # to make sure lines are added in the correct order
 from numbers import Number # for type checking
+
+import numpy as np
+
+logger = logging.getLogger(__name__)
 
 def convert_units(value_unit_pair, multiplier=1):
     original_value = value_unit_pair[0]
