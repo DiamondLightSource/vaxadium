@@ -66,8 +66,8 @@ class AttenuatorsSerializer(DummySerializer):
         params = {}
         for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
             dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)].to('cm').magnitude/2
-            params[KEYS.SAMPLEn_RINNER.format(i)] = dimensions[0] # cm, radius
-            params[KEYS.SAMPLEn_ROUTER.format(i)] = dimensions[1]# cm, radius
+            params[KEYS.SAMPLEn_RINNER.format(i)] = dimensions[1] # cm, radius
+            params[KEYS.SAMPLEn_ROUTER.format(i)] = dimensions[0]# cm, radius
             params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(i)]
             params[KEYS.SAMPLEn_DENSITY.format(i)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude
         return [Attenuator(params, i) for i in range(self._current_object[KEYS.SAMPLE_NUMBER])]
