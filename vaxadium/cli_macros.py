@@ -7,7 +7,7 @@ from pathlib import Path
 #add_logging_handlers()
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io import nexus_serializer, SERIALIZERS
-
+from vaxadium.g4diffsim.macro_maker import save_macro_file
 def main():
     text = "extract the relevant information from an nxxpdf nexus file and creates a mac file for g4diffsim"
 
@@ -30,10 +30,7 @@ def main():
     nxs = NxxpdfNexusReader()
     nxs.read(nxxpdf_fp)
     macros = nexus_serializer.serialize(nxs, SERIALIZERS.G4DIFFSIM)
-    lines = [line for macro in macros for line in macro.echo()]
-
-    with open(output_fp, 'w') as f:
-        f.write('\n'.join(lines))
+    save_macro_file(macros, output_fp)
 
 
 if __name__ == "__main__":
