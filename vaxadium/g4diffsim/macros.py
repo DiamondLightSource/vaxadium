@@ -64,7 +64,7 @@ class G4MaterialsMacro(G4Macro):
 
 class G4SampleMacro(G4Macro):
     def __init__(self):
-        super().__init__('# Defining the samples')
+        super().__init__('# Defining the samples. Note these are radii.')
         self.colours = ['blue', 'red'] * 10 # not currently aware of what other colours are allowed
         self.paths = {'cylinder':'/sample/G4VSolid/cylinder', 'logical':'/sample/G4LogicalVolume', 'physical':'/sample/G4VPhysicalVolume' }
         self.n_samples = 0
