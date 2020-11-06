@@ -166,7 +166,7 @@ def scale_experiment(experiment, user_configuration):
     k_m = krogh_mode_sum_from_formula(experiment.sample.density,
                                       experiment.sample.material)
     gain = user_configuration[CONFIGKEYS.GAIN]
-
+    import matplotlib.pyplot as plt
     # ITERATE
     for i in range(user_configuration[CONFIGKEYS.ITERATIONS]):
         #    scale the subcap
@@ -178,7 +178,7 @@ def scale_experiment(experiment, user_configuration):
                       / sample_attenuation_correction
                       / thomson
                       )
-
+        experiment.dc._data['test'] = subtracted
         #    integrate to 1d
         iterated_result = experiment.dc.pyfai.integrate1d(subtracted,
                                 pyfai_inst_npts,

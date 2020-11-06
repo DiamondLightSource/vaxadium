@@ -20,6 +20,9 @@ class Detector(object):
         '''
         self.apply_params(params)
 
+    def __repr__(self):
+        return object.__repr__(self) + str(self.__dict__)
+
     def apply_params(self, params):
         # Detector distance in mm
         if KEYS.DETECTOR_DISTANCE in params:

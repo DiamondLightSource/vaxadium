@@ -112,11 +112,11 @@ class VanillaNexusReader(object):
             axes_labels = get_value(node.attrs['axes'])[:-2] # -2 so as to avoid x and y
             axes_values = []
             for label in axes_labels:
-                axis_values = list(self._read_node(address + '/' + label))
+                axis_values = [self._read_node(address + '/' + label)]
                 axes_values += [axis_values]
             return axes_labels, axes_values
         else:
-            return None
+            return None, None
 
     def _get_number_of_members(self, address):
         try:

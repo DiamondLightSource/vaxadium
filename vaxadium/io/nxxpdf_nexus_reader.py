@@ -45,6 +45,8 @@ class NxxpdfNexusReader(VanillaNexusReader):
         data = self.f[self.nodes.DATA][frame]
         axis_names, axis_value = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
         self._close()
+        print(axis_names)
+        print(axis_value)
         logger.info('axis name/s: {}, axis value = {}'.format(axis_names[0],axis_value[0][frame] ))
         return axis_names, axis_value[0][frame], data
 

@@ -30,7 +30,7 @@ class SERIALIZERS:
     EXPERIMENT = 'experiment'
     SIMULATION = 'simulation'
     PYFAI = 'pyfai'
-    DATACOLLECTIONS = 'datacollections'
+    DATACOLLECTIONS = 'data_collections'
     BACKGROUND = 'background'
     SCALEDCOLLECTION = 'scaled'
 

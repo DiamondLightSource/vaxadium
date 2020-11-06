@@ -35,14 +35,17 @@ class Attenuator(object):
     def __eq__(self, other):
         if type(other) is type(self):
             return all((
-                    self.__r_inner__ == other.__r_inner__, 
-                    self.__r_outer__ == other.__r_outer__, 
-                    self.material == other.material, 
-                    self.density == other.density, 
+                    self.__r_inner__ == other.__r_inner__,
+                    self.__r_outer__ == other.__r_outer__,
+                    self.material == other.material,
+                    self.density == other.density,
                     self.mu == other.mu
                     ))
         else:
             return False
+
+    def __repr__(self):
+        return object.__repr__(self)  + str(self.__dict__)
 
     def add_beam(self, beam):
         sigma = xraylib.CS_Total_CP(self.material, beam.energy) # cm²/g

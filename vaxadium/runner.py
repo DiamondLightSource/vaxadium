@@ -15,7 +15,15 @@ from vaxadium.configuration import defaultconfig, CKEYS
 logger = logging.getLogger(__name__)
 
 class ExperimentRunner:
-    def __init__(self, json_filepath):
+    def __init__(self,
+                 nxs_file = None,
+                 simulations = [],
+                 background = None,
+                 data_collections = [],
+                 components = [],
+                 transmission_maps = [],
+                 config = {}
+                 ):
         """
         1. open the json file, get the contents
         2. load the simulation nxs files and serialize into Simulations
@@ -46,53 +54,65 @@ class ExperimentRunner:
         #for dc* in keys serialize fileinto dcs DataCollection(data=None, pyfai=None, detector=None, beam=None)
         # move sensor params from one det t'other
         # constreuct experiment
-        self.json_filepath = Path(json_filepath)
-        self.simulations = []
-        self.data_collections = []
-        self.components = []
-        self.transmission_maps = []
+        self.nxs = nxs_file
+        self.simulations = simulations
+        self.background = background
+        self.data_collections = data_collections
+        self.components = components
+        self.transmission_maps = transmission_maps
+        self.user_configuration = config
+        self.user_configuration = {**defaultconfig, **config}
+        self.experiment = None
+
+    @classmethod
+    def from_configuration_dictionary(cls, config):
+        runner = cls()
+        try:
+            bkg_fp = config[CKEYS.BACKGROUND]
+        except KeyError:
+            logger.error('No background found in config')
+        bkg_nxs = NxxpdfNexusReader()
+        bkg_nxs.read(bkg_fp)
+        runner.background = nexus_serializer.serialize(bkg_nxs,SERIALIZERS.BACKGROUND)
+
+        # get the sample paths from the config
+        runner.nxs = runner._add_dc_and_sim(config[CKEYS.SAMPLE], CKEYS.SAMPLE)
+
+        # Now count the container nxs files and retrieve info
+        for i in range(10):
+            for k,v in config.items():
+                if str(i) in k:
+                    try:
+                        _ = runner._add_dc_and_sim(v,k,True)
+                    except KeyError as e:
+                        logger.error('Could not read data for key {}'.format(k) + str(e))
+
+        # now construct the user configuration dict by combining the defaults
+        # with the user_configuration dict in config
+        runner.user_configuration = {**defaultconfig, **config[CKEYS.USER_CONFIG]}
+
+        runner.construct_experiment()
+
+        return runner
+
+    @classmethod
+    def from_json(cls, filepath):
+        filepath = Path(filepath)
+        try:
+            with open(filepath.expanduser().absolute(), 'r') as f:
+                config = json.load(f)
+        except FileNotFoundError as e:
+            print('config path wrong')
+            logger.error('could not open config file {}'.format(filepath)+ str(e))
+            raise
+        return cls.from_configuration_dictionary(config)
 
     @property
     def n_points(self):
         return self.nxs.n_points
 
-
     def configure(self, json_filepath=None):
-        json_fp = json_filepath or self.json_filepath
-        try:
-            with open(json_fp.expanduser().absolute(), 'r') as f:
-                self.config = json.load(f)
-        except FileNotFoundError as e:
-            print('config path wrong')
-            logger.error('could not open config file {}'.format(json_fp)+ str(e))
-            raise
-
-        try:
-            bkg_fp = self.config['background']
-        except KeyError:
-            logger.error('No background found in config file')
-        bkg_nxs = NxxpdfNexusReader()
-        bkg_nxs.read(bkg_fp)
-        self.background = nexus_serializer.serialize(bkg_nxs,SERIALIZERS.BACKGROUND)
-
-        # get the sample paths from the config
-        self.nxs = self._add_dc_and_sim(self.config['sample'], 'sample')
-
-        # Now count the container nxs files and retrieve info
-        for i in range(10):
-            for k,v in self.config.items():
-                if str(i) in k:
-                    try:
-                        _ = self._add_dc_and_sim(v,k,True)
-                    except KeyError as e:
-                        logger.error('Could not read data for key {}'.format(k) + str(e))
-
-        # now construct the user configuration dict by combining the defaults
-        # with the user_configuration dict in self.config
-        self.user_configuration = {**defaultconfig, **self.config[CKEYS.USER_CONFIG]}
-
-        self.construct_experiment()
-
+        print('WHAT ARE YOU FOING HERE YOU DONT BNELOWN HERE')
     def construct_experiment(self):
         self.experiment = Experiment(
                 self.components,
@@ -103,10 +123,15 @@ class ExperimentRunner:
                 )
         self._preprocessed = False
     def _add_dc_and_sim(self, dict_of_paths, k='', load_data=False):
+        """ This method exists so that the similation and data collection can
+        be added together. This is necessary because the sim has no concept of
+        detector efficiency and therefore sensor material, density, etc. This
+        method copies the sensor info from the dc and applies it to the sim.
+        """
         sensor = {}
         # get the dc filepath from the dixt
         try:
-            dc_fp = dict_of_paths['dc']
+            dc_fp = dict_of_paths[CKEYS.DATACOLLECTION]
         except KeyError:
             logger.error('no "dc" key in {}'.format(k))
 
@@ -133,7 +158,7 @@ class ExperimentRunner:
 
         #get the sim filepath from the dict
         try:
-            sim_fp = dict_of_paths['sim']
+            sim_fp = dict_of_paths[CKEYS.SIMULATION]
         except KeyError:
             logger.error('no "sim" key in {}'.format(k))
 
@@ -170,6 +195,9 @@ class ExperimentRunner:
 
     def run(self):
         logger.info('running...')
+        if self.experiment is None:
+            logger.warning('no experiment constructed, creating..')
+            self.construct_experiment()
         if not self._preprocessed:
             logger.debug('preprocessing required')
             self.prepare_to_run()
