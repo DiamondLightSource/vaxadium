@@ -17,6 +17,8 @@ class G4Macro(object):
         self.header = ['', divider, header, '']
     def echo(self):
         # create the outputs
+        if len(self.lines.keys()) == 0:
+            logger.warning('there are no lines in this G4Macro "{}".'.format(self.header[2]))
         return self.header + [line[0].format(**self.paths) + " ".join([' {}'.format(v) for v in line[1]]) for line in self.lines.values()]
 
 class G4PhysicsMacro(G4Macro):
