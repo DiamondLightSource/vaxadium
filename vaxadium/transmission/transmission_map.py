@@ -6,6 +6,7 @@ Created on 22 Oct 2018
 import numpy as np
 import scipy.interpolate
 import logging
+import time #TODO remove thisn
 logger = logging.getLogger(__name__)
 class TransmissionMap(object):
     '''
@@ -33,8 +34,8 @@ class TransmissionMap(object):
 
         return transmission_map
 
-    def calculate(self, components, beam, detector):
-        n_voxels = 512
+    def calculate(self, components, beam, detector, n_voxels = 64):
+        t0 = time.time()
         logger.info('starting calculation with {} voxels'.format(n_voxels))
         n_components = len(components)
         if hasattr(self, "n_pixels"):
@@ -59,7 +60,7 @@ class TransmissionMap(object):
         if (tmaps[0,0].shape != detector.n_pixels):
             logger.info("Upscaling")
             tmaps = self.upscale_maps(tmaps, detector.n_pixels)
-
+        print('elapsed time = {} seconds'.format(time.time() - t0))
         return tmaps
 
     def decimate_dirs(self, detector):

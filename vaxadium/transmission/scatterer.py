@@ -24,6 +24,7 @@ class Scatterer(object):
     as attenuated by the attenuator.
     '''
     def calculate_mean_transmission(self, attenuator, beam, scattering_direction):
+        print('WTF why am I being called?')
         return 1.
 
     @staticmethod

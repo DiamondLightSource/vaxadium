@@ -186,7 +186,7 @@ class ExperimentRunner:
         # and photoins and solid angle, having had the equivalent capillary sim subtracted from it. should perhaps
         # also correct the simulation for self-attenuation before extraction... #TODO think about this!
 
-        self.experiment.calc_transmission_maps(falsify=True)
+        self.experiment.calc_transmission_maps(n_pixels=20, falsify=False)
         self.experiment.do_simulation_preprocess()
         self.experiment.do_simulation_container_subtraction()
         self.experiment.do_simulation_extraction()
