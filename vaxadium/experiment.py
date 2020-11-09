@@ -187,10 +187,11 @@ class Experiment:
         interpolated = self.extractor.interpolate(tth_chi_r)
         # apply the scaling to put into differential scattering cross section
         sample = self.components[0]
-        sample_length_m = -sample.path_length_canon([0,0,100]) / 100 # returns cm
+        sample_length_m = sample.path_length_canon([0,0,100]) / 100 # returns cm
         sample_rho = atom_number_density(sample.material, sample.density)
         scaled = (interpolated
                   / sample_length_m
                   / sample_rho
                   / PHYSICAL.ELECTRON_RADIUS ** 2)
+        logger.debug('interpolating and scaling to length = {}, rho = {}'.format(sample_length_m, sample_rho))
         return scaled.reshape(self.detector_shape)

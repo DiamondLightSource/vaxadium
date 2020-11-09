@@ -119,7 +119,10 @@ class DataCollection:
     def preprocess(self, label=None):
         if not self._already_preprocessed(label):
             label = label or self._current_data_label
-            self._data[LABELS.PREPROCESSED] = self._data[label]/self.beam.normalisation
+            self._data[LABELS.PREPROCESSED] = (self._data[label]
+                                               / self.beam.normalisation
+                                               / self.solid_angle
+                                               )
             self._current_data_label = LABELS.PREPROCESSED
 
 class Simulation(DataCollection):

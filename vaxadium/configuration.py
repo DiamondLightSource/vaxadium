@@ -17,6 +17,9 @@ class CONFIGKEYS:
     GAIN = 'gain'
     ITERATIONS = 'iterations'
     POLARIZATION = 'polarization'
+    LORCH_WIDTH = 'lorch_width'
+    TOPHAT_WIDTH = 'tophat_width'
+    RMAX = 'rmax'
 
 defaultconfig = {}
 defaultconfig[CONFIGKEYS.QMAX_INST] = 32
@@ -27,5 +30,8 @@ defaultconfig[CONFIGKEYS.RMIN] = 1.0
 defaultconfig[CONFIGKEYS.GAIN] = 1.0
 defaultconfig[CONFIGKEYS.ITERATIONS] = 10
 defaultconfig[CONFIGKEYS.POLARIZATION] = 0.9
+defaultconfig[CONFIGKEYS.LORCH_WIDTH] = 0.001
+defaultconfig[CONFIGKEYS.TOPHAT_WIDTH] = 4
+defaultconfig[CONFIGKEYS.RMAX] = 25
 
 
