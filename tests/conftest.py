@@ -5,7 +5,7 @@ from vaxadium.transmission import Attenuator
 from vaxadium.core.detector import Detector
 from vaxadium.transmission import TransmissionMap
 from vaxadium.constants import KEYS
-from vaxadium.io.serializers import AttenuatorSerializer, BeamSerializer, DetectorSerializer
+from vaxadium.io.serializers import AttenuatorsSerializer, BeamSerializer, DetectorSerializer
 from vaxadium.core.units import Q_
 
 
@@ -86,30 +86,33 @@ def transmission_map(beam):
 
 @pytest.fixture(scope='module')
 def blank_attenuator_serializer():
-    a = AttenuatorSerializer()
+    a = AttenuatorsSerializer()
     a.start_object('test')
+    a.add_property(KEYS.SOURCE_FILE, 'test')
     a.add_property(KEYS.SAMPLE_NUMBER, 0)
     return a
 
 @pytest.fixture(scope='module')
 def single_attenuator_serializer():
-    a = AttenuatorSerializer()
+    a = AttenuatorsSerializer()
     a.start_object('test')
+    a.add_property(KEYS.SOURCE_FILE, 'test')
     a.add_property(KEYS.SAMPLE_NUMBER, 1)
-    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((0.0, 1.0, 40), units='mm'))
+    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((1.0, 0.0, 40), units='mm'))
     a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0), 'H2SO4')
     a.add_property(KEYS.SAMPLEn_DENSITY.format(0), Q_('1.0 Mg/m**3'))
     return a
 
 @pytest.fixture(scope='module')
 def double_attenuator_serializer():
-    a = AttenuatorSerializer()
+    a = AttenuatorsSerializer()
     a.start_object('test')
+    a.add_property(KEYS.SOURCE_FILE, 'test')
     a.add_property(KEYS.SAMPLE_NUMBER, 2)
-    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((0.0, 1.0, 40), units='mm'))
+    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((1.0, 0.0, 40), units='mm'))
     a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0), 'H2SO4')
     a.add_property(KEYS.SAMPLEn_DENSITY.format(0), Q_('1.0 g/cm**3'))
-    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(1), Q_((1.0, 1.2, 40), units='mm'))
+    a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(1), Q_((1.2, 1.0, 40), units='mm'))
     a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(1), 'SiO2')
     a.add_property(KEYS.SAMPLEn_DENSITY.format(1), Q_('2.1 g/cm**3'))
     return a
@@ -118,6 +121,7 @@ def double_attenuator_serializer():
 def beam_serializer(scope='module'):
     b = BeamSerializer()
     b.start_object('test')
+    b.add_property(KEYS.SOURCE_FILE, 'test')
     b.add_property(KEYS.PRIMARY_BEAM_ENERGY, Q_('100keV'))
     b.add_property(KEYS.PRIMARY_BEAM_DIRECTION, (0., 0., 1.))
     b.add_property(KEYS.PRIMARY_BEAM_HALF_DIMENSIONS, Q_((1., 1.), 'mm'))
@@ -128,7 +132,9 @@ def beam_serializer(scope='module'):
 def detector_serializer(scope='module'):
     d = DetectorSerializer()
     d.start_object('test')
+    d.add_property(KEYS.SOURCE_FILE, 'test')
     d.add_property(KEYS.DETECTOR_DISTANCE, Q_('0.25m'))
+    d.add_property(KEYS.PIXEL_NUMBERS,  (2880, 2880))
     d.add_property(KEYS.PIXEL_SIZES, Q_((0.001, 0.001), 'm'))
     d.add_property(KEYS.DETECTOR_ORIGIN, Q_((0,0,0), 'm'))
     d.add_property(KEYS.DETECTOR_UI,  (0,1,0))

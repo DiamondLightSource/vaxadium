@@ -1,7 +1,7 @@
 import pytest
 import numpy as np
 
-from vaxadium.io.serializers import DummySerializer, BeamSerializer, DetectorSerializer, AttenuatorSerializer
+from vaxadium.io.serializers import DummySerializer, BeamSerializer, DetectorSerializer
 from vaxadium.constants import KEYS
 from vaxadium.transmission.beam import Beam
 from vaxadium.core.detector import Detector
