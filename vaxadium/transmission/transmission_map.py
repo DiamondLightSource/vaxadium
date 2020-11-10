@@ -54,7 +54,7 @@ class TransmissionMap(object):
                 else:
                     logger.info("Using full size")
                     dirs = detector.get_target_directions()
-                logger.info("Calculating map {}, {}".format(i_scatterer, j_attenuator))
+                logger.debug("Calculating map {}, {}".format(i_scatterer, j_attenuator))
                 tmaps[i_scatterer, j_attenuator] = self.calculate_single_map(scatterer, attenuator, beam, dirs)
 
         if (tmaps[0,0].shape != detector.n_pixels):
