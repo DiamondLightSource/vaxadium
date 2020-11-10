@@ -15,11 +15,14 @@ def top_hat_with_truncation(q, f, q_width, q_truncation, number_density, r, r_mi
     q_trunc = q[:itrunc]
     f_trunc = f[:itrunc]
 
-    f_tophat = XPDFFT.topHatConvolutionSubtraction(q_trunc, f_trunc, q_width)
+    #f_tophat = XPDFFT.topHatConvolutionSubtraction(q_trunc, f_trunc, q_width)
+    f_tophat = XPDFFT.topHatConvolutionSubtraction(q, f, q_width)
 
-    f_topped = f_trunc - f_tophat # this is th_Dprimedofq in the orginal code,
+    #f_topped = f_trunc - f_tophat # this is th_Dprimedofq in the orginal code,
+    f_topped = f - f_tophat # this is th_Dprimedofq in the orginal code,
 
-    d_topped = XPDFFT.FT_qtor(q_trunc,f_topped,number_density,r)
+    #d_topped = XPDFFT.FT_qtor(q_trunc,f_topped,number_density,r)
+    d_topped = XPDFFT.FT_qtor(q,f_topped,number_density,r)
 
     fqt = 3*np.power(q_width*r,-3)*(np.sin(q_width*r)-q_width*r*np.cos(q_width*r))
 

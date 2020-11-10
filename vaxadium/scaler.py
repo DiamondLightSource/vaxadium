@@ -178,7 +178,9 @@ def scale_experiment(experiment, user_configuration):
                       / sample_attenuation_correction
                       / thomson
                       )
-        experiment.dc._data['test'] = scaled_real
+
+        experiment.dc._data['test'] = scaled_real / det_trans_corr / sample_attenuation_correction
+        experiment.dc._data['test2'] = interpolated / det_trans_corr / sample_attenuation_correction
         #    integrate to 1d
         iterated_result = experiment.dc.pyfai.integrate1d(subtracted,
                                 pyfai_inst_npts,
@@ -200,6 +202,7 @@ def scale_experiment(experiment, user_configuration):
                 qsq_integral
                 )
             )
+    logger.info('Iteration Complete. gain = {}, qsq = {}'.format(gain, qsq_integral))
     experiment.dc.set_new_data(subtracted, DKEYS.SUBSIM)
     scaled = ScaledExperiment.from_experiment(q, numerator, experiment)
 
