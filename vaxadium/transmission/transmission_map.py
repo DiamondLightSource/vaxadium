@@ -84,6 +84,9 @@ class TransmissionMap(object):
         x = np.arange(self.dx/2, target_shape[0], self.dx)
         y = np.arange(self.dy/2, target_shape[1], self.dy)
 
+        new_x = np.arange(target_shape[0])
+        new_y = np.arange(target_shape[1])
+        XX, YY = np.meshgrid(new_x, new_y)
         n_comp = maps.shape[0]
         large_maps = np.zeros((n_comp, n_comp), dtype = (float, target_shape))
 
@@ -91,10 +94,11 @@ class TransmissionMap(object):
             for j in range(n_comp):
                 # "this might be overkill, it might just be...... slow" - TS
                 spline = scipy.interpolate.RectBivariateSpline(x, y, maps[i, j])
-                for k in range(target_shape[0]):
+                large_maps[i,j] = spline.ev(YY, XX)
+                """for k in range(target_shape[0]):
                     if (k % 10 == 0):
                         logger.debug("(i,j) = ({},{}), k={}".format(i,j,k))
                     for l in range(target_shape[1]):
                         large_maps[i, j, k, l] = spline.ev(k, l)
-
+                """
         return large_maps
