@@ -60,7 +60,6 @@ class TransmissionMap(object):
         if (tmaps[0,0].shape != detector.n_pixels):
             logger.info("Upscaling")
             tmaps = self.upscale_maps(tmaps, detector.n_pixels)
-        print('elapsed time = {} seconds'.format(time.time() - t0))
         return tmaps
 
     def decimate_dirs(self, detector):
