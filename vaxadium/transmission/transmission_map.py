@@ -95,10 +95,4 @@ class TransmissionMap(object):
                 # "this might be overkill, it might just be...... slow" - TS
                 spline = scipy.interpolate.RectBivariateSpline(x, y, maps[i, j])
                 large_maps[i,j] = spline.ev(YY, XX)
-                """for k in range(target_shape[0]):
-                    if (k % 10 == 0):
-                        logger.debug("(i,j) = ({},{}), k={}".format(i,j,k))
-                    for l in range(target_shape[1]):
-                        large_maps[i, j, k, l] = spline.ev(k, l)
-                """
         return large_maps
