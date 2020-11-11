@@ -53,8 +53,8 @@ class VanillaNexusReader(object):
     def _read_common(self):
         self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
         self.params[KEYS.PRIMARY_BEAM_WAVELENGTH] = (
-                PHYSICAL.SPEED_OF_LIGHT * 
-                PHYSICAL.PLANK_CONSTANT / 
+                PHYSICAL.SPEED_OF_LIGHT *
+                PHYSICAL.PLANK_CONSTANT /
                 self.params[KEYS.PRIMARY_BEAM_ENERGY]
                 ).to('angstrom')
         self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)
@@ -126,3 +126,11 @@ class VanillaNexusReader(object):
             n = 0
         return n
 
+    def search(self, target, values_also=True):
+        """a helpful fucntion to find the params that match the target string"""
+        for k,v in self.params.items():
+            if target in k:
+                if values_also:
+                    print('{:25s} {}'.format(k,v))
+                else:
+                    print(k)
