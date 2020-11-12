@@ -29,7 +29,7 @@ def top_hat_with_truncation(q, f, q_width, q_truncation, number_density, r, r_mi
     br_topped = -d_topped*fqt/(1-fqt)
     br_topped[r<r_min] = d_topped[r<r_min]+g0_minus_1
 
-    bq_topped = XPDFFT.FT_rtoq(r,br_topped,number_density,q_trunc)
+    bq_topped = XPDFFT.FT_rtoq(r,br_topped,number_density,q)
 
     sofq = f_topped-bq_topped
     """
