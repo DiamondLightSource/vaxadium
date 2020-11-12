@@ -82,7 +82,7 @@ class J15NXS:
     DETECTOR_THICKNESS = '/entry/instrument/pe2AD/sensor_thickness'
     DETECTOR_MATERIAL = '/entry/instrument/pe2AD/sensor_material'
     DETECTOR_DENSITY = '/entry/instrument/pe2AD/sensor_density'
-    DETECTOR_PONI_FILEPATH = ''
+    DETECTOR_PONI_FILEPATH = '/entry/instrument/pe2AD/poni_file_path'
     CONTAINERS = '/entry/sample/containers'
     BACKGROUND_FILEPATH = '/entry/sample/containers/container_0/file_name'
     CONTAINERn_FILEPATH = '/entry/sample/containers/container_{}/file_name'

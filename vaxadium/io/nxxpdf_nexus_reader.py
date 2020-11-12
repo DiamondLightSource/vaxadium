@@ -90,7 +90,8 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self.params[KEYS.DATA] = self._read_node(self.nodes.DATA)
 
         # configure the pyfai 
-        self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/home/fer45166/pyfai/i15-1-34228-pe2-v3.poni' # TODO make processing chain which inserts this
+        #self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/home/fer45166/pyfai/i15-1-34228-pe2-v3.poni' # TODO make processing chain which inserts this
+        self.params[KEYS.DETECTOR_PONI_FILEPATH] = self._read_node(self.nodes.DETECTOR_PONI_FILEPATH)
         self.pyfai.load(self.params[KEYS.DETECTOR_PONI_FILEPATH])
         self.params[KEYS.PIXEL_NUMBERS] = self._read_node(self.nodes.PIXEL_NUMBERS)
 
