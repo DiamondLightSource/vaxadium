@@ -163,12 +163,12 @@ def scale_experiment(experiment, user_configuration):
                                 )
     q = temp[0]
     thomson = thomson_dscs(experiment.dc.tth, experiment.dc.chi)
-    k_m = -krogh_mode_sum_from_formula(experiment.sample.density,
+    k_m = krogh_mode_sum_from_formula(experiment.sample.density,
                                       experiment.sample.material)
     gain = user_configuration[CONFIGKEYS.GAIN]
     import matplotlib.pyplot as plt
     # ITERATE
-    for i in range(user_configuration[CONFIGKEYS.ITERATIONS]+1):
+    for i in range(1, user_configuration[CONFIGKEYS.ITERATIONS]+1):
         #    scale the subcap
         scaled_real = experiment.dc._data[DKEYS.SUBCAP] / gain
 
@@ -194,12 +194,29 @@ def scale_experiment(experiment, user_configuration):
         qsq_integral = np.trapz(numerator * q**2, x = q)
 
         #    correct the previous scale factor
-        gain = gain + qsq_integral + k_m
-        logger.debug('Iteration {} of {} done. gain: {}, qsq: {}'.format(
+        """
+        x = qsq_integral -  k_m
+        g0 = gain
+        if x < 0:
+            gain = gain /np.log10(-x)
+        else:
+            gain = gain * np.log10(x)
+        """
+        g0 = gain
+        x = qsq_integral - k_m
+        if np.abs(x) < 1:
+            gain = gain + 1000 * ( - k_m + qsq_integral)
+            regime = 'fine'
+        else:
+            gain = gain - k_m + qsq_integral
+            regime = 'coarse'
+        logger.info('Iteration {} of {} done. regime: {}, gain: {}, qsq: {}, k_m: {}'.format(
                 i,
                 user_configuration[CONFIGKEYS.ITERATIONS],
-                gain,
-                qsq_integral
+                regime,
+                g0,
+                qsq_integral,
+                k_m
                 )
             )
     logger.info('Iteration Complete. gain = {}, qsq = {}'.format(gain, qsq_integral))

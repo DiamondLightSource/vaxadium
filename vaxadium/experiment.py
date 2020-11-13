@@ -192,6 +192,7 @@ class Experiment:
         scaled = (interpolated
                   / sample_length_m
                   / sample_rho
-                  / PHYSICAL.ELECTRON_RADIUS ** 2)
+                  / 1e-28)
+                  #/ (PHYSICAL.ELECTRON_RADIUS ** 2).to('barn'))
         logger.debug('interpolating and scaling to length = {}, rho = {}'.format(sample_length_m, sample_rho))
         return scaled.reshape(self.detector_shape)
