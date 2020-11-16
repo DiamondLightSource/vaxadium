@@ -9,7 +9,7 @@ from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.g4diffsim import fitting
 from vaxadium.io import nexus_serializer, SERIALIZERS
-from vaxadium.scaler import scale_experiment, ScaledExperimentCollection
+from vaxadium.scaler import scale_experiment, ScaledResultsCollection
 from vaxadium.experiment import Experiment
 from vaxadium.configuration import defaultconfig, CKEYS
 logger = logging.getLogger(__name__)
@@ -201,7 +201,7 @@ class ExperimentRunner:
         if not self._preprocessed:
             logger.debug('preprocessing required')
             self.prepare_to_run()
-        scaled_results = ScaledExperimentCollection()
+        scaled_results = ScaledResultsCollection()
         for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
             #self.experiment.do_experimental_preprocess()

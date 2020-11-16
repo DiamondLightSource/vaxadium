@@ -12,7 +12,7 @@ from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro, G4Materials
 from vaxadium.experiment import Experiment
 from vaxadium.data_descriptors import Background, Simulation, DataCollection
 from vaxadium import defaults
-from vaxadium.scaler import ScaledExperimentCollection
+from vaxadium.scaler import ScaledResultsCollection
 from vaxadium.axes import Axis
 
 logger = logging.getLogger(__name__)
@@ -215,7 +215,7 @@ class ScaledExperimentCollectionSerializer(DummySerializer):
                                 self._current_object[KEYS.AXES_VALUES]
                                 ):
             axes += [Axis(name,values)]
-        return ScaledExperimentCollection(axes)
+        return ScaledResultsCollection(axes)
 
 
 

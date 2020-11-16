@@ -23,9 +23,9 @@ class FourierTransformer:
         pass
 
 
-class ScaledExperiment:
+class ScaledResult:
     """
-    A ScaledExperiment is the holder of the result from a single Experiment.
+    A ScaledResult is the holder of the result from a single Experiment.
     it has a differential scattering cross section ready for further maths fun.
     """
     def __init__(self, q, dscs, rho, g0_minus_1):
@@ -48,20 +48,18 @@ class ScaledExperiment:
     def fourier_transform(self):
         pass
 
-class ScaledExperimentCollection:
+class ScaledResultsCollection:
     """
-    A ScaledExperimentCollection is a col,ection of scaled experiments and is invoked
-    when an experiment runner creates more than one Experiment.
+    A ScaledResultsCollection is a collection of scaled results and is invoked
+    when an experiment runner creates scaled results..
     It provides a useful way of tracking axis data, and for applying axis-dependant processing
     where requried.
-
-    It also has a nxs saver, so the results can be inspected/updated as the fields are updated.
 
     """
     def __init__(self):
         self.tophatter = TopHatter()
         self.fourier_transformer = FourierTransformer()
-        self.experiments = []
+        self.results = []
         self.axis_values = []
 
     @property
@@ -83,12 +81,12 @@ class ScaledExperimentCollection:
         assert isinstance(axis_value, dict), 'axis_value should be a dict'
         #do some things
         self.axis_values.append(axis_value)
-        self.experiments.append(scaled)
+        self.results.append(scaled)
         self.save()
 
     def process(self, slice=None):
         """
-        process runs the experiments in scaled through the as-defined process
+        process runs the results in scaled through the as-defined process
         updates self.sofq, self.dofr, etc.
         """
         pass
@@ -194,14 +192,6 @@ def scale_experiment(experiment, user_configuration):
         qsq_integral = np.trapz(numerator * q**2, x = q)
 
         #    correct the previous scale factor
-        """
-        x = qsq_integral -  k_m
-        g0 = gain
-        if x < 0:
-            gain = gain /np.log10(-x)
-        else:
-            gain = gain * np.log10(x)
-        """
         g0 = gain
         x = qsq_integral - k_m
         if np.abs(x) < 1:
@@ -221,7 +211,7 @@ def scale_experiment(experiment, user_configuration):
             )
     logger.info('Iteration Complete. gain = {}, qsq = {}'.format(gain, qsq_integral))
     experiment.dc.set_new_data(subtracted, DKEYS.SUBSIM)
-    scaled = ScaledExperiment.from_experiment(q, numerator, experiment)
+    scaled = ScaledResult.from_experiment(q, numerator, experiment)
 
     return scaled
 
