@@ -1,8 +1,11 @@
-import numpy as np
 import json
+from dataclasses import dataclass
 import logging
 from pathlib import Path
 import time
+
+
+import numpy as np
 
 from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
@@ -12,7 +15,24 @@ from vaxadium.io import nexus_serializer, SERIALIZERS
 from vaxadium.scaler import scale_experiment, ScaledResultsCollection
 from vaxadium.experiment import Experiment
 from vaxadium.configuration import defaultconfig, CKEYS
+from vaxadium.processors import TopHatter, FourierTransformer
+
 logger = logging.getLogger(__name__)
+
+class UnequalAxisAndDataShapesException(Exception):
+    pass
+
+@dataclass
+class Dataxis:
+    axis_name : str
+    data_name : str
+    also_txt : bool = True
+    def __post_init__(self):
+        pass
+
+    def do_something(self):
+        if self.axis.shape != self.data.shape:
+            raise UnequalAxisAndDataShapesException
 
 class ExperimentRunner:
     def __init__(self,
@@ -24,36 +44,6 @@ class ExperimentRunner:
                  transmission_maps = [],
                  config = {}
                  ):
-        """
-        1. open the json file, get the contents
-        2. load the simulation nxs files and serialize into Simulations
-        3. try and load the background and serialize into a Background
-        4. try and load the container and serialize into a DataCollection
-        5. try and serialize the sample.nxs into a datacollection
-            a. we want to be able to do this even if no data are written
-            b. will we know how big this is going to be ?
-            c. sort out the transmission maps at this stage
-            keep the nxs file handler around, you'll need it later
-        5. look at the unique keys and wait until the first frame is ready (whatever the fuck that means)
-        6. Once it's ready, add that data to the data_collection object
-        7. now you have everything you need to make a Experiment  object, so make it
-        8. THE LAST THREE POINTS WILL LOOK LIKE THIS:
-        for (i0data, pe2data) in ExperimentRunner.nxs:
-            experiment = ExperimentRunner.create(i0data, pe2data)
-            scaled_data = scaler.scale(experiment) <- scaled_data here is a custom class
-            scaled_results.append(scaled_data))
-
-        for experiment in experimentRunner:
-            scaled_data = scalar.scale(experiment)
-            scaled_data.make_a_pdf()
-
-        """
-        # this was what you wrote fort the from_config method
-        #open the json file
-        #for sim* in keys serialize file into sims Simulation(data,pyfai,detector,beam,detector_energies,number_of_photons)
-        #for dc* in keys serialize fileinto dcs DataCollection(data=None, pyfai=None, detector=None, beam=None)
-        # move sensor params from one det t'other
-        # constreuct experiment
         self.nxs = nxs_file
         self.simulations = simulations
         self.background = background
@@ -110,8 +100,6 @@ class ExperimentRunner:
     def n_points(self):
         return self.nxs.n_points
 
-    def configure(self, json_filepath=None):
-        print('WHAT ARE YOU FOING HERE YOU DONT BNELOWN HERE')
     def construct_experiment(self):
         self.experiment = Experiment(
                 self.components,
@@ -121,6 +109,20 @@ class ExperimentRunner:
                 None
                 )
         self._preprocessed = False
+
+    def set_outputs(output_filepath):
+        """output filepath will be a nxs file in which everything will be saved. """
+        
+
+
+        self.outputs = {}
+        self.output['nxs']
+
+    def set_nxs():
+        self._nxsdict = {}
+        
+
+
     def _add_dc_and_sim(self, dict_of_paths, k='', load_data=False):
         """ This method exists so that the similation and data collection can
         be added together. This is necessary because the sim has no concept of
@@ -201,11 +203,13 @@ class ExperimentRunner:
             logger.debug('preprocessing required')
             self.prepare_to_run()
         scaled_results = ScaledResultsCollection(self.user_configuration)
+        self.procs = prepare_procs(scaled_results)
         for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
             scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
+            [x(scaled_experiment) for x in self.procs]
             axis = {k:v for k,v in zip(axisn,[axisv])}
-            scaled_results.add_scaled_experiment(axis, scaled_experiment)
+            scaled_results.add_scaled_experiment(axis, scaled_experiment, save=True)
             scaled_results.process()
 
         logger.info('running complete!')
@@ -214,3 +218,9 @@ class ExperimentRunner:
     def change_sample_composition(self, composition):
         self.experiment.components[0].material = composition
         self._preprocessed = False
+
+def prepare_procs(collection):
+    logger.debug('preparing processors from {}.'.format(collection))
+    top_hatter = TopHatter.from_collection(collection)
+    transformer = FourierTransformer.from_collection(collection)
+    return [top_hatter, transformer]

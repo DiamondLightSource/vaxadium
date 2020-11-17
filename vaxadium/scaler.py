@@ -53,31 +53,53 @@ class ScaledResultsCollection:
         self.r = np.arange(configuration[CONFIGKEYS.RMIN],
                            configuration[CONFIGKEYS.RMAX],
                            configuration[CONFIGKEYS.RSTEP])
+        self._nxs = None
 
     def apply(self, function):
         """ applies a function to every scaled result in the collection"""
         for result in self.results:
             function(result)
 
-    def save(self, filepath=None):
-        """
-        goes through the memebers and gets the data sets, and saves them to the nxs file
-        probbaly in swmr mode?
-
-        this is going to get called at the end of every iteration in the runner
-
-        shoudl ALSO save out a txt file (and in fact can do this forst!)
-
-        also make distinction between save output and save state?
-        """
+    def _open_nxs_file(self):
         pass
 
-    def add_scaled_experiment(self, axis_value, scaled):
+    def _close_nxs_file(self):
+        pass
+
+    def save(self, filepath = None, swmr = True):
+        filepath = filepath or self._nxs_filepath
+        """this function needs to do some magic.
+
+        give some particular thought to what happens live on the beamline.
+
+        its called after a result has been added, it is better to just plot the data 
+        we have so far (for the case of a frames = 100000 scan, for example)
+
+        so, for each output in the list of outputs: 
+            if the n_outputs is _planned_ to be >1,:
+                construct the (n_points by axis_length) array
+                build the axes
+                iterate through the results:
+                    populate the slices
+            else:
+                get the dataset and the axis
+            we now have (for example) a 1000 x 10 array for dofr as a fucntion of r and T
+            dump it in the file
+
+        seems simple enough... but when we're runnign live we want to keep the file open. 
+        1. how do we keep the file ope
+        2. how do we make sure it's closed at the end? 
+
+
+        """
+
+    def add_scaled_experiment(self, axis_value, scaled, save = False):
         assert isinstance(axis_value, dict), 'axis_value should be a dict'
         #do some things
         self.axis_values.append(axis_value)
         self.results.append(scaled)
-        self.save()
+        if save:
+            self.save()
 
     def process(self, slice=None):
         """
@@ -181,7 +203,7 @@ def scale_experiment(experiment, user_configuration):
                 det_trans_corr, sample_attenuation_correction, thomson,
                 k_m, user_configuration, pyfai_inst_npts, pyfai_inst_range
                 )
-        logger.info('fine iteration of gain. gain = {}, qsq = {}, k_m = {}.'.format(gain, qsq, k_m))
+        logger.info('fine iteration of gain. gain = {:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}'.format(gain, qsq, k_m, qsq-k_m))
 
     logger.info('Iteration Complete. gain = {}'.format(gain))
     foq  = sum_of_f2(q, experiment.sample.material, user_configuration[CONFIGKEYS.FSQUARED])
@@ -241,12 +263,7 @@ def iterate(i, experiment, gain, q, interpolated, det_trans_corr,
     qsq_integral = np.trapz(numerator * q**2, x = q)
 
     #    correct the previous scale factor
-    x = qsq_integral - k_m
-    if np.abs(x) < 1:
-        gain = gain + 1000 * ( - k_m + qsq_integral)
-        logger.debug('fine')
-    else:
-        gain = gain - k_m + qsq_integral
-        logger.debug('coarse')
+    gain = gain + 100 * (qsq_integral - k_m)
+
     return gain, numerator, qsq_integral
 

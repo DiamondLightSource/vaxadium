@@ -1,40 +1,29 @@
 """Console script for vaxadium."""
 import argparse
 import sys
-import vaxadium
-
+from vaxadium.runner import ExperimentRunner
 
 def main():
     """Console script for vaxadium."""
-    text = "collects a simulation, data, and config, and scales the data"
+    text = "collects a config and constructs the experiment runner"
 
     parser = argparse.ArgumentParser(description = text)
-    parser.add_argument("-s","--simulation",
+    parser.add_argument("-o","--output",
                         type=str,
                         required=True,
-                        dest = 'simulation_fp',
-                        help="filepath to simulation nxs file")
-    parser.add_argument("-e","--experimental",
-                        type=str,
-                        required=True,
-                        dest = 'experiment_fp',
-                        help="filepath to experiment nxs file")
+                        dest = 'output_fp',
+                        help="filepath to save data to")
     parser.add_argument("-c","--config",
                         type=str,
                         required=True,
                         dest = 'config_fp',
-                        help="filepath to config json file"),
+                        help="filepath to config json file")
 
     args = parser.parse_args()
-    
-    scaler = vaxadium.Scaler(
-            args.experiment_fp,
-            args.simulations_fp, 
-            args.config_fp
-            )
 
-    scaler.prepare()
-    scaler.scale()
+    runner = ExperimentRunner.from_json(args.config_fp)
+    runner.set_outputs(args.output_fp)
+    results = runner.run()
 
     return 0
 
