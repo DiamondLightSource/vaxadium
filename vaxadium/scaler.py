@@ -7,46 +7,35 @@ from pyFAI import units as pyFAIunits
 
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
-from vaxadium.configuration import CONFIGKEYS
+from vaxadium.configuration import CONFIGKEYS, LockedDict
 from vaxadium.physics import g0_minus_one, atom_number_density, krogh_mode_sum_from_formula, thomson_dscs
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.constants import PHYSICAL
+from vaxadium.core.form_factors import sum_of_f2
+from vaxadium.data_descriptors import DataHolder
 
 logger = logging.getLogger(__name__)
-
-class TopHatter:
-    def __init__(self):
-        pass
-
-class FourierTransformer:
-    def __init__(self):
-        pass
-
 
 class ScaledResult:
     """
     A ScaledResult is the holder of the result from a single Experiment.
     it has a differential scattering cross section ready for further maths fun.
     """
-    def __init__(self, q, dscs, rho, g0_minus_1):
-        self.q = q
+    def __init__(self, q_inst, dscs, rho, g0_minus_1):
+        self.q_inst = q_inst
         self.dscs = dscs
         self.rho = rho
         self.g0_minus_1 = g0_minus_1
+        self.configuration = {}
+        self.r = None
 
     @classmethod
     def from_experiment(cls, q, dscs, experiment):
         #calculate rho and g0_minus_1 from the expeiment object
         sample = experiment.components[0]
-        rho = atom_number_density(sample.material, sample.density)
+        rho = atom_number_density(sample.material, sample.density) / 1e30
         g0 = g0_minus_one(sample.material)
         return cls(q, dscs, rho, g0)
-
-    def tophat(self):
-        pass
-
-    def fourier_transform(self):
-        pass
 
 class ScaledResultsCollection:
     """
@@ -56,15 +45,19 @@ class ScaledResultsCollection:
     where requried.
 
     """
-    def __init__(self):
-        self.tophatter = TopHatter()
-        self.fourier_transformer = FourierTransformer()
+    def __init__(self, configuration):
+        self.configuration = configuration
         self.results = []
         self.axis_values = []
+        #globally used parameters
+        self.r = np.arange(configuration[CONFIGKEYS.RMIN],
+                           configuration[CONFIGKEYS.RMAX],
+                           configuration[CONFIGKEYS.RSTEP])
 
-    @property
-    def data(self):
-        return None # TODO can a property setter be useed as a clever way of adding results?
+    def apply(self, function):
+        """ applies a function to every scaled result in the collection"""
+        for result in self.results:
+            function(result)
 
     def save(self, filepath=None):
         """
@@ -74,6 +67,8 @@ class ScaledResultsCollection:
         this is going to get called at the end of every iteration in the runner
 
         shoudl ALSO save out a txt file (and in fact can do this forst!)
+
+        also make distinction between save output and save state?
         """
         pass
 
@@ -107,10 +102,16 @@ def scale_experiment(experiment, user_configuration):
 
     # check there are no borked keys in user_configuration
     allowed_keys = [b for a,b in vars(CONFIGKEYS).items() if not a.startswith('__')]
+    keys_for_removal = []
     for k in user_configuration.keys():
         if k not in allowed_keys:
             logger.warning('unexpected key in user configuration. '
                            'Ignoring the supplied key "{}"'.format(k))
+            keys_for_removal.append(k)
+    for badkey in keys_for_removal:
+        del user_configuration[badkey]
+    # lock the dict
+    user_configuration = LockedDict(user_configuration)
 
     #interpolate simulation data onto experiment detector
     interpolated = experiment.do_interpolation()
@@ -152,7 +153,6 @@ def scale_experiment(experiment, user_configuration):
     pyfai_inst_npts = ((pyfai_inst_range[1]
         - pyfai_inst_range[0])
         / user_configuration[CONFIGKEYS.QSTEP])
-
     temp = experiment.dc.pyfai.integrate1d(interpolated,
                                 pyfai_inst_npts,
                                 correctSolidAngle = False,
@@ -163,57 +163,90 @@ def scale_experiment(experiment, user_configuration):
     thomson = thomson_dscs(experiment.dc.tth, experiment.dc.chi)
     k_m = krogh_mode_sum_from_formula(experiment.sample.density,
                                       experiment.sample.material)
-    gain = user_configuration[CONFIGKEYS.GAIN]
-    import matplotlib.pyplot as plt
+    initial_gain = user_configuration[CONFIGKEYS.GAIN]
+    gain = initial_gain
+    logger.info('starting refinement of the gain. g0 = {}'.format(initial_gain))
+
+    for ranges in [0.00001, 0.000001, 0.000001]:
+        potential_gains = [gain*(1-ranges), gain*(1+ranges)]
+        gain_calculator = two_point_iteration(experiment, potential_gains,
+                q, interpolated, det_trans_corr, sample_attenuation_correction,
+                thomson, k_m, user_configuration, pyfai_inst_npts, pyfai_inst_range
+                )
+        gain = gain_calculator(k_m)
+
     # ITERATE
     for i in range(1, user_configuration[CONFIGKEYS.ITERATIONS]+1):
-        #    scale the subcap
-        scaled_real = experiment.dc._data[DKEYS.SUBCAP] / gain
-
-        #    subtract the interpolated from the data
-        subtracted = ((scaled_real - interpolated)
-                      / det_trans_corr
-                      / sample_attenuation_correction
-                      / thomson
-                      )
-
-        experiment.dc._data['test'] = scaled_real / det_trans_corr / sample_attenuation_correction
-        experiment.dc._data['test2'] = interpolated / det_trans_corr / sample_attenuation_correction
-        #    integrate to 1d
-        iterated_result = experiment.dc.pyfai.integrate1d(subtracted,
-                                pyfai_inst_npts,
-                                correctSolidAngle = False,
-                                unit=pyFAIunits.Q_A,
-                                radial_range=pyfai_inst_range,
-                                polarization_factor=user_configuration[CONFIGKEYS.POLARIZATION]
-                                )
-        #    qsq integral
-        numerator = iterated_result[1]
-        qsq_integral = np.trapz(numerator * q**2, x = q)
-
-        #    correct the previous scale factor
-        g0 = gain
-        x = qsq_integral - k_m
-        if np.abs(x) < 1:
-            gain = gain + 1000 * ( - k_m + qsq_integral)
-            regime = 'fine'
-        else:
-            gain = gain - k_m + qsq_integral
-            regime = 'coarse'
-        logger.info('Iteration {} of {} done. regime: {}, gain: {}, qsq: {}, k_m: {}'.format(
-                i,
-                user_configuration[CONFIGKEYS.ITERATIONS],
-                regime,
-                g0,
-                qsq_integral,
-                k_m
+        gain, result, qsq = iterate(i, experiment, gain, q, interpolated,
+                det_trans_corr, sample_attenuation_correction, thomson,
+                k_m, user_configuration, pyfai_inst_npts, pyfai_inst_range
                 )
-            )
-    logger.info('Iteration Complete. gain = {}, qsq = {}'.format(gain, qsq_integral))
-    experiment.dc.set_new_data(subtracted, DKEYS.SUBSIM)
-    scaled = ScaledResult.from_experiment(q, numerator, experiment)
+        logger.info('fine iteration of gain. gain = {}, qsq = {}, k_m = {}.'.format(gain, qsq, k_m))
+
+    logger.info('Iteration Complete. gain = {}'.format(gain))
+    foq  = sum_of_f2(q, experiment.sample.material, user_configuration[CONFIGKEYS.FSQUARED])
+    scaled_result = result / foq * (PHYSICAL.ELECTRON_RADIUS**2).to('barn').magnitude
+    scaled = ScaledResult.from_experiment(q, scaled_result, experiment)
 
     return scaled
 
 
+def two_point_iteration(experiment, gains, q, interpolated, det_trans_corr,
+        sample_attenuation_correction, thomson, k_m, user_configuration,
+        pyfai_inst_npts, pyfai_inst_range
+        ):
+    results = []
+    for i, point in enumerate(gains):
+        _, _, qsq = iterate(i, experiment, point, q, interpolated,
+                det_trans_corr, sample_attenuation_correction, thomson, k_m,
+                user_configuration, pyfai_inst_npts, pyfai_inst_range
+                )
+        results.append(qsq)
+
+    dx = gains[1] - gains[0]
+    dy = results[1] - results[0]
+    def gain_calculator(qsq):
+        result =((qsq - results[0]) * dx/dy) + gains[0]
+        logger.info('calculating new gain of {} for qsq of {}'.format(result, qsq))
+        return result
+    return gain_calculator
+
+
+def iterate(i, experiment, gain, q, interpolated, det_trans_corr,
+        sample_attenuation_correction, thomson, k_m, user_configuration,
+        pyfai_inst_npts, pyfai_inst_range):
+    #    scale the subcap
+    scaled_real = experiment.dc._data[DKEYS.SUBCAP] / gain
+
+    #    subtract the interpolated from the data
+    subtracted = ((scaled_real - interpolated)
+                  / det_trans_corr
+                  / sample_attenuation_correction
+                  / thomson
+                  )
+
+    experiment.dc._data['test'] = scaled_real / det_trans_corr / sample_attenuation_correction
+    experiment.dc._data['test2'] = interpolated / det_trans_corr / sample_attenuation_correction
+
+    #    integrate to 1d
+    iterated_result = experiment.dc.pyfai.integrate1d(subtracted,
+                            pyfai_inst_npts,
+                            correctSolidAngle = False,
+                            unit=pyFAIunits.Q_A,
+                            radial_range=pyfai_inst_range,
+                            polarization_factor=user_configuration[CONFIGKEYS.POLARIZATION]
+                            )
+    #    qsq integral
+    numerator = iterated_result[1]
+    qsq_integral = np.trapz(numerator * q**2, x = q)
+
+    #    correct the previous scale factor
+    x = qsq_integral - k_m
+    if np.abs(x) < 1:
+        gain = gain + 1000 * ( - k_m + qsq_integral)
+        logger.debug('fine')
+    else:
+        gain = gain - k_m + qsq_integral
+        logger.debug('coarse')
+    return gain, numerator, qsq_integral
 

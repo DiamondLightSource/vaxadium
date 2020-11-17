@@ -24,7 +24,7 @@ def atom_number_density(formula, mass_density):
     total_atoms = np.sum(data["nAtoms"])
     mol_per_cm3 = mass_density / data["molarMass"]
     mol_per_m3  = mol_per_cm3 * 1e6
-    atoms_per_m3 = PHYSICAL.AVAGADRO * mol_per_m3 * total_atoms
+    atoms_per_m3 = PHYSICAL.AVAGADRO.magnitude * mol_per_m3 * total_atoms
     return atoms_per_m3
 
 def krogh_moe_sum(number_density, element_fraction_list, delta = 0.):

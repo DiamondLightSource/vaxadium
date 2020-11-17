@@ -8,21 +8,27 @@ import xraylib
 import math
 import numpy as np
 
-def sum_of_f2(q, material):
+from vaxadium.configuration import FORMFACTORKEYS
+
+def sum_of_f2(q, material, mode = 'sum_of_squares'):
     atom_data = xraylib.CompoundParser(material)
     sum_squared_fs = 0*q
-    sum_fs_squared = 0*q
+    sum_fs = 0*q
     q_xraylib = q / (4*math.pi)
     # Iterate over atoms
     for i in range(atom_data["nElements"]):
         fraction = atom_data["nAtoms"][i]/atom_data["nAtomsAll"]
         z = atom_data["Elements"][i]
     # Iterate over momentum transfer
-        for j in range(len(sum_fs_squared)):
+        for j in range(len(sum_fs)):
             f = xraylib.FF_Rayl(z, q_xraylib[j])
             sum_squared_fs[j] += fraction * np.square(f)
-            sum_fs_squared[j] += fraction * f
+            sum_fs[j] += fraction * f
+    if mode == FORMFACTORKEYS.SUMOFSQUARES:
+        result = sum_squared_fs
+    elif mode == FORMFACTORKEYS.SQUAREOFSUMS:
+        result = sum_fs * sum_fs
 
-    return sum_fs_squared*sum_fs_squared, sum_squared_fs
+    return result
 
 

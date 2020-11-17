@@ -10,16 +10,33 @@ class CKEYS:
 class CONFIGKEYS:
     """ The keys within the aforementioned user_configuration block in the json"""
     QMAX_INST = 'qmax_inst'
-    QMAX = 'qmax'
-    RMIN = 'rmin'
-    QSTEP = 'qstep'
+    RMIN = 'r_min'
+    QSTEP = 'q_step'
     QMIN = 'qmin'
+    QMAX = 'qmax'
     GAIN = 'gain'
     ITERATIONS = 'iterations'
     POLARIZATION = 'polarization'
     LORCH_WIDTH = 'lorch_width'
     TOPHAT_WIDTH = 'tophat_width'
-    RMAX = 'rmax'
+    RMINFT = 'r_min_ft'
+    RMAX = 'r_max'
+    RSTEP = 'r_step'
+    FSQUARED = 'form_factor_normalisation'
+
+class FORMFACTORKEYS:
+    SUMOFSQUARES = 'sum_of_squares'
+    SQUAREOFSUMS = 'square_of_sums'
+
+
+class unrecognisedKeyException(Exception):
+    pass
+
+class LockedDict(dict):
+    def __setitem__(self, key, value):
+        if key not in self:
+            raise unrecognisedKeyException("{} is not a legal key of this Dict".format(repr(key)))
+        dict.__setitem__(self, key, value)
 
 defaultconfig = {}
 defaultconfig[CONFIGKEYS.QMAX_INST] = 32
@@ -32,6 +49,10 @@ defaultconfig[CONFIGKEYS.ITERATIONS] = 10
 defaultconfig[CONFIGKEYS.POLARIZATION] = 0.9
 defaultconfig[CONFIGKEYS.LORCH_WIDTH] = 0.001
 defaultconfig[CONFIGKEYS.TOPHAT_WIDTH] = 4
+defaultconfig[CONFIGKEYS.RMINFT] = 0.0
 defaultconfig[CONFIGKEYS.RMAX] = 25
+defaultconfig[CONFIGKEYS.RSTEP] = 0.025
+defaultconfig[CONFIGKEYS.FSQUARED] = FORMFACTORKEYS.SUMOFSQUARES
+
 
 

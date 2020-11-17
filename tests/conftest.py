@@ -7,7 +7,7 @@ from vaxadium.transmission import TransmissionMap
 from vaxadium.constants import KEYS
 from vaxadium.io.serializers import AttenuatorsSerializer, BeamSerializer, DetectorSerializer
 from vaxadium.core.units import Q_
-
+from vaxadium.configuration import LockedDict, defaultconfig
 
 ################
 ###   Slow   ###
@@ -143,3 +143,7 @@ def detector_serializer(scope='module'):
     d.add_property(KEYS.DETECTOR_MATERIAL, 'CsI')
     d.add_property(KEYS.DETECTOR_DENSITY, Q_('2g/cm**3'))
     return d
+
+@pytest.fixture
+def locked_dict():
+    return LockedDict(defaultconfig)

@@ -60,7 +60,6 @@ class ExperimentRunner:
         self.data_collections = data_collections
         self.components = components
         self.transmission_maps = transmission_maps
-        self.user_configuration = config
         self.user_configuration = {**defaultconfig, **config}
         self.experiment = None
 
@@ -201,11 +200,9 @@ class ExperimentRunner:
         if not self._preprocessed:
             logger.debug('preprocessing required')
             self.prepare_to_run()
-        scaled_results = ScaledResultsCollection()
+        scaled_results = ScaledResultsCollection(self.user_configuration)
         for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
-            #self.experiment.do_experimental_preprocess()
-            #self.experiment.do_experimental_container_subtraction()
             scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
             axis = {k:v for k,v in zip(axisn,[axisv])}
             scaled_results.add_scaled_experiment(axis, scaled_experiment)

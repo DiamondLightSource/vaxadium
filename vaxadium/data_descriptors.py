@@ -28,7 +28,34 @@ class Component:
     def __init__(self,  attenuator):
         self.attenuator = attenuator
 
-class DataCollection:
+class DataHolder:
+    def __init__(self, data=None, name=''):
+        self.set_raw_data(data)
+        self.name = name
+
+    @property
+    def data(self):
+        return self._data[self._current_data_label]
+
+    def set_raw_data(self, data):
+        self._data = {}
+        self.set_new_data(data, DKEYS.RAW)
+
+    def set_new_data(self, data, label):
+        if label in self._data.keys():
+            logger.debug('Overwriting data with label {} in {}'.format(label, self.name))
+        self._data[label] = data
+        self._current_data_label = label
+
+    def apply(self, function, new_label=None):
+        new_label = new_label or function.__name__
+        if new_label in self._data.keys():
+            logger.debug('Data label {} already exists in {}, ignoring'.format(new_label, self.name))
+            return
+        new_data = function(self.data)
+        self.set_new_data(new_data, new_label)
+
+class DataCollection(DataHolder):
     """
     A datacollection is essentially a thin API object which either comes from a nxs file or
     is manually constructed by the user. A data_collection has EXACTLY one:
@@ -38,16 +65,12 @@ class DataCollection:
         * beam
     """
     def __init__(self, data=None, pyfai=None, detector=None, beam=None, name=None):
-        self.set_raw_data(data)
+        super().__init__(data, name)
         self.pyfai = pyfai
         self.detector = detector
         self.beam = beam
         self.preprocessed = None
         self.name = name
-
-    @property
-    def data(self):
-        return self._data[self._current_data_label]
 
     @property
     def solid_angle(self):
@@ -73,22 +96,6 @@ class DataCollection:
     def detector_transmission(self):
         return self.calc_detector_transmission_correction().squeeze()
 
-    def set_raw_data(self, data):
-        self._data = {}
-        self.set_new_data(data, DKEYS.RAW)
-
-    def set_new_data(self, data, label):
-        if label in self._data.keys():
-            logger.debug('Overwriting data with label {} in dc {}'.format(label, self.name))
-        self._data[label] = data
-        self._current_data_label = label
-
-    def apply(self, function, new_label):
-        if new_label in self._data.keys():
-            logger.debug('Data label {} already exists in dc {}, ignoring'.format(new_label, self.name))
-            return
-        new_data = function(self.data)
-        self.set_new_data(new_data, new_label)
 
     def calc_detector_transmission_correction(self, energy = None, detector = None):
         if energy is None:
