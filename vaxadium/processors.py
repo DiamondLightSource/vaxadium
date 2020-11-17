@@ -48,6 +48,10 @@ class TopHatter(ScaledResultProcessor):
 
     def call(self, scaled_result, config):
         q_width = config[CONFIGKEYS.TOPHAT_WIDTH]
+        if config[CONFIGKEYS.RMINFT] == 0:
+            error_text = 'cannot have first bin centred at 0 for maths reasons'
+            logger.error(error_text)
+            raise ValueError(error_text)
         r = np.arange(config[CONFIGKEYS.RMINFT],
                       config[CONFIGKEYS.RMAX],
                       config[CONFIGKEYS.RSTEP])
