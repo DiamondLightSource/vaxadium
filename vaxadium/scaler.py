@@ -53,7 +53,7 @@ class ScaledResultsCollection:
         self.r = np.arange(configuration[CONFIGKEYS.RMIN],
                            configuration[CONFIGKEYS.RMAX],
                            configuration[CONFIGKEYS.RSTEP])
-        self._nxs = None
+        self._nxs_filepath = None
 
     def apply(self, function):
         """ applies a function to every scaled result in the collection"""
@@ -66,8 +66,13 @@ class ScaledResultsCollection:
     def _close_nxs_file(self):
         pass
 
-    def save(self, filepath = None, swmr = True):
+    def save(self, filepath = None, swmr = False):
         filepath = filepath or self._nxs_filepath
+
+        if filepath is None:
+            logging.error('there is no spoon')
+
+
         """this function needs to do some magic.
 
         give some particular thought to what happens live on the beamline.
@@ -92,6 +97,7 @@ class ScaledResultsCollection:
 
 
         """
+
 
     def add_scaled_experiment(self, axis_value, scaled, save = False):
         assert isinstance(axis_value, dict), 'axis_value should be a dict'

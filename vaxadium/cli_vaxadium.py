@@ -22,7 +22,7 @@ def main():
     args = parser.parse_args()
 
     runner = ExperimentRunner.from_json(args.config_fp)
-    runner.set_outputs(args.output_fp)
+    runner.set_output_file(args.output_fp)
     results = runner.run()
 
     return 0

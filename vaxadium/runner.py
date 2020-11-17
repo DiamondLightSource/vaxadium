@@ -16,23 +16,8 @@ from vaxadium.scaler import scale_experiment, ScaledResultsCollection
 from vaxadium.experiment import Experiment
 from vaxadium.configuration import defaultconfig, CKEYS
 from vaxadium.processors import TopHatter, FourierTransformer
-
+from vaxadium.io.outputs import default_outputs
 logger = logging.getLogger(__name__)
-
-class UnequalAxisAndDataShapesException(Exception):
-    pass
-
-@dataclass
-class Dataxis:
-    axis_name : str
-    data_name : str
-    also_txt : bool = True
-    def __post_init__(self):
-        pass
-
-    def do_something(self):
-        if self.axis.shape != self.data.shape:
-            raise UnequalAxisAndDataShapesException
 
 class ExperimentRunner:
     def __init__(self,
@@ -52,6 +37,8 @@ class ExperimentRunner:
         self.transmission_maps = transmission_maps
         self.user_configuration = {**defaultconfig, **config}
         self.experiment = None
+        self._output_filepath = None
+        self._outputs = default_outputs
 
     @classmethod
     def from_configuration_dictionary(cls, config):
@@ -110,18 +97,9 @@ class ExperimentRunner:
                 )
         self._preprocessed = False
 
-    def set_outputs(output_filepath):
+    def set_output_file(self, output_filepath):
         """output filepath will be a nxs file in which everything will be saved. """
-        
-
-
-        self.outputs = {}
-        self.output['nxs']
-
-    def set_nxs():
-        self._nxsdict = {}
-        
-
+        self._output_filepath = Path(output_filepath)
 
     def _add_dc_and_sim(self, dict_of_paths, k='', load_data=False):
         """ This method exists so that the similation and data collection can
@@ -209,7 +187,8 @@ class ExperimentRunner:
             scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
             [x(scaled_experiment) for x in self.procs]
             axis = {k:v for k,v in zip(axisn,[axisv])}
-            scaled_results.add_scaled_experiment(axis, scaled_experiment, save=True)
+            save_as_we_go = self._output_filepath is not None
+            scaled_results.add_scaled_experiment(axis, scaled_experiment, save_as_we_go)
             scaled_results.process()
 
         logger.info('running complete!')
