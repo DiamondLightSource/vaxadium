@@ -1,6 +1,7 @@
 import json
 import logging
 from pathlib import Path
+import h5py as h5
 
 import numpy as np
 from pyFAI import units as pyFAIunits
@@ -8,11 +9,12 @@ from pyFAI import units as pyFAIunits
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.core.axis_generators import get_ai_params
-from vaxadium.configuration import CONFIGKEYS, LockedDict
+from vaxadium.configuration import CONFIGKEYS, LockedDict, AXISKEYS
 from vaxadium.physics import g0_minus_one, atom_number_density, krogh_mode_sum_from_formula, thomson_dscs
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.constants import PHYSICAL
 from vaxadium.core.form_factors import sum_of_f2
+from vaxadium.core.axis_generators import generate_axis
 from vaxadium.data_descriptors import DataHolder
 from vaxadium.io.outputs import default_outputs
 
@@ -52,11 +54,23 @@ class ScaledResultsCollection:
         self.results = []
         self.axis_values = []
         #globally used parameters
-        self.r = np.arange(configuration[CONFIGKEYS.RMIN],
+        r = np.arange(configuration[CONFIGKEYS.RMINFT],
                            configuration[CONFIGKEYS.RMAX],
                            configuration[CONFIGKEYS.RSTEP])
+        q_inst = generate_axis(configuration[CONFIGKEYS.QMIN],
+                               configuration[CONFIGKEYS.QMAX_INST],
+                               configuration[CONFIGKEYS.QSTEP])
+
+        itrunc = np.searchsorted(q_inst, configuration[CONFIGKEYS.QMAX])
+        q = q_inst[:itrunc]
+
+        self.configuration[AXISKEYS.Q] = q
+        self.configuration[AXISKEYS.Q_INST] = q_inst
+        self.configuration[AXISKEYS.ITRUNC] = itrunc
+        self.configuration[AXISKEYS.R]= r
+
         self._nxs_filepath = None
-        self._outputs = default_outputs
+        self.outputs = default_outputs
 
     def apply(self, function):
         """ applies a function to every scaled result in the collection"""
@@ -65,6 +79,8 @@ class ScaledResultsCollection:
 
     def _open_nxs_file(self):
         self._nxs = h5.File(self._nxs_filepath, 'w', libver='latest')
+        self._nxentry = self._nxs.create_group('vaxadium')
+        self._nxentry.attrs[u"NX_class"] = u"NXentry"
 
     def _close_nxs_file(self):
         self._nxs.close()
@@ -78,12 +94,19 @@ class ScaledResultsCollection:
         """
         self._nxs_filepath = filepath
         self._open_nxs_file()
-        self._outputs = outputs
-        for output in self._outputs:
-            output.create_dataset(self._nxs)
+        self.outputs = outputs
+        for output in self.outputs:
+            output.create_dataset(self._nxentry, self.configuration)
+        if swmr:
+            # this rather strange concoction is because of...
+            #ValueError: It is not possible to forcibly switch SWMR mode off.
+            self._nxs.swmr_mode = swmr
 
+    def _write_result(self, result):
+        for output in self.outputs:
+            output._partial_write(result)
 
-    def write(self, filepath, outputs=None):
+    def _write(self, slice='all'):
         """go through all the outputs in self._outputs and tell them to retrieve
         their data and write/update their datasets
 
@@ -94,31 +117,11 @@ class ScaledResultsCollection:
         how doe sit know which outputs to put in the list?
         """
 
-        self._nxs_filepath = filepath
-        self._open_nxs_file()
-        outputs = outputs or self._outputs
-
-        for output in outputs:
-            output.create_dataset(self._nxs)
-            output.write(self.results)
-
-        self._close_nxs_file()
+        if slice == 'all':
+            for result in self.results:
+                self._write_result(result)
 
 
-    def _write(self):
-        pass
-
-    def _write_all(self):
-        pass
-
-
-    def _intermediate_write():
-        """ if we're setting up all the datasets in the above call, then the save function
-        should just go through all the outputs and update and flush the
-
-        """
-        pass
-        scaled_experiment.set_up_writing(self._output_filepath, self._outputs, True)
 
     def save(self, filepath = None):
         """ This is the save function that the suer would call to just dump stuff
@@ -126,11 +129,7 @@ class ScaledResultsCollection:
 
 
         """
-        filepath = filepath or self._nxs_filepath
-
-        if filepath is None:
-            logging.error('there is no spoon')
-
+        pass
 
 
 

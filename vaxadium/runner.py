@@ -3,8 +3,6 @@ from dataclasses import dataclass
 import logging
 from pathlib import Path
 import time
-
-
 import numpy as np
 
 from vaxadium.transmission.transmission_map import TransmissionMap
@@ -17,6 +15,7 @@ from vaxadium.experiment import Experiment
 from vaxadium.configuration import defaultconfig, CKEYS
 from vaxadium.processors import TopHatter, FourierTransformer
 from vaxadium.io.outputs import default_outputs
+
 logger = logging.getLogger(__name__)
 
 class ExperimentRunner:
@@ -182,12 +181,21 @@ class ExperimentRunner:
             self.prepare_to_run()
         scaled_results = ScaledResultsCollection(self.user_configuration)
         self.procs = prepare_procs(scaled_results)
+
+        if self._output_filepath is not None:
+            # then we save each point as we go
+            save_as_we_go = True
+            #set up the file writer
+            scaled_experiment.set_up_writing(self._output_filepath, self._outputs, True)
+        else:
+            save_as_we_go = False
+
+
         for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
             scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
             [x(scaled_experiment) for x in self.procs]
             axis = {k:v for k,v in zip(axisn,[axisv])}
-            save_as_we_go = self._output_filepath is not None
             scaled_results.add_scaled_experiment(axis, scaled_experiment, save_as_we_go)
             scaled_results.process()
 

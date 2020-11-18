@@ -9,7 +9,7 @@ import logging
 import numpy as np
 
 from vaxadium.core.fourier import FT_qtor_Lorch, topHatConvolutionSubtraction, FT_rtoq, FT_qtor
-from vaxadium.configuration import CONFIGKEYS
+from vaxadium.configuration import CONFIGKEYS, AXISKEYS
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,11 @@ class TopHatter(ScaledResultProcessor):
                  CONFIGKEYS.RSTEP,
                  CONFIGKEYS.RMIN,
                  CONFIGKEYS.RMINFT,
-                 CONFIGKEYS.QMAX]
+                 CONFIGKEYS.QMAX,
+                 AXISKEYS.R,
+                 AXISKEYS.Q,
+                 AXISKEYS.Q_INST,
+                 AXISKEYS.ITRUNC]
 
     def call(self, scaled_result, config):
         q_width = config[CONFIGKEYS.TOPHAT_WIDTH]
@@ -52,12 +56,11 @@ class TopHatter(ScaledResultProcessor):
             error_text = 'cannot have first bin centred at 0 for maths reasons'
             logger.error(error_text)
             raise ValueError(error_text)
-        r = np.arange(config[CONFIGKEYS.RMINFT],
-                      config[CONFIGKEYS.RMAX],
-                      config[CONFIGKEYS.RSTEP])
+
+        r = config[AXISKEYS.R]
         r_min = config[CONFIGKEYS.RMIN]
         rho = scaled_result.rho
-        q_inst = scaled_result.q_inst
+        q_inst = config[AXISKEYS.Q_INST]
 
         f_tophat = topHatConvolutionSubtraction(q_inst, scaled_result.dscs, q_width)
         f_topped = scaled_result.dscs - f_tophat
@@ -70,11 +73,11 @@ class TopHatter(ScaledResultProcessor):
 
         sofq_inst = f_topped-bq_topped
 
-        itrunc = np.searchsorted(q_inst, config[CONFIGKEYS.QMAX])
-        q_trunc = q_inst[:itrunc]
-        sofq = sofq_inst[:itrunc]
+        i = config[AXISKEYS.ITRUNC]
+        q = config[AXISKEYS.Q]
+        sofq = sofq_inst[:i]
 
-        scaled_result.q = q_trunc
+        scaled_result.q = q
         scaled_result.sofq_inst = sofq_inst
         scaled_result.sofq = sofq
         scaled_result.r = r

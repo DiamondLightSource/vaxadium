@@ -28,6 +28,11 @@ class FORMFACTORKEYS:
     SUMOFSQUARES = 'sum_of_squares'
     SQUAREOFSUMS = 'square_of_sums'
 
+class AXISKEYS:
+    Q = 'q'
+    R = 'r'
+    Q_INST = 'q_inst'
+    ITRUNC = 'itrunc'
 
 class unrecognisedKeyException(Exception):
     pass
@@ -37,6 +42,8 @@ class LockedDict(dict):
         if key not in self:
             raise unrecognisedKeyException("{} is not a legal key of this Dict".format(repr(key)))
         dict.__setitem__(self, key, value)
+
+MAX_NXS_SHAPE = 100
 
 defaultconfig = {}
 defaultconfig[CONFIGKEYS.QMAX_INST] = 32
