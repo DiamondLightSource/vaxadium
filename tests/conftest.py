@@ -1,5 +1,7 @@
 import pytest
 
+from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
+
 from vaxadium.transmission import Beam
 from vaxadium.transmission import Attenuator
 from vaxadium.core.detector import Detector
@@ -147,3 +149,13 @@ def detector_serializer(scope='module'):
 @pytest.fixture
 def locked_dict():
     return LockedDict(defaultconfig)
+
+@pytest.fixture
+def ai():
+    config = {}
+    config["poni_version"] = 2
+    config["detector"] = "detector"
+    config["detector_config"] = {"pixel1": 0.01, "pixel2": 0.01, "max_shape": [100, 100]}
+    ai = AzimuthalIntegrator().set_config(config)
+    ai.set_wavelength(0.1)
+    return ai

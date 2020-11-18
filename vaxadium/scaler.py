@@ -7,12 +7,14 @@ from pyFAI import units as pyFAIunits
 
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
+from vaxadium.core.axis_generators import get_ai_params
 from vaxadium.configuration import CONFIGKEYS, LockedDict
 from vaxadium.physics import g0_minus_one, atom_number_density, krogh_mode_sum_from_formula, thomson_dscs
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.constants import PHYSICAL
 from vaxadium.core.form_factors import sum_of_f2
 from vaxadium.data_descriptors import DataHolder
+from vaxadium.io.outputs import default_outputs
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +56,7 @@ class ScaledResultsCollection:
                            configuration[CONFIGKEYS.RMAX],
                            configuration[CONFIGKEYS.RSTEP])
         self._nxs_filepath = None
+        self._outputs = default_outputs
 
     def apply(self, function):
         """ applies a function to every scaled result in the collection"""
@@ -61,26 +64,84 @@ class ScaledResultsCollection:
             function(result)
 
     def _open_nxs_file(self):
-        pass
+        self._nxs = h5.File(self._nxs_filepath, 'w', libver='latest')
 
     def _close_nxs_file(self):
+        self._nxs.close()
+
+    def _set_up_writing(self, filepath, outputs, swmr=False):
+        """ Set up the file for saving.
+        A new hdf5 file is established, with a dataset created for each of the outputs.
+        outputs should be a list of Dataxis objects
+        if swmr is True, the file is opened in swmr mode and handle is left open
+        if swmr is false, the
+        """
+        self._nxs_filepath = filepath
+        self._open_nxs_file()
+        self._outputs = outputs
+        for output in self._outputs:
+            output.create_dataset(self._nxs)
+
+
+    def write(self, filepath, outputs=None):
+        """go through all the outputs in self._outputs and tell them to retrieve
+        their data and write/update their datasets
+
+        this is called by users
+
+        so it needs to init everything, get the data, and then close the file.
+
+        how doe sit know which outputs to put in the list?
+        """
+
+        self._nxs_filepath = filepath
+        self._open_nxs_file()
+        outputs = outputs or self._outputs
+
+        for output in outputs:
+            output.create_dataset(self._nxs)
+            output.write(self.results)
+
+        self._close_nxs_file()
+
+
+    def _write(self):
         pass
 
-    def save(self, filepath = None, swmr = False):
+    def _write_all(self):
+        pass
+
+
+    def _intermediate_write():
+        """ if we're setting up all the datasets in the above call, then the save function
+        should just go through all the outputs and update and flush the
+
+        """
+        pass
+        scaled_experiment.set_up_writing(self._output_filepath, self._outputs, True)
+
+    def save(self, filepath = None):
+        """ This is the save function that the suer would call to just dump stuff
+        in a file.
+
+
+        """
         filepath = filepath or self._nxs_filepath
 
         if filepath is None:
             logging.error('there is no spoon')
 
 
+
+
         """this function needs to do some magic.
 
         give some particular thought to what happens live on the beamline.
 
-        its called after a result has been added, it is better to just plot the data 
+        its called after a result has been added, it is better to just plot the data
         we have so far (for the case of a frames = 100000 scan, for example)
 
-        so, for each output in the list of outputs: 
+        so, for each output in the list of outputs:
             if the n_outputs is _planned_ to be >1,:
                 construct the (n_points by axis_length) array
                 build the axes
@@ -91,9 +152,9 @@ class ScaledResultsCollection:
             we now have (for example) a 1000 x 10 array for dofr as a fucntion of r and T
             dump it in the file
 
-        seems simple enough... but when we're runnign live we want to keep the file open. 
+        seems simple enough... but when we're runnign live we want to keep the file open.
         1. how do we keep the file ope
-        2. how do we make sure it's closed at the end? 
+        2. how do we make sure it's closed at the end?
 
 
         """
@@ -144,12 +205,11 @@ def scale_experiment(experiment, user_configuration):
     #interpolate simulation data onto experiment detector
     interpolated = experiment.do_interpolation()
 
-    # we need q and dscs in order to make scaled experiment
-    q = np.arange(user_configuration[CONFIGKEYS.QMIN],
-                  user_configuration[CONFIGKEYS.QMAX_INST],
-                  user_configuration[CONFIGKEYS.QSTEP]
-                  )
-
+    # we need q to scale the experiment
+    q, ai_range, ai_npts = get_ai_params(user_configuration[CONFIGKEYS.QMIN],
+                                         user_configuration[CONFIGKEYS.QMAX_INST],
+                                         user_configuration[CONFIGKEYS.QSTEP]
+                                         )
     # normalise by flux
     #TODO either read the i0 from the file along with the data, or accept a configuration key for this
     for dc in experiment.all_data_collections:
@@ -175,19 +235,7 @@ def scale_experiment(experiment, user_configuration):
 
     # generically prepare for iteration
     det_trans_corr = 1 - experiment.dc.detector_transmission
-    # we need q for performing the iteration
-    pyfai_inst_range = (user_configuration[CONFIGKEYS.QMIN],
-                        user_configuration[CONFIGKEYS.QMAX_INST])
-    pyfai_inst_npts = ((pyfai_inst_range[1]
-        - pyfai_inst_range[0])
-        / user_configuration[CONFIGKEYS.QSTEP])
-    temp = experiment.dc.pyfai.integrate1d(interpolated,
-                                pyfai_inst_npts,
-                                correctSolidAngle = False,
-                                unit=pyFAIunits.Q_A,
-                                radial_range=pyfai_inst_range
-                                )
-    q = temp[0]
+
     thomson = thomson_dscs(experiment.dc.tth, experiment.dc.chi)
     k_m = krogh_mode_sum_from_formula(experiment.sample.density,
                                       experiment.sample.material)
@@ -199,7 +247,7 @@ def scale_experiment(experiment, user_configuration):
         potential_gains = [gain*(1-ranges), gain*(1+ranges)]
         gain_calculator = two_point_iteration(experiment, potential_gains,
                 q, interpolated, det_trans_corr, sample_attenuation_correction,
-                thomson, k_m, user_configuration, pyfai_inst_npts, pyfai_inst_range
+                thomson, k_m, user_configuration, ai_npts, ai_range
                 )
         gain = gain_calculator(k_m)
 
@@ -207,7 +255,7 @@ def scale_experiment(experiment, user_configuration):
     for i in range(1, user_configuration[CONFIGKEYS.ITERATIONS]+1):
         gain, result, qsq = iterate(i, experiment, gain, q, interpolated,
                 det_trans_corr, sample_attenuation_correction, thomson,
-                k_m, user_configuration, pyfai_inst_npts, pyfai_inst_range
+                k_m, user_configuration, ai_npts, ai_range
                 )
         logger.info('fine iteration of gain. gain = {:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}'.format(gain, qsq, k_m, qsq-k_m))
 
