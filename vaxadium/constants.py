@@ -133,3 +133,27 @@ class DATAKEYS:
     SUBSIM = 'simulation_subtracted'
 
 
+
+from dataclasses import dataclass
+from typing import Any
+
+@dataclass
+class Nex:
+    name : str
+    address : str
+    default_value : Any = None
+    default_unit : str = ''
+    def __post_init__(self):
+        pass
+
+class NexusKeyGroup:
+    @classmethod
+    def get(cls):
+        [v.apply_name(k.lower()) for k,v in vars(cls).items() if isinstance(v,NexusNode2)]
+        return [v for k,v in vars(cls).items() if not k.startswith('_')]
+
+class NEWNEXUSKEYS(NexusKeyGroup):
+    PRIMARY_BEAM_ENERGY = Nex('primary_beam_energy', '/entry/sample/beam/incident_energy')
+    PRIMARY_BEAM_EXTENT = Nex('primary_beam_extent', '/entry/sample/beam/extent')
+    CONTAINERn_CHEMICAL_FORMULA = Nex('container{}_chemical_formula', '/entry/sample/containers/container_{}/chemical_formula')
+
