@@ -85,12 +85,12 @@ class ScaledResultsCollection:
     def _close_nxs_file(self):
         self._nxs.close()
 
-    def _set_up_writing(self, filepath, outputs, swmr=False):
+    def _setup_writing(self, filepath, outputs, swmr=False):
         """ Set up the file for saving.
         A new hdf5 file is established, with a dataset created for each of the outputs.
         outputs should be a list of Dataxis objects
         if swmr is True, the file is opened in swmr mode and handle is left open
-        if swmr is false, the
+        if swmr is false, then the file is still left open but not in swmr mode
         """
         self._nxs_filepath = filepath
         self._open_nxs_file()
@@ -120,43 +120,23 @@ class ScaledResultsCollection:
         if slice == 'all':
             for result in self.results:
                 self._write_result(result)
+        elif isinstance(slice, int):
+            self._write_result(self.results[slice])
+        else:
+            logger.warning('_write method called with unusable argument {}'.format(slice))
 
-
+    def write(self, filepath, outputs=None):
+        """write all of the outputs. intended for human use"""
+        outputs = outputs or self.outputs
+        self._setup_writing(filepath, outputs)
+        self._write()
+        self._close_nxs_file()
 
     def save(self, filepath = None):
-        """ This is the save function that the suer would call to just dump stuff
-        in a file.
-
+        """ this is intended more as a state-save than an output-save.
 
         """
         pass
-
-
-
-        """this function needs to do some magic.
-
-        give some particular thought to what happens live on the beamline.
-
-        its called after a result has been added, it is better to just plot the data
-        we have so far (for the case of a frames = 100000 scan, for example)
-
-        so, for each output in the list of outputs:
-            if the n_outputs is _planned_ to be >1,:
-                construct the (n_points by axis_length) array
-                build the axes
-                iterate through the results:
-                    populate the slices
-            else:
-                get the dataset and the axis
-            we now have (for example) a 1000 x 10 array for dofr as a fucntion of r and T
-            dump it in the file
-
-        seems simple enough... but when we're runnign live we want to keep the file open.
-        1. how do we keep the file ope
-        2. how do we make sure it's closed at the end?
-
-
-        """
 
 
     def add_scaled_experiment(self, axis_value, scaled, save = False):
@@ -190,6 +170,8 @@ def scale_experiment(experiment, user_configuration):
 
     # check there are no borked keys in user_configuration
     allowed_keys = [b for a,b in vars(CONFIGKEYS).items() if not a.startswith('__')]
+    allowed_keys += [b for a,b in vars(AXISKEYS).items() if not a.startswith('__')]
+
     keys_for_removal = []
     for k in user_configuration.keys():
         if k not in allowed_keys:
@@ -242,7 +224,7 @@ def scale_experiment(experiment, user_configuration):
     gain = initial_gain
     logger.info('starting refinement of the gain. g0 = {}'.format(initial_gain))
 
-    for ranges in [0.00001, 0.000001, 0.000001]:
+    for ranges in [0.00001, 0.000001, 0.000001, 0.000001, 0.000001]:
         potential_gains = [gain*(1-ranges), gain*(1+ranges)]
         gain_calculator = two_point_iteration(experiment, potential_gains,
                 q, interpolated, det_trans_corr, sample_attenuation_correction,

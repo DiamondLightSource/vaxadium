@@ -186,7 +186,7 @@ class ExperimentRunner:
             # then we save each point as we go
             save_as_we_go = True
             #set up the file writer
-            scaled_experiment.set_up_writing(self._output_filepath, self._outputs, True)
+            scaled_results._setup_writing(self._output_filepath, self._outputs, True)
         else:
             save_as_we_go = False
 
