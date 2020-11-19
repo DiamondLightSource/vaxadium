@@ -25,8 +25,8 @@ class ScaledResultProcessor(ABC):
         # Configure the configuration
         configuration = {**self.configuration, **scaled_result.configuration}
         # call the function
-        c = {k:v for k,v in configuration.items() if k not in dir(AXISKEYS)}
-        logger.debug('{} called with configuration {}'.format(self.__class__, configuration))
+        c = {k:v for k,v in configuration.items() if k not in vars(AXISKEYS).values()}
+        logger.debug('{} called with configuration {}'.format(self.__class__, c))
         self.call(scaled_result, configuration)
 
     @property
