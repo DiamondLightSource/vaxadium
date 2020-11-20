@@ -1,4 +1,5 @@
 import pytest
+import numpy as np
 
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 
@@ -9,7 +10,10 @@ from vaxadium.transmission import TransmissionMap
 from vaxadium.constants import KEYS
 from vaxadium.io.serializers import AttenuatorsSerializer, BeamSerializer, DetectorSerializer
 from vaxadium.core.units import Q_
-from vaxadium.configuration import LockedDict, defaultconfig
+from vaxadium.configuration import LockedDict, defaultconfig, AXISKEYS
+from vaxadium.io.outputs import Outputter
+from vaxadium.scaler import ScaledResult
+
 
 ################
 ###   Slow   ###
@@ -159,3 +163,22 @@ def ai():
     ai = AzimuthalIntegrator().set_config(config)
     ai.set_wavelength(0.1)
     return ai
+
+@pytest.fixture
+def scaled_result():
+    q = np.arange(0,20,0.01)
+    sofq = np.sin(q)
+    rho = 0.1
+    g0_minus_1 = 2
+    scaled = ScaledResult(q, sofq, rho, g0_minus_1)
+    # add sofq explicitly
+    scaled.sofq = sofq
+    return scaled
+
+@pytest.fixture
+def outputter_without_txt():
+    return Outputter(AXISKEYS.Q, 'Å⁻¹', 'sofq', False)
+
+@pytest.fixture
+def outputter_with_txt():
+    return Outputter(AXISKEYS.Q, 'Å⁻¹', 'sofq', True)

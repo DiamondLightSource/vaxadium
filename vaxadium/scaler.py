@@ -6,8 +6,6 @@ import h5py as h5
 import numpy as np
 from pyFAI import units as pyFAIunits
 
-from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
-from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.core.axis_generators import get_ai_params
 from vaxadium.configuration import CONFIGKEYS, LockedDict, AXISKEYS
 from vaxadium.physics import g0_minus_one, atom_number_density, krogh_mode_sum_from_formula, thomson_dscs

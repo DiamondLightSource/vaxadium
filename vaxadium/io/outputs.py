@@ -10,7 +10,7 @@ from vaxadium.configuration import AXISKEYS, MAX_NXS_SHAPE
 logger = logging.getLogger(__name__)
 
 @dataclass
-class Dataxis:
+class Outputter:
     axis_name : str
     axis_unit : str
     data_name : str
@@ -66,17 +66,24 @@ class Dataxis:
 
         self.n += 1
 
+    def _get_xy_filepath(self, filepath):
+        p = Path(filepath)
+        return p.parent / (p.stem + '_' + self.data_name + '_{:03d}'.format(self.n) + '.' + self.suffix)
+
+    @staticmethod
+    def _get_xy_array(axis, data):
+        return np.c_[axis, data]
+
     def _write_txt_file(self, data):
         logger.debug('_write_txt_file called for {} with data of shape {}'.format(self.data_name, data.shape))
-        data = np.c_[self.axis, data]
-        p = Path(self.filepath)
-        filepath = p.parent / (p.stem + '_' + self.data_name + '_{:03d}'.format(self.n) + '.' + self.suffix)
-        np.savetxt(filepath, data)
+        filepath = self._get_xy_filepath(self.filepath)
+        darray = self._get_xy_array(self.axis, data)
+        np.savetxt(filepath, darray)
 
 # default outputs
-dofr = Dataxis(AXISKEYS.R, 'Å', 'dofr', True)
-gofr = Dataxis(AXISKEYS.R, 'Å',  'gofr')
-sofq = Dataxis(AXISKEYS.Q, 'Å⁻¹', 'sofq', True)
-sofq_inst = Dataxis(AXISKEYS.Q_INST, 'Å⁻¹', 'sofq_inst')
+dofr = Outputter(AXISKEYS.R, 'Å', 'dofr', True)
+gofr = Outputter(AXISKEYS.R, 'Å',  'gofr')
+sofq = Outputter(AXISKEYS.Q, 'Å⁻¹', 'sofq', True)
+sofq_inst = Outputter(AXISKEYS.Q_INST, 'Å⁻¹', 'sofq_inst')
 
 default_outputs = [sofq_inst, sofq, gofr, dofr]

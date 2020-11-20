@@ -9,7 +9,7 @@ from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.io.geant4_nexus_reader import G4NexusReader
 from vaxadium.g4diffsim import fitting
-from vaxadium.io import nexus_serializer, SERIALIZERS
+from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
 from vaxadium.scaler import scale_experiment, ScaledResultsCollection
 from vaxadium.experiment import Experiment
 from vaxadium.configuration import defaultconfig, CKEYS
