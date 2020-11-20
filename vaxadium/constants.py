@@ -149,7 +149,7 @@ class Nex:
 class NexusKeyGroup:
     @classmethod
     def get(cls):
-        [v.apply_name(k.lower()) for k,v in vars(cls).items() if isinstance(v,NexusNode2)]
+        [v.apply_name(k.lower()) for k,v in vars(cls).items() if isinstance(v,Nex)]
         return [v for k,v in vars(cls).items() if not k.startswith('_')]
 
 class NEWNEXUSKEYS(NexusKeyGroup):
