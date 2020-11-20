@@ -8,7 +8,7 @@ from pyFAI import units as pyFAIunits
 
 from vaxadium.core.axis_generators import get_ai_params
 from vaxadium.configuration import CONFIGKEYS, LockedDict, AXISKEYS
-from vaxadium.physics import g0_minus_one, atom_number_density, krogh_mode_sum_from_formula, thomson_dscs
+from vaxadium.physics import g0_minus_one, atom_number_density, krogh_moe_sum_from_formula, thomson_dscs
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.constants import PHYSICAL
 from vaxadium.core.form_factors import sum_of_f2
@@ -38,6 +38,19 @@ class ScaledResult:
         rho = atom_number_density(sample.material, sample.density) / 1e30
         g0 = g0_minus_one(sample.material)
         return cls(q, dscs, rho, g0)
+
+class ScaledResultCollectionIterator:
+    def __init__(self, collection):
+        self.collection = collection
+        self._index = 0
+    def __next__(self):
+        if self.collection.n == 0:
+            logger.warn('Iterating over scaled results collection with  no data points')
+        if self._index < self.collection.n:
+            axes, result = ( self.collection.axis_values[self._index], self.collection.results[self._index])
+            self._index += 1
+            return axes, result
+        raise StopIteration
 
 class ScaledResultsCollection:
     """
@@ -69,6 +82,20 @@ class ScaledResultsCollection:
 
         self._nxs_filepath = None
         self.outputs = default_outputs
+
+    def __iter__(self):
+        return ScaledResultCollectionIterator(self)
+
+    def __getitem__(self, val):
+        return self.results[val]
+
+    @property
+    def n(self):
+        len_data = len(self.results)
+        len_axes = len(self.axis_values)
+        if len_data != len_axes:
+            logger.warning('inconsitent length of axes and data in {}'.format(self.__class__))
+        return len_data
 
     def apply(self, function):
         """ applies a function to every scaled result in the collection"""
@@ -216,7 +243,7 @@ def scale_experiment(experiment, user_configuration):
     det_trans_corr = 1 - experiment.dc.detector_transmission
 
     thomson = thomson_dscs(experiment.dc.tth, experiment.dc.chi)
-    k_m = krogh_mode_sum_from_formula(experiment.sample.density,
+    k_m = krogh_moe_sum_from_formula(experiment.sample.density,
                                       experiment.sample.material)
     initial_gain = user_configuration[CONFIGKEYS.GAIN]
     gain = initial_gain

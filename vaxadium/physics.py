@@ -42,7 +42,7 @@ def krogh_moe_sum(number_density, element_fraction_list, delta = 0.):
     km = 2 * math.pi * math.pi * number_density * summation / 1e30
     return km
 
-def krogh_mode_sum_from_formula(mass_density, formula):
+def krogh_moe_sum_from_formula(mass_density, formula):
     atom_data = xraylib.CompoundParser(formula)
     number_density = atom_number_density(formula, mass_density)
 

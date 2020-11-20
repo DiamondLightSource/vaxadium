@@ -54,7 +54,7 @@ class VanillaNexusReader(object):
         self.params[KEYS.PRIMARY_BEAM_ENERGY] = self._read_node(self.nodes.PRIMARY_BEAM_ENERGY)
         self.params[KEYS.PRIMARY_BEAM_WAVELENGTH] = (
                 PHYSICAL.SPEED_OF_LIGHT *
-                PHYSICAL.PLANK_CONSTANT /
+                PHYSICAL.PLANCK_CONSTANT /
                 self.params[KEYS.PRIMARY_BEAM_ENERGY]
                 ).to('angstrom')
         self.params[KEYS.DETECTOR_DISTANCE] = self._read_node(self.nodes.DETECTOR_DISTANCE)

@@ -1,4 +1,5 @@
 import pytest
+from collections import namedtuple
 import numpy as np
 
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
@@ -44,6 +45,12 @@ def material():
 @pytest.fixture
 def density():
     return 2.25
+
+@pytest.fixture
+def sample(material, density):
+    Sample = namedtuple('Sample', ['material', 'density'])
+    return Sample(material, density)
+
 
 @pytest.fixture(scope='module')
 def beam():

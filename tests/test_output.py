@@ -20,14 +20,14 @@ def test_xy_filepath_converter_type(outputter_with_txt):
     output = outputter_with_txt._get_xy_filepath('/this/is/a/path.nxs')
     assert isinstance(output, Path)
 
-def test_get_filename(monkeypatch, outputter_without_txt):
+def test_get_filename(outputter_without_txt):
     def get_filepath(self):
         return '/this/is/a/new/path.nxs'
     Outputter.filepath = property(get_filepath)
     x = outputter_without_txt.filepath
     assert x == '/this/is/a/new/path.nxs'
 
-def test_xy_filepath_converter_output(outputter_with_txt):
+def test_xy_filepath_converter(outputter_with_txt):
     output = outputter_with_txt._get_xy_filepath('/this/is/a/path.nxs')
     assert str(output) == '/this/is/a/path_sofq_000.xy'
 
