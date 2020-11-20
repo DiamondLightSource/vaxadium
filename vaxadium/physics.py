@@ -44,13 +44,10 @@ def krogh_moe_sum(number_density, element_fraction_list, delta = 0.):
 
 def krogh_mode_sum_from_formula(mass_density, formula):
     atom_data = xraylib.CompoundParser(formula)
-
-    # atom number density
-    molar_density = mass_density / atom_data["molarMass"] # mol/cm³
-    formula_density = molar_density * 6.02214076e23 # formulae/cm³
-    number_density = formula_density * atom_data["nAtomsAll"] * 1e6# atoms/cm³ > atoms/m³
+    number_density = atom_number_density(formula, mass_density)
 
     atom_dict = []
+
     for i in range(len(atom_data["nAtoms"])):
         atom_dict.append((atom_data["Elements"][i], atom_data["nAtoms"][i]/atom_data["nAtomsAll"]))
 
@@ -64,4 +61,3 @@ def thomson_dscs(tth,chi):
     cos_chi = np.cos(chi)
     re2 = PHYSICAL.ELECTRON_RADIUS ** 2 
     return  re2.to('barns').magnitude * (1 - sin_theta * sin_theta * cos_chi * cos_chi)
-    #return (1 - sin_theta * sin_theta * cos_chi * cos_chi)
