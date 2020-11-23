@@ -41,7 +41,7 @@ class ExperimentRunner:
 
     @classmethod
     def from_configuration_dictionary(cls, config):
-        runner = cls()
+        runner = cls(config=config)
         try:
             bkg_fp = config[CKEYS.BACKGROUND]
         except KeyError:
@@ -61,10 +61,6 @@ class ExperimentRunner:
                         _ = runner._add_dc_and_sim(v,k,True)
                     except KeyError as e:
                         logger.error('Could not read data for key {}'.format(k) + str(e))
-
-        # now construct the user configuration dict by combining the defaults
-        # with the configuration dict in config
-        runner.configuration = {**defaultconfig, **config[CKEYS.USER_CONFIG]}
 
         runner.construct_experiment()
 
