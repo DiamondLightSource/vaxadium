@@ -182,7 +182,7 @@ class ScaledResultsCollection:
 class illDefinedExperimentException(Exception):
     pass
 
-def scale_experiment(experiment, user_configuration):
+def scale_experiment(experiment, configuration):
     #do something to the experiment
     #this function requires that the experiment has been suitably preprocessed.
     #we check that here before proceeding.
@@ -193,28 +193,28 @@ def scale_experiment(experiment, user_configuration):
     if experiment.extractor.r_squared is None:
         raise illDefinedExperimentException('no successful extractor on experiment')
 
-    # check there are no borked keys in user_configuration
+    # check there are no borked keys in configuration
     allowed_keys = [b for a,b in vars(CONFIGKEYS).items() if not a.startswith('__')]
     allowed_keys += [b for a,b in vars(AXISKEYS).items() if not a.startswith('__')]
 
     keys_for_removal = []
-    for k in user_configuration.keys():
+    for k in configuration.keys():
         if k not in allowed_keys:
             logger.warning('unexpected key in user configuration. '
                            'Ignoring the supplied key "{}"'.format(k))
             keys_for_removal.append(k)
     for badkey in keys_for_removal:
-        del user_configuration[badkey]
+        del configuration[badkey]
     # lock the dict
-    user_configuration = LockedDict(user_configuration)
+    configuration = LockedDict(configuration)
 
     #interpolate simulation data onto experiment detector
     interpolated = experiment.do_interpolation()
 
     # we need q to scale the experiment
-    q, ai_range, ai_npts = get_ai_params(user_configuration[CONFIGKEYS.QMIN],
-                                         user_configuration[CONFIGKEYS.QMAX_INST],
-                                         user_configuration[CONFIGKEYS.QSTEP]
+    q, ai_range, ai_npts = get_ai_params(configuration[CONFIGKEYS.QMIN],
+                                         configuration[CONFIGKEYS.QMAX_INST],
+                                         configuration[CONFIGKEYS.QSTEP]
                                          )
     # normalise by flux
     #TODO either read the i0 from the file along with the data, or accept a configuration key for this
@@ -245,7 +245,7 @@ def scale_experiment(experiment, user_configuration):
     thomson = thomson_dscs(experiment.dc.tth, experiment.dc.chi)
     k_m = krogh_moe_sum_from_formula(experiment.sample.density,
                                       experiment.sample.material)
-    initial_gain = user_configuration[CONFIGKEYS.GAIN]
+    initial_gain = configuration[CONFIGKEYS.GAIN]
     gain = initial_gain
     logger.info('starting refinement of the gain. g0 = {}'.format(initial_gain))
 
@@ -253,20 +253,20 @@ def scale_experiment(experiment, user_configuration):
         potential_gains = [gain*(1-ranges), gain*(1+ranges)]
         gain_calculator = two_point_iteration(experiment, potential_gains,
                 q, interpolated, det_trans_corr, sample_attenuation_correction,
-                thomson, k_m, user_configuration, ai_npts, ai_range
+                thomson, k_m, configuration, ai_npts, ai_range
                 )
         gain = gain_calculator(k_m)
 
     # ITERATE
-    for i in range(1, user_configuration[CONFIGKEYS.ITERATIONS]+1):
+    for i in range(1, configuration[CONFIGKEYS.ITERATIONS]+1):
         gain, result, qsq = iterate(i, experiment, gain, q, interpolated,
                 det_trans_corr, sample_attenuation_correction, thomson,
-                k_m, user_configuration, ai_npts, ai_range
+                k_m, configuration, ai_npts, ai_range
                 )
         logger.info('fine iteration of gain. gain = {:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}'.format(gain, qsq, k_m, qsq-k_m))
 
     logger.info('Iteration Complete. gain = {}'.format(gain))
-    foq  = sum_of_f2(q, experiment.sample.material, user_configuration[CONFIGKEYS.FSQUARED])
+    foq  = sum_of_f2(q, experiment.sample.material, configuration[CONFIGKEYS.FSQUARED])
     scaled_result = result / foq * (PHYSICAL.ELECTRON_RADIUS**2).to('barn').magnitude
     scaled = ScaledResult.from_experiment(q, scaled_result, experiment)
 
@@ -274,14 +274,14 @@ def scale_experiment(experiment, user_configuration):
 
 
 def two_point_iteration(experiment, gains, q, interpolated, det_trans_corr,
-        sample_attenuation_correction, thomson, k_m, user_configuration,
+        sample_attenuation_correction, thomson, k_m, configuration,
         pyfai_inst_npts, pyfai_inst_range
         ):
     results = []
     for i, point in enumerate(gains):
         _, _, qsq = iterate(i, experiment, point, q, interpolated,
                 det_trans_corr, sample_attenuation_correction, thomson, k_m,
-                user_configuration, pyfai_inst_npts, pyfai_inst_range
+                configuration, pyfai_inst_npts, pyfai_inst_range
                 )
         results.append(qsq)
 
@@ -295,7 +295,7 @@ def two_point_iteration(experiment, gains, q, interpolated, det_trans_corr,
 
 
 def iterate(i, experiment, gain, q, interpolated, det_trans_corr,
-        sample_attenuation_correction, thomson, k_m, user_configuration,
+        sample_attenuation_correction, thomson, k_m, configuration,
         pyfai_inst_npts, pyfai_inst_range):
     #    scale the subcap
     scaled_real = experiment.dc._data[DKEYS.SUBCAP] / gain
@@ -316,7 +316,7 @@ def iterate(i, experiment, gain, q, interpolated, det_trans_corr,
                             correctSolidAngle = False,
                             unit=pyFAIunits.Q_A,
                             radial_range=pyfai_inst_range,
-                            polarization_factor=user_configuration[CONFIGKEYS.POLARIZATION]
+                            polarization_factor=configuration[CONFIGKEYS.POLARIZATION]
                             )
     #    qsq integral
     numerator = iterated_result[1]

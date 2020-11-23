@@ -34,7 +34,7 @@ class ExperimentRunner:
         self.data_collections = data_collections
         self.components = components
         self.transmission_maps = transmission_maps
-        self.user_configuration = {**defaultconfig, **config}
+        self.configuration = {**defaultconfig, **config}
         self.experiment = None
         self._output_filepath = None
         self._outputs = default_outputs
@@ -63,8 +63,8 @@ class ExperimentRunner:
                         logger.error('Could not read data for key {}'.format(k) + str(e))
 
         # now construct the user configuration dict by combining the defaults
-        # with the user_configuration dict in config
-        runner.user_configuration = {**defaultconfig, **config[CKEYS.USER_CONFIG]}
+        # with the configuration dict in config
+        runner.configuration = {**defaultconfig, **config[CKEYS.USER_CONFIG]}
 
         runner.construct_experiment()
 
@@ -179,7 +179,7 @@ class ExperimentRunner:
         if not self._preprocessed:
             logger.debug('preprocessing required')
             self.prepare_to_run()
-        scaled_results = ScaledResultsCollection(self.user_configuration)
+        scaled_results = ScaledResultsCollection(self.configuration)
         self.procs = prepare_procs(scaled_results)
 
         if self._output_filepath is not None:
@@ -193,7 +193,7 @@ class ExperimentRunner:
 
         for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
-            scaled_experiment = scale_experiment(self.experiment, self.user_configuration)
+            scaled_experiment = scale_experiment(self.experiment, self.configuration)
             [x(scaled_experiment) for x in self.procs]
             axis = {k:v for k,v in zip(axisn,[axisv])}
             scaled_results.add_scaled_experiment(axis, scaled_experiment, save_as_we_go)

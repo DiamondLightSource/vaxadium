@@ -5,10 +5,10 @@ class CKEYS:
     SIMULATION = 'sim'
     DATACOLLECTION = 'dc'
     CONTAINERn = 'container{}'
-    USER_CONFIG = 'user_configuration'
+    USER_CONFIG = 'configuration'
 
 class CONFIGKEYS:
-    """ The keys within the aforementioned user_configuration block in the json"""
+    """ The keys within the aforementioned configuration block in the json"""
     QMAX_INST = 'qmax_inst'
     RMIN = 'r_min'
     QSTEP = 'q_step'
