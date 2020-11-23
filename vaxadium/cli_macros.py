@@ -2,12 +2,11 @@
 import argparse
 import sys
 from pathlib import Path
-#import logging
-#from vaxadium.logging import add_logging_handlers
-#add_logging_handlers()
+
 from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
-from vaxadium.io import nexus_serializer, SERIALIZERS
+from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
 from vaxadium.g4diffsim.macro_maker import save_macro_file
+
 def main():
     text = "extract the relevant information from an nxxpdf nexus file and creates a mac file for g4diffsim"
 
