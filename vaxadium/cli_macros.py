@@ -27,7 +27,7 @@ def main():
     output_fp = Path(args.output_fp).absolute()
 
     nxs = NxxpdfNexusReader()
-    nxs.read(nxxpdf_fp)
+    nxs.read(nxxpdf_fp, True)
     macros = nexus_serializer.serialize(nxs, SERIALIZERS.G4DIFFSIM)
     save_macro_file(macros, output_fp)
 

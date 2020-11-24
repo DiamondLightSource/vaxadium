@@ -38,10 +38,10 @@ class VanillaNexusReader(object):
         self.params = {}
         self.nodes = nodes
         self.pyfai = AzimuthalIntegrator()
-    def _open(self, filename):
+    def _open(self, filename, swmr):
         self.filename = filename
         try:
-            self.f = h5py.File(filename, 'r')
+            self.f = h5py.File(filename, 'r', swmr=swmr)
         except:
             logger.error('File could not be opened {}'.format(filename))
             print('File could not be opened')
@@ -75,9 +75,9 @@ class VanillaNexusReader(object):
         serializer.add_property(KEYS.DETECTOR_PYFAI_DIST, Q_(self.pyfai.get_dist(), 'm'))
         serializer.add_property(KEYS.PRIMARY_BEAM_WAVELENGTH, Q_(self.pyfai.get_wavelength(), 'm'))
 
-    def read(self, filename):
+    def read(self, filename, swmr=False):
         filename_path = Path(filename).expanduser().absolute()
-        self._open(filename_path)
+        self._open(filename_path, swmr)
         self._read_common()
         self._read()
         self._close()
