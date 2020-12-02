@@ -32,16 +32,16 @@ class NxxpdfNexusReader(VanillaNexusReader):
     def __iter__(self):
         return NexusDataIterator(self)
 
-    def read_data(self, frame=0):
+    def read_data(self, frame=0, swmr=False):
         logger.info('loading data slice {} from {}'.format(frame, self.filename))
-        self._open(self.filename)
+        self._open(self.filename, swmr)
         data = self.f[self.nodes.DATA][frame]
         self._close()
         return data
 
-    def read_data_and_axes(self, frame=0):
+    def read_data_and_axes(self, frame=0, swmr=False):
         logger.info('loading data slice {} from {}'.format(frame, self.filename))
-        self._open(self.filename)
+        self._open(self.filename,swmr)
         data = self.f[self.nodes.DATA][frame]
         axis_names, axis_value = self._read_axes_from_node(self.nodes.DETECTOR_FOR_AXES)
         self._close()
@@ -90,7 +90,10 @@ class NxxpdfNexusReader(VanillaNexusReader):
         self.params[KEYS.DATA] = self._read_node(self.nodes.DATA)
 
         # configure the pyfai 
-        self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/dls/i15-1/data/2020/cy27040-1/processing/vaxadium/i15-1-36503.poni' # TODO make processing chain which inserts this
+        if str(self.filename) == '/dls/i15-1/data/2020/cy27040-1/i15-1-37202.nxs':
+            self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/dls/i15-1/data/2020/cy27040-1/processing/vaxadium/i15-1-36503.poni' # TODO make processing chain which inserts this
+        else:
+            self.params[KEYS.DETECTOR_PONI_FILEPATH] = '/dls/science/users/fer45166/geant4/testing/cy22337-3/i15-1-35785_1.poni' # TODO make processing chain which inserts this
         #self.params[KEYS.DETECTOR_PONI_FILEPATH] = self._read_node(self.nodes.DETECTOR_PONI_FILEPATH)
         self.pyfai.load(self.params[KEYS.DETECTOR_PONI_FILEPATH])
         self.params[KEYS.PIXEL_NUMBERS] = self._read_node(self.nodes.PIXEL_NUMBERS)

@@ -19,7 +19,7 @@ def n_rotated_exponentials(tth_chi_r,bkg,power,*args):
     return arr.ravel()
 
 functions = {}
-functions['standard'] = {'f':n_rotated_exponentials, 'p0':[0.0005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, 'bounds':(0,1e6)}
+functions['standard'] = {'f':n_rotated_exponentials, 'p0':[0.00005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, 'bounds':(0,1e6)}
 
 class Extraction:
     def __init__(self, f, p0, bounds):

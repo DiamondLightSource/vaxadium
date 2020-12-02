@@ -267,7 +267,7 @@ def scale_experiment(experiment, configuration):
 
     logger.info('Iteration Complete. gain = {}'.format(gain))
     foq  = sum_of_f2(q, experiment.sample.material, configuration[CONFIGKEYS.FSQUARED])
-    scaled_result = result / foq * (PHYSICAL.ELECTRON_RADIUS**2).to('barn').magnitude
+    scaled_result = result / foq / (PHYSICAL.ELECTRON_RADIUS**2).to('barn').magnitude
     scaled = ScaledResult.from_experiment(q, scaled_result, experiment)
 
     return scaled

@@ -60,4 +60,5 @@ def thomson_dscs(tth,chi):
     sin_theta = np.sin(tth)
     cos_chi = np.cos(chi)
     re2 = PHYSICAL.ELECTRON_RADIUS ** 2 
-    return  re2.to('barns').magnitude * (1 - sin_theta * sin_theta * cos_chi * cos_chi)
+    return  (1 - sin_theta * sin_theta * cos_chi * cos_chi)
+    #return  re2.to('barns').magnitude * (1 - sin_theta * sin_theta * cos_chi * cos_chi)

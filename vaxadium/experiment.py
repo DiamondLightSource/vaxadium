@@ -91,11 +91,11 @@ class Experiment:
     def n(self):
         return len(self.data_collections)
 
-    @property 
+    @property
     def detector_shape(self):
         return self.data_collections[0].detector.n_pixels
 
-    @property 
+    @property
     def all_data_collections(self):
         return [self.background] + self.data_collections
 
@@ -192,6 +192,7 @@ class Experiment:
         scaled = (interpolated
                   / sample_length_m
                   / sample_rho
-                  / 1e-28)
+                  / (PHYSICAL.ELECTRON_RADIUS**2).magnitude
+                  )
         logger.debug('interpolating and scaling to length = {}, rho = {}'.format(sample_length_m, sample_rho))
         return scaled.reshape(self.detector_shape)
