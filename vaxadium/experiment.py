@@ -188,7 +188,7 @@ class Experiment:
         # apply the scaling to put into differential scattering cross section
         sample = self.components[0]
         sample_length_m = sample.path_length_canon([0,0,100]) / 100 # returns cm
-        sample_rho = atom_number_density(sample.material, sample.density)
+        sample_rho = atom_number_density(sample.material, sample.density*sample.volume_fraction)
         scaled = (interpolated
                   / sample_length_m
                   / sample_rho

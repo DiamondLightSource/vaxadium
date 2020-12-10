@@ -1,6 +1,9 @@
 import logging
 import numpy as np
+
 import scipy.optimize as opt
+
+from vaxadium.logging_setup import Capturing
 
 logger = logging.getLogger(__name__)
 
@@ -44,13 +47,17 @@ class Extraction:
     def fit(self, tth_chi_r, data):
         logger.info('Fitting data...')
         self.data_shape = data.shape
-        popt, _ = opt.curve_fit(
-                self.f,
-                tth_chi_r,
-                data.ravel(),
-                p0 = self.p0,
-                bounds = self.bounds
-                )
+        with Capturing() as output:
+            popt, _ = opt.curve_fit(
+                    self.f,
+                    tth_chi_r,
+                    data.ravel(),
+                    p0 = self.p0,
+                    bounds = self.bounds,
+                    verbose = 2,
+                    xtol = 1e-9
+                    )
+        logger.info(' '.join(output[-2:]))
         self.fitted_result = self.f(tth_chi_r, *popt).reshape(self.data_shape)
         ss_res = np.square(data-self.fitted_result).sum()
         mean_val = np.mean(data)

@@ -1,6 +1,7 @@
 import sys
 from pathlib import Path
 import logging
+from io import StringIO
 
 logger = logging.getLogger()
 def add_logging_handlers(filename = 'vaxadium.log'):
@@ -19,5 +20,14 @@ def add_logging_handlers(filename = 'vaxadium.log'):
     logger.addHandler(s_handler)
 
 
-
+class Capturing(list):
+    #https://stackoverflow.com/questions/16571150/how-to-capture-stdout-output-from-a-python-function-call
+    def __enter__(self):
+        self._stdout = sys.stdout
+        sys.stdout = self._stringio = StringIO()
+        return self
+    def __exit__(self, *args):
+        self.extend(self._stringio.getvalue().splitlines())
+        del self._stringio    # free up some memory
+        sys.stdout = self._stdout
 
