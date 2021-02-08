@@ -5,7 +5,6 @@ from pathlib import Path
 import time
 
 from vaxadium.transmission.transmission_map import TransmissionMap
-from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.g4diffsim import fitting
 from vaxadium.data_descriptors import Background, DataCollection, Simulation
 from vaxadium.physics import atom_number_density

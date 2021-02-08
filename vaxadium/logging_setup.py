@@ -4,7 +4,7 @@ import logging
 from io import StringIO
 
 logger = logging.getLogger()
-def add_logging_handlers(filename = 'vaxadium.log'):
+def add_logging_handlers(filename = 'vaxadium.log', stream_level = logging.INFO):
     path = Path(filename).expanduser().absolute()
     f_handler = logging.FileHandler(path, mode='w')
     f_handler.setLevel(logging.DEBUG)
@@ -14,7 +14,7 @@ def add_logging_handlers(filename = 'vaxadium.log'):
     logger.addHandler(f_handler)
     logger.info('log file handler added')
     s_handler = logging.StreamHandler(sys.stdout)
-    s_handler.setLevel(logging.INFO)
+    s_handler.setLevel(stream_level)
     s_format = logging.Formatter('%(name)s - %(levelname)s - %(message)s')
     s_handler.setFormatter(s_format)
     logger.addHandler(s_handler)

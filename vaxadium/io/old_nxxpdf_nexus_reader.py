@@ -33,6 +33,7 @@ class NxxpdfNexusReader(VanillaNexusReader):
         return NexusDataIterator(self)
 
     def read_data(self, frame=0, swmr=False):
+        raise DeprecationWarning
         logger.info('loading data slice {} from {}'.format(frame, self.filename))
         self._open(self.filename, swmr)
         data = self.f[self.nodes.DATA][frame]

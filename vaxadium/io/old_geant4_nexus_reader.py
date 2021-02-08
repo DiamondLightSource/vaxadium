@@ -2,7 +2,7 @@ import numpy as np
 import xraylib
 from pyFAI.detectors import Detector as PDetector
 from .nexus_reader import VanillaNexusReader
-from ..constants import G4NXS, KEYS
+from ..constants import G4NXS, KEYS, NEWG4NEXUSKEYS
 from vaxadium.core.units import Q_
 
 class G4NexusReader(VanillaNexusReader):
@@ -10,6 +10,7 @@ class G4NexusReader(VanillaNexusReader):
         super().__init__(G4NXS)
 
     def _read(self):
+
         self.params[KEYS.PRIMARY_BEAM_HALF_X]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_X)
         self.params[KEYS.PRIMARY_BEAM_HALF_Y]  = self._read_node(self.nodes.PRIMARY_BEAM_HALF_Y)
         self.params[KEYS.DETECTOR_HALF_X] = self._read_node(self.nodes.DETECTOR_HALF_X)
