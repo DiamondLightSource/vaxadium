@@ -7,7 +7,7 @@ import numpy as np
 from pyFAI import units as pyFAIunits
 
 from vaxadium.core.axis_generators import get_ai_params
-from vaxadium.configuration import CONFIGKEYS, LockedDict, AXISKEYS
+from vaxadium.configuration import CONFIGKEYS, LockedDict, AXISKEYS, FORMFACTORKEYS
 from vaxadium.physics import g0_minus_one, atom_number_density, krogh_moe_sum_from_formula, thomson_dscs
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.constants import PHYSICAL
@@ -32,12 +32,11 @@ class ScaledResult:
         self.r = None
 
     @classmethod
-    def from_experiment(cls, q, dscs, experiment):
+    def from_experiment(cls, q, dscs, experiment, g0_minus_1):
         #calculate rho and g0_minus_1 from the expeiment object
         sample = experiment.components[0]
         rho = atom_number_density(sample.material, sample.density) / 1e30
-        g0 = g0_minus_one(sample.material)
-        return cls(q, dscs, rho, g0)
+        return cls(q, dscs, rho, g0_minus_1)
 
 class ScaledResultCollectionIterator:
     def __init__(self, collection):
@@ -266,9 +265,11 @@ def scale_experiment(experiment, configuration):
         logger.info('fine iteration of gain. gain = {:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}'.format(gain, qsq, k_m, qsq-k_m))
 
     logger.info('Iteration Complete. gain = {}'.format(gain))
+    logger.info('Normalising to {}'.format(configuration[CONFIGKEYS.FSQUARED]))
     foq  = sum_of_f2(q, experiment.sample.material, configuration[CONFIGKEYS.FSQUARED])
-    scaled_result = result / foq * (PHYSICAL.ELECTRON_RADIUS**2).to('barn').magnitude
-    scaled = ScaledResult.from_experiment(q, scaled_result, experiment)
+    scaled_result = result / foq
+    g0_minus_1 = 1 if configuration[CONFIGKEYS.FSQUARED] == FORMFACTORKEYS.SQUAREOFSUMS else g0_minus_one(experiment.sample.material)
+    scaled = ScaledResult.from_experiment(q, scaled_result, experiment, g0_minus_1)
 
     return scaled
 

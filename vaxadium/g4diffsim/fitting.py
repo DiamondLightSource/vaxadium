@@ -1,6 +1,9 @@
 import logging
 import numpy as np
+
 import scipy.optimize as opt
+
+from vaxadium.logging_setup import Capturing
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +22,7 @@ def n_rotated_exponentials(tth_chi_r,bkg,power,*args):
     return arr.ravel()
 
 functions = {}
-functions['standard'] = {'f':n_rotated_exponentials, 'p0':[0.0005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, 'bounds':(0,1e6)}
+functions['standard'] = {'f':n_rotated_exponentials, 'p0':[0.00005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, 'bounds':(0,1e6)}
 
 class Extraction:
     def __init__(self, f, p0, bounds):
@@ -44,13 +47,17 @@ class Extraction:
     def fit(self, tth_chi_r, data):
         logger.info('Fitting data...')
         self.data_shape = data.shape
-        popt, _ = opt.curve_fit(
-                self.f,
-                tth_chi_r,
-                data.ravel(),
-                p0 = self.p0,
-                bounds = self.bounds
-                )
+        with Capturing() as output:
+            popt, _ = opt.curve_fit(
+                    self.f,
+                    tth_chi_r,
+                    data.ravel(),
+                    p0 = self.p0,
+                    bounds = self.bounds,
+                    verbose = 2,
+                    xtol = 1e-9
+                    )
+        logger.info(' '.join(output[-2:]))
         self.fitted_result = self.f(tth_chi_r, *popt).reshape(self.data_shape)
         ss_res = np.square(data-self.fitted_result).sum()
         mean_val = np.mean(data)

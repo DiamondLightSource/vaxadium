@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import numpy as np
-from pylab import *
 import time
 from scipy.fftpack import dst, idst
 
@@ -8,11 +7,11 @@ def FT_qtor(q,soq,rho,r):
     # based heavily on deanFT above
     # Seems to work, at least produces something that resembles an FT.
     # The only thing is that the peak is in the wrong place.
-    output = np.zeros(shape(r))
+    output = np.zeros(len(r))
     qhq = q*soq
-    for i in range(0,size(r)):
+    for i in range(0,len(r)):
         output[i] = (np.sin(q*r[i])*qhq).sum()
-    output = output*(q[3]-q[2])*np.power(2.0*np.square(pi)*rho*r,-1)
+    output = output*(q[3]-q[2])*np.power(2.0*np.square(np.pi)*rho*r,-1)
 
     return output
 
@@ -20,25 +19,24 @@ def FT_qtor_Lorch(q,soq,rho,r,Soper_Lorch_width):
     # based heavily on deanFT above
     # Seems to work, at least produces something that resembles an FT.
     # The only thing is that the peak is in the wrong place.
-    output = np.zeros(shape(r))
+    output = np.zeros(len(r))
     qhq = q*soq
     QD = q*Soper_Lorch_width
     Lorch = 3*np.power(QD,-3)*(np.sin(QD)-QD*np.cos(QD))
     Lorch[0] = 0
-
-    for i in range(0,size(r)):
+    for i in range(0,len(r)):
         output[i] = (np.sin(q*r[i])*qhq*Lorch).sum()
-    output = output*(q[3]-q[2])*np.power(2.0*np.square(pi)*rho*r,-1)
+    output = output*(q[3]-q[2])*np.power(2.0*np.square(np.pi)*rho*r,-1)
 
     return output
 
 def FT_rtoq(r,gofr,rho,q):
 
-    output = np.zeros(shape(q))
+    output = np.zeros(len(q))
     rhr = r*gofr
-    for i in range(0,size(q)):
+    for i in range(0,len(q)):
         output[i] = (np.sin(r*q[i])*rhr).sum()
-    output = output*(r[3]-r[2])*4*pi*rho/q
+    output = output*(r[3]-r[2])*4*np.pi*rho/q
 
     return output
 
@@ -46,7 +44,7 @@ def topHatConvolutionSubtraction(q,soq,top_hat_width_in_Q):
     """ top hat sub some optimised
     """
     # data should be one-dimensional for this correction to work.
-    if size(shape(soq)) != 1:
+    if len(soq.shape) != 1:
         for i in range(0,10):
             print ("this currently only works on 1D data")
     # find the number of points that corresponds to the top hat width
@@ -55,12 +53,12 @@ def topHatConvolutionSubtraction(q,soq,top_hat_width_in_Q):
     intw = int((2*np.round(w/2))+1) # do we need to make this an interger?
     # step through the points of the output array. We'll define the value of
     # each, one by one.
-    result = np.zeros(shape(soq))
+    result = np.zeros(len(soq))
     w = float(intw)
-    intn = shape(soq)[0]
+    intn = len(soq)
 
-    soq_extended = np.append(soq,ones(intw+1)*soq[-1])
-    soq_extended = np.insert(soq_extended,0,ones(intw+1)*soq[0])
+    soq_extended = np.append(soq,np.ones(intw+1)*soq[-1])
+    soq_extended = np.insert(soq_extended,0,np.ones(intw+1)*soq[0])
     # now we have w points extra on the start and the end.
 
     oneovertwowplus1cubed = np.power(2*float(w)+1,-3)

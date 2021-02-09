@@ -5,7 +5,6 @@ from pathlib import Path
 import time
 
 from vaxadium.transmission.transmission_map import TransmissionMap
-from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
 from vaxadium.g4diffsim import fitting
 from vaxadium.data_descriptors import Background, DataCollection, Simulation
 from vaxadium.physics import atom_number_density
@@ -91,11 +90,11 @@ class Experiment:
     def n(self):
         return len(self.data_collections)
 
-    @property 
+    @property
     def detector_shape(self):
         return self.data_collections[0].detector.n_pixels
 
-    @property 
+    @property
     def all_data_collections(self):
         return [self.background] + self.data_collections
 
@@ -188,10 +187,11 @@ class Experiment:
         # apply the scaling to put into differential scattering cross section
         sample = self.components[0]
         sample_length_m = sample.path_length_canon([0,0,100]) / 100 # returns cm
-        sample_rho = atom_number_density(sample.material, sample.density)
+        sample_rho = atom_number_density(sample.material, sample.density*sample.volume_fraction)
         scaled = (interpolated
                   / sample_length_m
                   / sample_rho
-                  / 1e-28)
+                  / (PHYSICAL.ELECTRON_RADIUS**2).magnitude
+                  )
         logger.debug('interpolating and scaling to length = {}, rho = {}'.format(sample_length_m, sample_rho))
         return scaled.reshape(self.detector_shape)

@@ -3,7 +3,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
+from vaxadium.io.nexus_reader import NexusReaderSample
+from vaxadium.constants import NEWNXXPDFNEXUSKEYS
 from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
 from vaxadium.g4diffsim.macro_maker import save_macro_file
 
@@ -26,8 +27,8 @@ def main():
     nxxpdf_fp = Path(args.nxxpdf_fp).absolute()
     output_fp = Path(args.output_fp).absolute()
 
-    nxs = NxxpdfNexusReader()
-    nxs.read(nxxpdf_fp, True)
+    nxs = NexusReaderSample(NEWNXXPDFNEXUSKEYS)
+    nxs.read(nxxpdf_fp, False)
     macros = nexus_serializer.serialize(nxs, SERIALIZERS.G4DIFFSIM)
     save_macro_file(macros, output_fp)
 

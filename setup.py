@@ -35,6 +35,7 @@ setup(
     entry_points={
         'console_scripts': [
             'vaxadium.macros =vaxadium.cli_macros:main',
+            'vaxadium.dls =vaxadium.cli_dls:main',
         ],
     },
     install_requires=requirements,

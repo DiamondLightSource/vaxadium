@@ -28,6 +28,7 @@ class Attenuator(object):
         self.__r_outer__ = params[KEYS.SAMPLEn_ROUTER.format(sample_number)] # cm
         self.material = params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(sample_number)]
         self.density = params[KEYS.SAMPLEn_DENSITY.format(sample_number)] # g/cm³
+        self.volume_fraction = params[KEYS.SAMPLEn_VOLUME_FRACTION.format(sample_number)]
         self.mu = None
         if KEYS.BEAM in params.keys():
             self.add_beam(params[KEYS.BEAM])
@@ -39,6 +40,7 @@ class Attenuator(object):
                     self.__r_outer__ == other.__r_outer__,
                     self.material == other.material,
                     self.density == other.density,
+                    self.volume_fraction == other.volume_fraction,
                     self.mu == other.mu
                     ))
         else:
@@ -49,7 +51,7 @@ class Attenuator(object):
 
     def add_beam(self, beam):
         sigma = xraylib.CS_Total_CP(self.material, beam.energy) # cm²/g
-        self.mu = sigma * self.density # 1/cm
+        self.mu = sigma * self.density * self.volume_fraction # 1/cm
 
     '''
     Returns the transmission of the beam entering along beam_direction (numpy
