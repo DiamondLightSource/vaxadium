@@ -1,3 +1,4 @@
+import numpy as np
 import logging
 
 from pyFAI.detectors import Detector as PDetector
@@ -39,7 +40,7 @@ class BeamSerializer(DummySerializer):
         params[KEYS.PRIMARY_BEAM_ELLIPTICAL] = self._current_object[KEYS.PRIMARY_BEAM_ELLIPTICAL]
         params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS] = self._current_object[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS].to('mm').magnitude
         if KEYS.ATTENUATOR_TRANSMISSION in self._current_object.keys():
-            params[KEYS.ATTENUATOR_TRANSMISSION] = self._current_object[KEYS.ATTENUATOR_TRANSMISSION].magnitude/100
+            params[KEYS.ATTENUATOR_TRANSMISSION] = self._current_object[KEYS.ATTENUATOR_TRANSMISSION]/100
         return Beam(params)
 
 class DetectorSerializer(DummySerializer):
@@ -47,11 +48,11 @@ class DetectorSerializer(DummySerializer):
         self.log_to('detector')
         params = {}
         params[KEYS.DETECTOR_DISTANCE] = self._current_object[KEYS.DETECTOR_DISTANCE].to('mm').magnitude # mm
-        params[KEYS.PIXEL_SIZES] = self._current_object[KEYS.PIXEL_SIZES].to('mm').magnitude # mm
+        params[KEYS.PIXEL_SIZES]= [x.to('mm').magnitude for x in self._current_object[KEYS.PIXEL_SIZES]]
         params[KEYS.DETECTOR_ORIGIN] = self._current_object[KEYS.DETECTOR_ORIGIN].to('mm').magnitude # mm
         params[KEYS.DETECTOR_UI] = self._current_object[KEYS.DETECTOR_UI]
         params[KEYS.DETECTOR_UK] = self._current_object[KEYS.DETECTOR_UK]
-        params[KEYS.PIXEL_NUMBERS] = self._current_object[KEYS.PIXEL_NUMBERS]
+        params[KEYS.PIXEL_NUMBERS] = tuple(self._current_object[KEYS.PIXEL_NUMBERS]) # TODO remove this tuple hack
         if KEYS.DETECTOR_THICKNESS in self._current_object.keys():
             params[KEYS.DETECTOR_THICKNESS] = self._current_object[KEYS.DETECTOR_THICKNESS].to('mm').magnitude # mm
         if KEYS.DETECTOR_MATERIAL in self._current_object.keys():
@@ -138,12 +139,12 @@ class Geant4MacrosSerializer(DummySerializer):
 class SimulationSerializer(DummySerializer):
     def get(self):
         self.log_to('simulation')
-        data = self._current_object[KEYS.DATA].magnitude
+        data = self._current_object[KEYS.DATA]
         pyfai = PyFAISerializer.get(self)
         detector = DetectorSerializer.get(self)
         beam = BeamSerializer.get(self)
         detector_energies = self._current_object[KEYS.DETECTOR_ENERGY_BINS].magnitude
-        number_of_photons = self._current_object[KEYS.PRIMARY_PHOTONS].magnitude
+        number_of_photons = self._current_object[KEYS.PRIMARY_PHOTONS]
         name = self._current_object[KEYS.SAMPLEn_NAME.format(0)]
         simulation = Simulation(
                 data,
@@ -174,7 +175,7 @@ class BackgroundSerializer(DummySerializer):
     def get(self):
         self.log_to('background')
 
-        data = self._current_object[KEYS.DATA].magnitude
+        data = self._current_object[KEYS.DATA]
         pyfai = PyFAISerializer.get(self)
         detector = DetectorSerializer.get(self)
         beam = BeamSerializer.get(self)
@@ -185,8 +186,8 @@ class BackgroundSerializer(DummySerializer):
 class PyFAISerializer(DummySerializer):
     def get(self):
         self.log_to('pyfai')
-        pixel_sizes = self._current_object[KEYS.PIXEL_SIZES].to('m').magnitude
-        det_shape = self._current_object[KEYS.PIXEL_NUMBERS]
+        pixel_sizes = [x.to('m').magnitude for x in self._current_object[KEYS.PIXEL_SIZES]]
+        det_shape = list(self._current_object[KEYS.PIXEL_NUMBERS])
         pdet = PDetector(pixel1=pixel_sizes[0], pixel2=pixel_sizes[1], max_shape=det_shape)
         distance = self._current_object[KEYS.DETECTOR_PYFAI_DIST].to('m').magnitude
         wavelength = self._current_object[KEYS.PRIMARY_BEAM_WAVELENGTH].to('m').magnitude

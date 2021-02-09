@@ -6,8 +6,8 @@ import time
 import numpy as np
 
 from vaxadium.transmission.transmission_map import TransmissionMap
-from vaxadium.io.nxxpdf_nexus_reader import NxxpdfNexusReader
-from vaxadium.io.geant4_nexus_reader import G4NexusReader
+from vaxadium.io.nexus_reader import NxxpdfReader, NexusReaderPyFAISample, NexusReaderPyFAI
+from vaxadium.constants import NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS, NEWNXXPDFNEXUSKEYSBKG
 from vaxadium.g4diffsim import fitting
 from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
 from vaxadium.scaler import scale_experiment, ScaledResultsCollection
@@ -17,6 +17,17 @@ from vaxadium.processors import TopHatter, FourierTransformer
 from vaxadium.io.outputs import default_outputs
 
 logger = logging.getLogger(__name__)
+
+def get_config_from_file(filepath):
+    filepath = Path(filepath)
+    try:
+        with open(filepath.expanduser().absolute(), 'r') as f:
+            config = json.load(f)
+            return config
+    except FileNotFoundError as e:
+        print('config path wrong')
+        logger.error('could not open config file {}'.format(filepath)+ str(e))
+        return {}
 
 class ExperimentRunner:
     def __init__(self,
@@ -46,7 +57,7 @@ class ExperimentRunner:
             bkg_fp = config[CKEYS.BACKGROUND]
         except KeyError:
             logger.error('No background found in config')
-        bkg_nxs = NxxpdfNexusReader()
+        bkg_nxs = NexusReaderPyFAI(NEWNXXPDFNEXUSKEYSBKG)
         bkg_nxs.read(bkg_fp)
         runner.background = nexus_serializer.serialize(bkg_nxs,SERIALIZERS.BACKGROUND)
 
@@ -68,14 +79,7 @@ class ExperimentRunner:
 
     @classmethod
     def from_json(cls, filepath):
-        filepath = Path(filepath)
-        try:
-            with open(filepath.expanduser().absolute(), 'r') as f:
-                config = json.load(f)
-        except FileNotFoundError as e:
-            print('config path wrong')
-            logger.error('could not open config file {}'.format(filepath)+ str(e))
-            raise
+        config = get_config_from_file(filepath)
         return cls.from_configuration_dictionary(config)
 
     @property
@@ -112,7 +116,7 @@ class ExperimentRunner:
         logger.info('Getting data collection metadata from ' + str(dc_fp))
 
         # construct nxs reader
-        dc_nxs = NxxpdfNexusReader()
+        dc_nxs = NxxpdfReader(NEWNXXPDFNEXUSKEYS)
         dc_nxs.read(dc_fp)
 
         #serialize nxs reader into components and then data collections
@@ -139,7 +143,7 @@ class ExperimentRunner:
         logger.info('Getting simulation data from ' + str(sim_fp))
 
         #construct nxs reader
-        sim_nxs = G4NexusReader()
+        sim_nxs = NexusReaderPyFAISample(NEWG4NEXUSKEYS)
         sim_nxs.read(sim_fp)
 
         #serialize into simulation object
@@ -186,6 +190,7 @@ class ExperimentRunner:
         else:
             save_as_we_go = False
 
+        print(save_as_we_go)
 
         for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)

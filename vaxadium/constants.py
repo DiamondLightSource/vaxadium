@@ -9,7 +9,7 @@ defined by the relevant nexus file definitions.
 """
 from abc import ABC, abstractmethod
 
-from vaxadium.core.units import Q_
+from vaxadium.core.units import Q_, QA_
 
 # Physical Constants
 class PHYSICAL:
@@ -126,7 +126,7 @@ class OLDG4NXS:
     SAMPLEn_MATERIAL_NAME = '/entry/diffraction/sample/sample_{}/material_name'
     SAMPLEn_NAME = '/entry/diffraction/sample/sample_{}/name'
 
-class OLDDATAKEYS:
+class DATAKEYS:
     RAW = 'raw'
     NORMIO = 'normalised_to_io'
     SOLID_ANGLE = 'solid_angle_corrected'
@@ -205,6 +205,7 @@ class NEWG4NEXUSKEYS(NexusKeyGroup):
     PRIMARY_BEAM_ELLIPTICAL = lambda x : False
     NUMBER_OF_SAMPLES = lambda x : len([k for k in x.keys() if 'mass_fractions' in k])
     PRIMARY_BEAM_HALF_DIMENSIONS = lambda x : (x['primary_beam_half_x'], x['primary_beam_half_y'])
+    PRIMARY_BEAM_HALF_DIMENSIONS = lambda x : QA_([x['primary_beam_half_x'], x['primary_beam_half_y']], 'mm')
     PIXEL_SIZES = lambda x : (x['detector_half_x']/x['data'].shape[2], x['detector_half_y']/x['data'].shape[1])
     PIXEL_NUMBERS = lambda x : x['data'].shape[1:]
 
@@ -246,10 +247,69 @@ class NEWNXXPDFNEXUSKEYS(NexusKeyGroup):
     SAMPLE2_VOLUME_FRACTION = NexKey('/entry/sample/containers/container_2/packing_fraction')
     SAMPLE2_DIMENSIONS = NexKey('/entry/sample/containers/container_2/shape/size','mm')
     SAMPLE2_FILEPATH = NexKey('/entry/sample/containers/container_2/file_name')
-    SAMPLE1_DATA = NexKey('/entry/sample/containers/container_2/reference_measurement/pe2AD/data',)
+    SAMPLE2_DATA = NexKey('/entry/sample/containers/container_2/reference_measurement/pe2AD/data',)
 
     UNIQUE_KEYS = NexKey('/entry/solstice_scan/keys/uniqueKeys')
     ATTENUATOR_TRANSMISSION = NexKey('/entry/instrument/experimental_hutch/f2/attenuator_transmission')
+
+
+    _DETECTOR_FOR_AXES = '/entry/pe2AD'
+    _DATA = '/entry/pe2AD/data/'
+
+    #remember lambdas resolve before additional functions so anything pyfai related cannot have a lambda
+    PRIMARY_BEAM_HALF_DIMENSIONS = lambda x : x['primary_beam_extent']/2
+    PIXEL_SIZES = lambda x : (x['pixel_size_slow'], x['pixel_size_fast'])
+    NUMBER_OF_SAMPLES = lambda x : len([k for k in x.keys() if 'formula' in k])
+    PRIMARY_BEAM_WAVELENGTH = lambda x : PHYSICAL.SPEED_OF_LIGHT * PHYSICAL.PLANCK_CONSTANT / x['primary_beam_energy']
+    PRIMARY_BEAM_DIRECTION = lambda x : [0,0,1]
+    PRIMARY_BEAM_ELLIPTICAL = lambda x : False
+
+    N_POINTS = lambda x : len(x['unique_keys']) if type(x) is list else 1
+class NEWNXXPDFNEXUSKEYSBKG(NEWNXXPDFNEXUSKEYS):
+    DATA = NexKey('/entry/pe2AD/data')
+
+    PRIMARY_BEAM_ENERGY = NexKey('/entry/sample/beam/incident_energy', 'keV')
+    PRIMARY_BEAM_EXTENT = NexKey('/entry/sample/beam/extent','um')
+    DETECTOR_DISTANCE = NexKey('/entry/instrument/pe2AD/distance','mm')
+    PIXEL_SIZE_FAST = NexKey('/entry/instrument/pe2AD/detector_module/fast_pixel_direction','mm')
+    PIXEL_SIZE_SLOW = NexKey('/entry/instrument/pe2AD/detector_module/slow_pixel_direction','mm')
+    PIXEL_NUMBERS = NexKey('/entry/instrument/pe2AD/detector_module/data_size')
+    DETECTOR_THICKNESS = NexKey('/entry/instrument/pe2AD/sensor_thickness','mm')
+    DETECTOR_MATERIAL = NexKey('/entry/instrument/pe2AD/sensor_material')
+    DETECTOR_DENSITY = NexKey('/entry/instrument/pe2AD/sensor_density', 'g / cm³')
+    DETECTOR_PONI_FILEPATH = NexKey('/entry/instrument/pe2AD/poni_file_path')
+
+    BACKGROUND_FILEPATH = NexKey('/entry/sample/containers/container_0/file_name')
+    BACKGROUND_DATA = NexKey('/entry/sample/containers/container_0/reference_measurement/pe2AD/data')
+
+    SAMPLE0_FORMULA = NexKey('/entry/sample/chemical_formula')
+    SAMPLE0_DENSITY = NexKey('/entry/sample/density', 'g / cm³')
+    SAMPLE0_DESCRIPTION = NexKey('/entry/sample/description')
+    SAMPLE0_NAME = NexKey('/entry/sample/name')
+    SAMPLE0_VOLUME_FRACTION = NexKey('/entry/sample/volume_fraction')
+    SAMPLE0_DIMENSIONS = NexKey('/entry/sample/shape/size', 'mm')
+
+    SAMPLE1_FORMULA = NexKey('/entry/sample/containers/container_1/chemical_formula', None, False)
+    SAMPLE1_DENSITY = NexKey('/entry/sample/containers/container_1/density', 'g / cm³')
+    SAMPLE1_DESCRIPTION = NexKey('/entry/sample/containers/container_1/description')
+    SAMPLE1_NAME = NexKey('/entry/sample/containers/container_1/name')
+    SAMPLE1_VOLUME_FRACTION = NexKey('/entry/sample/containers/container_1/packing_fraction')
+    SAMPLE1_DIMENSIONS = NexKey('/entry/sample/containers/container_1/shape/size','mm')
+    SAMPLE1_FILEPATH = NexKey('/entry/sample/containers/container_1/file_name')
+    SAMPLE1_DATA = NexKey('/entry/sample/containers/container_1/reference_measurement/pe2AD/data',)
+
+    SAMPLE2_FORMULA = NexKey('/entry/sample/containers/container_2/chemical_formula', None, False)
+    SAMPLE2_DENSITY = NexKey('/entry/sample/containers/container_2/density', 'g / cm³')
+    SAMPLE2_DESCRIPTION = NexKey('/entry/sample/containers/container_2/description')
+    SAMPLE2_NAME = NexKey('/entry/sample/containers/container_2/name')
+    SAMPLE2_VOLUME_FRACTION = NexKey('/entry/sample/containers/container_2/packing_fraction')
+    SAMPLE2_DIMENSIONS = NexKey('/entry/sample/containers/container_2/shape/size','mm')
+    SAMPLE2_FILEPATH = NexKey('/entry/sample/containers/container_2/file_name')
+    SAMPLE2_DATA = NexKey('/entry/sample/containers/container_2/reference_measurement/pe2AD/data',)
+
+    UNIQUE_KEYS = NexKey('/entry/solstice_scan/keys/uniqueKeys')
+    ATTENUATOR_TRANSMISSION = NexKey('/entry/instrument/experimental_hutch/f2/attenuator_transmission')
+
 
     _DETECTOR_FOR_AXES = '/entry/pe2AD'
     _DATA = '/entry/pe2AD/data/'

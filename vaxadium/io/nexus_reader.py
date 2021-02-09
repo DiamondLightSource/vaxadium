@@ -8,6 +8,7 @@ from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from pyFAI.detectors import Detector as PDetector
 from ..constants import  KEYS, PHYSICAL
 from vaxadium.core.units import Q_
+from vaxadium.constants import NexKey
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,6 @@ class VanillaNexusReader(object):
             self.f = h5py.File(filename, 'r', swmr=swmr)
         except:
             logger.error('File could not be opened {}'.format(filename))
-            print('File could not be opened')
             raise
 
     def _close(self):
@@ -89,7 +89,7 @@ class VanillaNexusReader(object):
         self._close()
 
     def _get_node(self, address):
-        logging.debug('getting node {}'.format(address))
+        logging.debug('getting node {} from {}'.format(address, self.filename))
         if not bool(self.f):
             logger.error('Attempted to read node from closed hdf5 file object')
             raise IOError('hdf5 file object is closed')
@@ -97,13 +97,14 @@ class VanillaNexusReader(object):
             node = self.f[address]
         except KeyError:
             return False
+        logging.debug(node)
         return node
 
     def _read_node(self, nexkey):
         node = self._get_node(nexkey.address)
         if node is False:
             if nexkey.bothered:
-                logger.warning('Node expected at {} not found.'.format(nexkey.address))
+                logger.warning('Node expected at {} not found in file {}.'.format(nexkey.address, self.filename))
             return
         value = get_value(node[()])
         units = None
@@ -128,13 +129,16 @@ class VanillaNexusReader(object):
             axes_labels = get_value(node.attrs['axes'])[:-2] # -2 so as to avoid x and y
             axes_values = []
             for label in axes_labels:
-                axis_values = self._read_node(address + '/' + label)
+                axis_values = self._read_node(NexKey(address + '/' + label))
                 try:
                     # TODO https://github.com/hgrecco/pint/issues/1195
                     a = axis_values.tolist()
+                    l = len(a)
                     axes_values.append(a)
                 except TypeError:
-                    axes_values += [[axis_values]]
+                    axes_values.append([axis_values])
+                except AttributeError:
+                    axes_values.append([axis_values])
             return axes_labels, axes_values
         else:
             return None, None
@@ -167,13 +171,15 @@ class NexusReaderPyFAI(VanillaNexusReader):
 
     def _update_pyfai_from_params(self, filepath=None):
         logging.debug('updating pyfai')
-        if 'detector_poni_filepath' in self.params.keys() or filepath is not None:
-            poni_fp = filepath or self.params[KEYS.DETECTOR_PONI_FILEPATH]
-            logger.debug('loading poni file from {}...'.format(poni_fp))
-            self.pyfai.load(poni_fp)
-        else:
-            logger.debug('assembling pyfai from params...')
+        if filepath is None:
+            #update from self.params
             try:
+                poni_fp = self.params['detector_poni_filepath']
+                if poni_fp == "":
+                    raise KeyError
+                self.pyfai.load(poni_fp)
+            except KeyError:
+                #take a guess from the parameters
                 data_shape = self.params[KEYS.DATA].shape[-2:]
                 pixel_x = 2 * self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude / data_shape[1]
                 pixel_y = 2 * self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude / data_shape[0]
@@ -182,12 +188,12 @@ class NexusReaderPyFAI(VanillaNexusReader):
                 self.pyfai.set_poni1(self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude)
                 self.pyfai.set_poni2(self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude)
                 self.pyfai.set_wavelength(self.params[KEYS.PRIMARY_BEAM_WAVELENGTH].to('m').magnitude)
-            except KeyError as e:
-                logger.warning('pyfai creation failed {}'.format(e))
+        else:
+            self.pyfai.load(filepath)
 
     def _serialize_pyfai(self, serializer):
         if self.pyfai.get_shape() is None:
-            raise InsufficientPyfaiException
+            raise InsufficientPyfaiException(self.filename)
         serializer.add_property(KEYS.DETECTOR_PONI1, Q_(self.pyfai.get_poni1(), 'm'))
         serializer.add_property(KEYS.DETECTOR_PONI2, Q_(self.pyfai.get_poni2(), 'm'))
         serializer.add_property(KEYS.DETECTOR_ROT1, Q_(self.pyfai.get_rot1(), 'radians' ))
@@ -210,12 +216,13 @@ class NexusReaderSample(VanillaNexusReader):
             logging.debug('adding sample {}'.format(i))
             if 'sample{}_atoms'.format(i) not in self.params.keys():
                 formula = self.params['sample{}_formula'.format(i)]
+                logging.debug(formula)
                 atoms, mass_fractions = self._convert_formula_to_mass_fractions(formula)
                 self.params['sample{}_atoms'.format(i)] = atoms
                 self.params['sample{}_mass_fractions'.format(i)] = mass_fractions
             elif 'sample{}_formula'.format(i) not in self.params.keys():
                 atoms = self.params['sample{}_atoms'.format(i)].astype(str)
-                mass_fractions = self.params['sample{}_mass_fractions'.format(i)].magnitude
+                mass_fractions = self.params['sample{}_mass_fractions'.format(i)]
                 formula = self._convert_mass_fractions_to_formula(atoms, mass_fractions)
                 self.params['sample{}_formula'.format(i)] = ''.join(formula)
 
@@ -250,12 +257,20 @@ class NexusReaderIterable(VanillaNexusReader):
     def __init__(self, nodes):
         super().__init__(nodes)
         self.n_points = 0
+        self.additional_readers.append(self._update_n_points)
 
     def __iter__(self):
         return NexusDataIterator(self)
 
+    def _update_n_points(self):
+        try:
+            n = len(self.params['unique_keys']) #TODO how appropriate is this?
+        except TypeError:
+            #ducktype that this is an int, so it's one frame
+            n = 1
+        self.n_points = n
+
     def read_data(self, frame=0, swmr=False):
-        raise DeprecationWarning
         logger.info('loading data slice {} from {}'.format(frame, self.filename))
         self._open(self.filename, swmr)
         data = self.f[self.nodes._DATA][frame]
@@ -268,10 +283,11 @@ class NexusReaderIterable(VanillaNexusReader):
         data = self.f[self.nodes._DATA][frame]
         axis_names, axis_value = self._read_axes_from_node(self.nodes._DETECTOR_FOR_AXES)
         self._close()
+
         logger.info('axis name/s: {}, axis value = {}'.format(axis_names[0],axis_value[0][frame] ))
         return axis_names, axis_value[0][frame], data
 
-class NxxpdfNexusReaderNexusReaderPyFAISampleIterable(NexusReaderPyFAI, NexusReaderSample, NexusReaderIterable):
+class NxxpdfReader(NexusReaderPyFAI, NexusReaderSample, NexusReaderIterable):
     pass
 
 class NexusReaderPyFAISample(NexusReaderPyFAI, NexusReaderSample):
