@@ -146,6 +146,7 @@ class Experiment:
         self._do_preprocess(self.simulations)
 
     def do_experimental_preprocess(self):
+        raise DeprecationWarning
         self._do_preprocess(self.data_collections)
 
     def do_background_preprocess(self, set_pyfai=True):
