@@ -176,6 +176,7 @@ class NexusReaderPyFAI(VanillaNexusReader):
             try:
                 poni_fp = self.params['detector_poni_filepath']
                 if poni_fp == "":
+                    logger.warning('no poni filepath found in file')
                     raise KeyError
                 self.pyfai.load(poni_fp)
             except KeyError:
