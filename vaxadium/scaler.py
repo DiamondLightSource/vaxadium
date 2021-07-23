@@ -197,6 +197,7 @@ def scale_experiment(experiment, configuration):
     allowed_keys += [b for a,b in vars(AXISKEYS).items() if not a.startswith('__')]
 
     keys_for_removal = []
+    logger.debug(configuration)
     for k in configuration.keys():
         if k not in allowed_keys:
             logger.warning('unexpected key in user configuration. '
