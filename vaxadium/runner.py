@@ -52,7 +52,7 @@ class ExperimentRunner:
 
     @classmethod
     def from_configuration_dictionary(cls, config):
-        runner = cls(config=config)
+        runner = cls(config=config.get('configuration'). {})
         try:
             bkg_fp = config[CKEYS.BACKGROUND]
         except KeyError:
