@@ -9,6 +9,7 @@ from pyFAI.detectors import Detector as PDetector
 from ..constants import  KEYS, PHYSICAL
 from vaxadium.core.units import Q_
 from vaxadium.constants import NexKey
+from vaxadium.configuration import VaxadiumException
 
 logger = logging.getLogger(__name__)
 
@@ -160,8 +161,9 @@ class VanillaNexusReader(object):
                 else:
                     print(k)
 
-class InsufficientPyfaiException(Exception):
+class InsufficientPyfaiException(VaxadiumException):
     pass
+
 class NexusReaderPyFAI(VanillaNexusReader):
     def __init__(self, nodes):
         super().__init__(nodes)
@@ -184,6 +186,7 @@ class NexusReaderPyFAI(VanillaNexusReader):
                 data_shape = self.params[KEYS.DATA].shape[-2:]
                 pixel_x = 2 * self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude / data_shape[1]
                 pixel_y = 2 * self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude / data_shape[0]
+                logger.debug('pixel_x: {}; pixel_y:{}'.format(pixel_x, pixel_y))
                 self.pyfai.detector = PDetector(pixel1=pixel_x, pixel2=pixel_y,  max_shape=data_shape)
                 self.pyfai.set_dist(self.params[KEYS.DETECTOR_DISTANCE].to('m').magnitude)
                 self.pyfai.set_poni1(self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude)
@@ -194,7 +197,7 @@ class NexusReaderPyFAI(VanillaNexusReader):
 
     def _serialize_pyfai(self, serializer):
         if self.pyfai.get_shape() is None:
-            raise InsufficientPyfaiException(self.filename)
+            raise InsufficientPyfaiException('Cannot get pyfai poni file from {}'.format(self.filename))
         serializer.add_property(KEYS.DETECTOR_PONI1, Q_(self.pyfai.get_poni1(), 'm'))
         serializer.add_property(KEYS.DETECTOR_PONI2, Q_(self.pyfai.get_poni2(), 'm'))
         serializer.add_property(KEYS.DETECTOR_ROT1, Q_(self.pyfai.get_rot1(), 'radians' ))
@@ -222,13 +225,17 @@ class NexusReaderSample(VanillaNexusReader):
                 self.params['sample{}_atoms'.format(i)] = atoms
                 self.params['sample{}_mass_fractions'.format(i)] = mass_fractions
             elif 'sample{}_formula'.format(i) not in self.params.keys():
-                atoms = self.params['sample{}_atoms'.format(i)].astype(str)
+                logging.debug(self.params['sample{}_atoms'.format(i)])
+                atoms = self.params['sample{}_atoms'.format(i)]
+                atoms = [atoms] if type(atoms) is not np.ndarray else atoms
                 mass_fractions = self.params['sample{}_mass_fractions'.format(i)]
+                mass_fractions = [mass_fractions] if type(mass_fractions) is not np.ndarray else mass_fractions
                 formula = self._convert_mass_fractions_to_formula(atoms, mass_fractions)
                 self.params['sample{}_formula'.format(i)] = ''.join(formula)
 
     @staticmethod
     def _convert_mass_fractions_to_formula(atoms, mass_fractions):
+        logging.debug('convert mass fractions to formula: {}; {}'.format(atoms, mass_fractions))
         atomic_weights = [xraylib.AtomicWeight(xraylib.SymbolToAtomicNumber(x)) for x in atoms]
         molar_fractions = np.array([mass/weight for (weight, mass) in zip(atomic_weights, mass_fractions )])
         formula = ['{}{:.5f}'.format(sym,num) for (sym, num) in zip(atoms, molar_fractions/molar_fractions.min())]

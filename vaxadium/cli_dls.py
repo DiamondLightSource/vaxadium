@@ -1,8 +1,11 @@
 """Console script for vaxadium."""
+import traceback
 import argparse
 import sys
+import logging
 from vaxadium.runner import ExperimentRunner, get_config_from_file
 from vaxadium.logging_setup import add_logging_handlers
+from vaxadium.configuration import VaxadiumException
 
 def main():
     """Console script for vaxadium."""
@@ -40,12 +43,23 @@ def main():
     config = get_config_from_file(args.config)
     # now append the other arguments into the config dict
     config['sample'] = {'dc':args.nxs, 'sim':args.sim}
-    runner = ExperimentRunner.from_configuration_dictionary(config)
-    runner.set_output_file(args.output)
-    results = runner.run()
-    results._write()
-    results._close_nxs_file()
-
+    try:
+        runner = ExperimentRunner.from_configuration_dictionary(config)
+        runner.set_output_file(args.output)
+        results = runner.run()
+        results._write()
+        results._close_nxs_file()
+    except VaxadiumException as e:
+        template = "A {0} occurred:\n{1!r}"
+        msg = template.format(type(e).__name__, e.args[0])
+        logging.error(msg)
+        return 1
+    except Exception as e:
+        template = "A {0} occurred:\n{1!r}"
+        msg = template.format(type(e).__name__, e.args)
+        logging.error(traceback.format_exc())
+        logging.error(e)
+        return 1
     return 0
 
 
