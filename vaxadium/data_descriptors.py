@@ -41,6 +41,10 @@ class DataHolder:
         self._data = {}
         self.set_new_data(data, DKEYS.RAW)
 
+    def reset_data(self):
+        self._data = {DKEYS.RAW: self._data[DKEYS.RAW]}
+        self._current_data_label = DKEYS.RAW
+
     def set_new_data(self, data, label):
         if label in self._data.keys():
             logger.debug('Overwriting data with label {} in {}'.format(label, self.name))
@@ -50,7 +54,7 @@ class DataHolder:
     def apply(self, function, new_label=None):
         new_label = new_label or function.__name__
         if new_label in self._data.keys():
-            logger.debug('Data label {} already exists in {}, ignoring'.format(new_label, self.name))
+            logger.debug('Data label {} already exists in {}, aborting this apply call'.format(new_label, self.name))
             return
         new_data = function(self.data)
         self.set_new_data(new_data, new_label)
