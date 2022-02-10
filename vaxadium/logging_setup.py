@@ -2,6 +2,9 @@ import sys
 from pathlib import Path
 import logging
 from io import StringIO
+import numpy as np
+
+np.set_printoptions(threshold=20)
 
 logger = logging.getLogger()
 def add_logging_handlers(filename = 'vaxadium.log', stream_level = logging.INFO):
