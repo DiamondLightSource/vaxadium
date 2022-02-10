@@ -2,6 +2,8 @@ import logging
 import numpy as np
 
 import scipy.optimize as opt
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
 
 from vaxadium.logging_setup import Capturing
 
@@ -22,7 +24,16 @@ def n_rotated_exponentials(tth_chi_r,bkg,power,*args):
     return arr.ravel()
 
 functions = {}
-functions['standard'] = {'f':n_rotated_exponentials, 'p0':[0.00005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, 'bounds':(0,1e6)}
+functions['standard'] = {
+        'f':n_rotated_exponentials, 
+        'p0':[0.00005,1.0]+[1e0,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, 
+        'bounds':(0,1e6)
+        }
+functions['standard_bounded'] = {
+        'f':n_rotated_exponentials, 
+        'p0':[0.00005,1.0]+[0.1,10,10]*1+[1e-2,1e3,1e3]*2+[1e-2,1e2,1e2]*2, 
+        'bounds':([0 for x in range(17)],[1, 5, 1, 1e4, 1e4,1, 1e4, 1e4,1, 1e4, 1e4, 1, 1e4, 1e4, 1, 1e4, 1e4 ] )
+        }
 
 class Extraction:
     def __init__(self, f, p0, bounds):
@@ -75,4 +86,46 @@ class Extraction:
                 'p0: {}.'
                 ).format(self.r_squared, list(self.popt), self.p0)
         return output
+
+class LinearRegressionExtraction:
+    def __init__(self):
+        logger.debug('constructing sklearn thing Extraction object ')
+        self.regressor = LinearRegression()
+        self.data_shape = None
+        self.r_squared = 12
+        self.fitted_result = []
+
+
+    def fit(self, tth_chi_r, data):
+        # just use tth and chi for the moment
+        tth,chi,r = tth_chi_r
+        input_array = np.asarray([x for x in zip(tth.ravel(), chi.ravel())])
+        self.regressor.fit(input_array, data.ravel() )
+
+    def interpolate(self, tth_chi_r):
+        tth,chi,r = tth_chi_r
+        input_array = np.asarray([x for x in zip(tth.ravel(), chi.ravel())])
+        return self.regressor.predict(input_array)
+
+
+
+class RandomForestExtraction:
+    def __init__(self):
+        logger.debug('constructing sklearn random forest Extraction object ')
+        self.regressor = RandomForestRegressor(n_estimators=1000, random_state=0)
+        self.data_shape = None
+        self.r_squared = 12
+        self.fitted_result = []
+
+
+    def fit(self, tth_chi_r, data):
+        # just use tth and chi for the moment
+        tth,chi,r = tth_chi_r
+        input_array = np.asarray([x for x in zip(tth.ravel(), chi.ravel())])
+        self.regressor.fit(input_array, data.ravel() )
+
+    def interpolate(self, tth_chi_r):
+        tth,chi,r = tth_chi_r
+        input_array = np.asarray([x for x in zip(tth.ravel(), chi.ravel())])
+        return self.regressor.predict(input_array)
 
