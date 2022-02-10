@@ -187,6 +187,7 @@ class PyFAISerializer(DummySerializer):
     def get(self):
         self.log_to('pyfai')
         pixel_sizes = [x.to('m').magnitude for x in self._current_object[KEYS.PIXEL_SIZES]]
+        logger.debug('pixel sizes: {}'.format(pixel_sizes))
         det_shape = list(self._current_object[KEYS.PIXEL_NUMBERS])
         pdet = PDetector(pixel1=pixel_sizes[0], pixel2=pixel_sizes[1], max_shape=det_shape)
         distance = self._current_object[KEYS.DETECTOR_PYFAI_DIST].to('m').magnitude
