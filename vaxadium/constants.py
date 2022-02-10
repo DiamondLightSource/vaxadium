@@ -206,7 +206,7 @@ class NEWG4NEXUSKEYS(NexusKeyGroup):
     NUMBER_OF_SAMPLES = lambda x : len([k for k in x.keys() if 'mass_fractions' in k])
     PRIMARY_BEAM_HALF_DIMENSIONS = lambda x : (x['primary_beam_half_x'], x['primary_beam_half_y'])
     PRIMARY_BEAM_HALF_DIMENSIONS = lambda x : QA_([x['primary_beam_half_x'], x['primary_beam_half_y']], 'mm')
-    PIXEL_SIZES = lambda x : (x['detector_half_x']/x['data'].shape[2], x['detector_half_y']/x['data'].shape[1])
+    PIXEL_SIZES = lambda x : (2*x['detector_half_x']/x['data'].shape[2], 2*x['detector_half_y']/x['data'].shape[1])
     PIXEL_NUMBERS = lambda x : x['data'].shape[1:]
 
 class NEWNXXPDFNEXUSKEYS(NexusKeyGroup):
