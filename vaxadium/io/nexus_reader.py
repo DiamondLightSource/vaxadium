@@ -179,19 +179,24 @@ class NexusReaderPyFAI(VanillaNexusReader):
                 poni_fp = self.params['detector_poni_filepath']
                 if poni_fp == "":
                     logger.warning('no poni filepath found in file')
-                    raise KeyError
+                    raise KeyError('no poni filepath found in file')
                 self.pyfai.load(poni_fp)
-            except KeyError:
-                #take a guess from the parameters
-                data_shape = self.params[KEYS.DATA].shape[-2:]
-                pixel_x = 2 * self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude / data_shape[1]
-                pixel_y = 2 * self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude / data_shape[0]
-                logger.debug('pixel_x: {}; pixel_y:{}'.format(pixel_x, pixel_y))
-                self.pyfai.detector = PDetector(pixel1=pixel_x, pixel2=pixel_y,  max_shape=data_shape)
-                self.pyfai.set_dist(self.params[KEYS.DETECTOR_DISTANCE].to('m').magnitude)
-                self.pyfai.set_poni1(self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude)
-                self.pyfai.set_poni2(self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude)
-                self.pyfai.set_wavelength(self.params[KEYS.PRIMARY_BEAM_WAVELENGTH].to('m').magnitude)
+            except KeyError as ke:
+                try: 
+                    logging.info('attempting to construct poni from metadata since {}'.format(ke))
+                    #take a guess from the parameters
+                    data_shape = self.params[KEYS.DATA].shape[-2:]
+                    pixel_x = 2 * self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude / data_shape[1]
+                    pixel_y = 2 * self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude / data_shape[0]
+                    logger.debug('pixel_x: {}; pixel_y:{}'.format(pixel_x, pixel_y))
+                    self.pyfai.detector = PDetector(pixel1=pixel_x, pixel2=pixel_y,  max_shape=data_shape)
+                    self.pyfai.set_dist(self.params[KEYS.DETECTOR_DISTANCE].to('m').magnitude)
+                    self.pyfai.set_poni1(self.params[KEYS.DETECTOR_HALF_X].to('m').magnitude)
+                    self.pyfai.set_poni2(self.params[KEYS.DETECTOR_HALF_Y].to('m').magnitude)
+                    self.pyfai.set_wavelength(self.params[KEYS.PRIMARY_BEAM_WAVELENGTH].to('m').magnitude)
+                except Exception as e:
+                    logging.exception(e)
+                    raise InsufficientPyfaiException('No poni file and no compatible detector configuration found')
         else:
             self.pyfai.load(filepath)
 
