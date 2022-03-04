@@ -12,9 +12,10 @@ from vaxadium.g4diffsim import fitting
 from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
 from vaxadium.scaler import scale_experiment, ScaledResultsCollection
 from vaxadium.experiment import Experiment
-from vaxadium.configuration import defaultconfig, CKEYS
+from vaxadium.configuration import defaultconfig, CKEYS, VaxadiumConfigurationError
 from vaxadium.processors import TopHatter, FourierTransformer
 from vaxadium.io.outputs import default_outputs
+from vaxadium.checks import run_diagnostics_checks
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +50,12 @@ class ExperimentRunner:
         self.experiment = None
         self._output_filepath = None
         self._outputs = default_outputs
+        self._diagnostics_filepath = ""
+        self._diagnostics_results = list()
 
     @classmethod
     def from_configuration_dictionary(cls, config):
+        logger.debug('configuration: {}'.format(config))
         runner = cls(config=config.get('configuration', {}))
         try:
             bkg_fp = config[CKEYS.BACKGROUND]
@@ -79,6 +83,7 @@ class ExperimentRunner:
 
     @classmethod
     def from_json(cls, filepath):
+        logger.debug('configuration file path: {}'.format(filepath))
         config = get_config_from_file(filepath)
         return cls.from_configuration_dictionary(config)
 
@@ -96,22 +101,55 @@ class ExperimentRunner:
                 )
         self._preprocessed = False
 
-    def set_output_file(self, output_filepath):
+    def set_output_file(self, filepath):
         """output filepath will be a nxs file in which everything will be saved. """
-        self._output_filepath = Path(output_filepath)
+        self._output_filepath = Path(filepath)
 
+    def set_diagnostics_file(self, filepath):
+        """diagnostics filepath will be a json file in which the diagnostics will be saved. """
+        if filepath:
+            self._diagnostics_filepath = Path(filepath)
+
+    def do_diagnostics_checks(self):
+        """grab all the checkers and run against the current experiment, then dump contents into file"""
+        logger.debug('running diagnostics')
+        diagnostics_header = {'level':-1, 'filepath': str(self.nxs.filename)}
+        self._diagnostics_results = [diagnostics_header] + run_diagnostics_checks(self.experiment)
+        logger.debug(self._diagnostics_results)
+        if self._diagnostics_filepath:
+            logger.debug('attempting to write diagnostics to file {}'.format(self._diagnostics_filepath))
+            with open(self._diagnostics_filepath, 'w') as f:
+                f.write(json.dumps(self._diagnostics_results, indent=4))
+
+    def print_diagnostics_results(self, verbose=False):
+        icons = ['✓', '!!', 'XXX']
+        for t in self._diagnostics_results:
+            if t['level'] == -1:
+                continue
+            if verbose:
+                print('{:5} | {:100} \n{}'.format(icons[t['level']], t['text'], t['summary']))
+            else:
+                print('{:5} | {:100}'.format(icons[t['level']], t['text']))
+                
     def _add_dc_and_sim(self, dict_of_paths, k='', load_data=False):
         """ This method exists so that the similation and data collection can
         be added together. This is necessary because the sim has no concept of
         detector efficiency and therefore sensor material, density, etc. This
         method copies the sensor info from the dc and applies it to the sim.
         """
+        logging.debug("dict_of_paths = {}".format(dict_of_paths))
         sensor = {}
         # get the dc filepath from the dixt
+        if not dict_of_paths:
+            msg = 'missing file/s in configuration: {}'.format(k)
+            logging.error(msg)
+            raise VaxadiumConfigurationError(msg)
         try:
             dc_fp = dict_of_paths[CKEYS.DATACOLLECTION]
         except KeyError:
-            logger.error('no "dc" key in {}'.format(k))
+            msg = 'no "dc" key in {}'.format(k)
+            logger.error(msg)
+            raise VaxadiumConfigurationError(msg)
 
         logger.info('Getting data collection metadata from ' + str(dc_fp))
 
@@ -156,7 +194,7 @@ class ExperimentRunner:
 
         return dc_nxs
 
-    def prepare_to_run(self):
+    def prepare_to_run(self, force=False):
         #prepare to call run. This mostly involves getting the extracted numbers, calculating the tmaps, etc
         #every axtion of this function is checked by an assert in the scale_experimebnt fuicntions
 
@@ -166,7 +204,7 @@ class ExperimentRunner:
 
         self.experiment.calc_transmission_maps(n_pixels=20, falsify=False)
         self.experiment.do_simulation_preprocess()
-        self.experiment.do_simulation_container_subtraction()
+        self.experiment.do_simulation_container_subtraction(force=force)
         self.experiment.do_simulation_extraction()
         self.experiment.do_background_preprocess()
         self._preprocessed = True
@@ -190,8 +228,6 @@ class ExperimentRunner:
         else:
             save_as_we_go = False
 
-        print(save_as_we_go)
-
         for axisn, axisv, data in self.nxs:
             self.experiment.data_collections[0].set_raw_data(data)
             scaled_experiment = scale_experiment(self.experiment, self.configuration)
@@ -200,7 +236,14 @@ class ExperimentRunner:
             scaled_results.add_scaled_experiment(axis, scaled_experiment, save_as_we_go)
             scaled_results.process()
 
-        logger.info('running complete!')
+        logger.info('running complete.')
+        if self._diagnostics_filepath != "":
+            try:
+                logger.info('running diagnostics...')
+                self.do_diagnostics_checks()
+            except Exception as e:
+                logger.error("there was an error running the diagnostics")
+                logger.error(e)
         return scaled_results
 
     def change_sample_composition(self, composition):

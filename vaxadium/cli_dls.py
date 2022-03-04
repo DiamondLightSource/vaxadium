@@ -3,6 +3,7 @@ import traceback
 import argparse
 import sys
 import logging
+from pathlib import Path
 from vaxadium.runner import ExperimentRunner, get_config_from_file
 from vaxadium.logging_setup import add_logging_handlers
 from vaxadium.configuration import VaxadiumException
@@ -32,7 +33,12 @@ def main():
                         required=True,
                         dest = 'sim',
                         help="filepath to simulation nxs file")
-
+    parser.add_argument("-d","--diagnostics",
+                        type=str,
+                        required=False,
+                        dest = 'diagnostics',
+                        default = None,
+                        help="filepath to diagnostics file")
     parser.add_argument("-l","--log",
                         type=str,
                         required=True,
@@ -46,7 +52,9 @@ def main():
     try:
         runner = ExperimentRunner.from_configuration_dictionary(config)
         runner.set_output_file(args.output)
+        runner.set_diagnostics_file(args.diagnostics)
         results = runner.run()
+        runner.do_diagnostics_checks()
         results._write()
         results._close_nxs_file()
     except VaxadiumException as e:
