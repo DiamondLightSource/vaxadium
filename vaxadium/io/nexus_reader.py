@@ -196,7 +196,7 @@ class NexusReaderPyFAI(VanillaNexusReader):
                     self.pyfai.set_wavelength(self.params[KEYS.PRIMARY_BEAM_WAVELENGTH].to('m').magnitude)
                 except Exception as e:
                     logging.exception(e)
-                    raise InsufficientPyfaiException('No poni file and no compatible detector configuration found')
+                    raise InsufficientPyfaiException('No poni file and no compatible detector configuration found in {}'.format(self.filename))
         else:
             self.pyfai.load(filepath)
 
