@@ -249,7 +249,7 @@ class NEWNXXPDFNEXUSKEYS(NexusKeyGroup):
     SAMPLE2_FILEPATH = NexKey('/entry/sample/containers/container_2/file_name')
     SAMPLE2_DATA = NexKey('/entry/sample/containers/container_2/reference_measurement/pe2AD/data',)
 
-    UNIQUE_KEYS = NexKey('/entry/solstice_scan/keys/uniqueKeys')
+    UNIQUE_KEYS = NexKey('/entry/diamond_scan/keys/uniqueKeys')
     ATTENUATOR_TRANSMISSION = NexKey('/entry/instrument/experimental_hutch/f2/attenuator_transmission')
 
 
@@ -307,7 +307,7 @@ class NEWNXXPDFNEXUSKEYSBKG(NEWNXXPDFNEXUSKEYS):
     SAMPLE2_FILEPATH = NexKey('/entry/sample/containers/container_2/file_name')
     SAMPLE2_DATA = NexKey('/entry/sample/containers/container_2/reference_measurement/pe2AD/data',)
 
-    UNIQUE_KEYS = NexKey('/entry/solstice_scan/keys/uniqueKeys')
+    UNIQUE_KEYS = NexKey('/entry/diamond_scan/keys/uniqueKeys')
     ATTENUATOR_TRANSMISSION = NexKey('/entry/instrument/experimental_hutch/f2/attenuator_transmission')
 
 
