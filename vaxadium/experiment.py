@@ -51,6 +51,8 @@ class Experiment:
         self.tmaps_exps = None
         self.simulated_result = None
         self.experimental_result = None
+        self._gain = 0 # these are just stored for the checker
+        self._delta = 0 # these are just stored for the checker
         logging.info('Experiment object created')
 
     @classmethod
@@ -156,12 +158,16 @@ class Experiment:
 
     @staticmethod
     def _subtract_containers(sims_or_dcs, maps):
-        container_attenuation_correction = maps[1, 0]
-        return (sims_or_dcs[0].data
-                - container_attenuation_correction * sims_or_dcs[1].data)
+        if len(sims_or_dcs) == 1:
+            logger.debug('no container to subtract...')
+            return (sims_or_dcs[0].data)
+        else:
+            container_attenuation_correction = maps[1, 0]
+            return (sims_or_dcs[0].data
+                    - container_attenuation_correction * sims_or_dcs[1].data)
 
     def do_simulation_container_subtraction(self, force=False):
-        if not self.simulated_result or force:
+        if self.simulated_result is None or force:
             self.simulated_result = self._subtract_containers(
                         self.simulations,
                         self.tmaps_sims
@@ -176,10 +182,12 @@ class Experiment:
                 )
         logger.info('experimental container subtraction complete')
 
-    def do_simulation_extraction(self, function = 'standard'):
+    def do_simulation_extraction(self, function = 'standard_bounded'):
         self.extractor = fitting.Extraction.from_library(function)
+        #self.extractor = fitting.LinearRegressionExtraction()
+        #self.extractor = fitting.RandomForestExtraction()
         self.extractor.fit(self.simulations[0].tth_chi_r, self.simulated_result)
-        logger.info('Simulation extraction complete, r² = {}'.format(self.extractor.r_squared))
+        #logger.info('Simulation extraction complete, r² = {}'.format(self.extractor.r_squared))
         logger.debug('Simulation extraction complete. ' + str(self.extractor))
 
     def do_interpolation(self):
