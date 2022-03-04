@@ -189,8 +189,8 @@ def scale_experiment(experiment, configuration):
         raise illDefinedExperimentException('no tmaps_exps on experiment')
     if experiment.extractor is None:
         raise illDefinedExperimentException('no extractor object on experiment')
-    if experiment.extractor.r_squared is None:
-        raise illDefinedExperimentException('no successful extractor on experiment')
+    #if experiment.extractor.r_squared is None:
+    #    raise illDefinedExperimentException('no successful extractor on experiment')
 
     # check there are no borked keys in configuration
     allowed_keys = [b for a,b in vars(CONFIGKEYS).items() if not a.startswith('__')]
@@ -206,7 +206,7 @@ def scale_experiment(experiment, configuration):
     for badkey in keys_for_removal:
         del configuration[badkey]
     # lock the dict
-    configuration = LockedDict(configuration)
+    #configuration = LockedDict(configuration)
 
     #interpolate simulation data onto experiment detector
     interpolated = experiment.do_interpolation()
@@ -229,15 +229,23 @@ def scale_experiment(experiment, configuration):
     for dc in experiment.data_collections:
         dc.apply(lambda x: x-experiment.background.data, DKEYS.SUBBAK)
 
-    # calculate / get the transmission maps? and formulate corrections
-    container_attenuation_correction = experiment.tmaps_exps[1,0]
-    sample_attenuation_correction = (experiment.tmaps_exps[0,0]
-                                     * experiment.tmaps_exps[0,1])
+    # calculate / get the transmission maps? and formulate corrections.
+    # case 1 is just a sample and no containers
+    if experiment.n == 1:
+        container_attenuation_correction = np.ones_like(experiment.dc.data)
+        sample_attenuation_correction = experiment.tmaps_exps[0,0,:,:]
 
-    # subtract capillary from sample
-    dcs = experiment.data_collections
-    subcap = dcs[0].data - dcs[1].data * container_attenuation_correction
-    dcs[0].set_new_data(subcap, DKEYS.SUBCAP)
+        experiment.dc.set_new_data(experiment.dc.data.squeeze(), DKEYS.SUBCAP)
+    elif experiment.n == 2:
+        container_attenuation_correction = experiment.tmaps_exps[1,0]
+        sample_attenuation_correction = (experiment.tmaps_exps[0,0]
+                                         * experiment.tmaps_exps[0,1])
+        dcs = experiment.data_collections
+        subcap = dcs[0].data - dcs[1].data * container_attenuation_correction
+        dcs[0].set_new_data(subcap, DKEYS.SUBCAP)
+    else:
+        logger.error('not yet')
+        raise NotImplementedError('not implemented the logic for this yet')
 
     # generically prepare for iteration
     det_trans_corr = 1 - experiment.dc.detector_transmission
@@ -249,7 +257,7 @@ def scale_experiment(experiment, configuration):
     gain = initial_gain
     logger.info('starting refinement of the gain. g0 = {}'.format(initial_gain))
 
-    for ranges in [0.00001, 0.000001, 0.000001, 0.000001, 0.000001]:
+    for ranges in [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001 , 0.000001, 0.000001, 0.000001, 0.000001 ]:
         potential_gains = [gain*(1-ranges), gain*(1+ranges)]
         gain_calculator = two_point_iteration(experiment, potential_gains,
                 q, interpolated, det_trans_corr, sample_attenuation_correction,
@@ -266,10 +274,23 @@ def scale_experiment(experiment, configuration):
         logger.info('fine iteration of gain. gain = {:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}'.format(gain, qsq, k_m, qsq-k_m))
 
     logger.info('Iteration Complete. gain = {}'.format(gain))
+    configuration[CONFIGKEYS.GAIN_RESULT] = gain
+    experiment._gain = gain
+    experiment._delta = qsq-k_m
+
     logger.info('Normalising to {}'.format(configuration[CONFIGKEYS.FSQUARED]))
     foq  = sum_of_f2(q, experiment.sample.material, configuration[CONFIGKEYS.FSQUARED])
+    experiment.dc._data['foq'] = foq
+    # <hack>
+    # TODO make this a non-hack
+    #test2 = experiment.dc.pyfai.integrate1d(experiment.dc._data['test2'], configuration['q'].shape[0], correctSolidAngle = False, unit=pyFAIunits.Q_A, polarization_factor=0.9, radial_range = [configuration['q'][0],configuration['q'][-1]] )
+    #completely_arbitrary_fudge_scale = test2[1].sum()  / foq.sum()
+    #result = result / completely_arbitrary_fudge_scale
+    # </hack>
+    #scaled_result = result / foq / experiment.sample.path_length_canon([0,0,100]) / 10
     scaled_result = result / foq
-    g0_minus_1 = 1 if configuration[CONFIGKEYS.FSQUARED] == FORMFACTORKEYS.SQUAREOFSUMS else g0_minus_one(experiment.sample.material)
+    #g0_minus_1 = 1 if configuration[CONFIGKEYS.FSQUARED] == FORMFACTORKEYS.SQUAREOFSUMS else g0_minus_one(experiment.sample.material)
+    g0_minus_1 = g0_minus_one(experiment.sample.material) if configuration[CONFIGKEYS.FSQUARED] == FORMFACTORKEYS.SQUAREOFSUMS else 1
     scaled = ScaledResult.from_experiment(q, scaled_result, experiment, g0_minus_1)
 
     return scaled
@@ -291,7 +312,7 @@ def two_point_iteration(experiment, gains, q, interpolated, det_trans_corr,
     dy = results[1] - results[0]
     def gain_calculator(qsq):
         result =((qsq - results[0]) * dx/dy) + gains[0]
-        logger.info('calculating new gain of {} for qsq of {}'.format(result, qsq))
+        logger.info('calculating new gain of {} for qsq of {} (dx:{}; dy:{})'.format(result, qsq, dx, dy))
         return result
     return gain_calculator
 
@@ -300,7 +321,7 @@ def iterate(i, experiment, gain, q, interpolated, det_trans_corr,
         sample_attenuation_correction, thomson, k_m, configuration,
         pyfai_inst_npts, pyfai_inst_range):
     #    scale the subcap
-    scaled_real = experiment.dc._data[DKEYS.SUBCAP] / gain
+    scaled_real = experiment.dc._data[DKEYS.SUBCAP] / (gain * 5 * experiment.sample.path_length_canon([0,0,100])/100) # 5 makes the starting value 1e9
 
     #    subtract the interpolated from the data
     subtracted = ((scaled_real - interpolated)
@@ -325,7 +346,7 @@ def iterate(i, experiment, gain, q, interpolated, det_trans_corr,
     qsq_integral = np.trapz(numerator * q**2, x = q)
 
     #    correct the previous scale factor
-    gain = gain + 100 * (qsq_integral - k_m)
+    gain = gain + 10 * (qsq_integral - k_m)
 
     return gain, numerator, qsq_integral
 
