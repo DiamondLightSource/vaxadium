@@ -56,6 +56,13 @@ class ExperimentRunner:
     @classmethod
     def from_configuration_dictionary(cls, config):
         logger.debug('configuration: {}'.format(config))
+        # check there are no erronious empty file paths in the config
+        if config.get('background') == "":
+            raise VaxadiumConfigurationError('background filepath supplied is empty string')
+        for k,v in config.items():
+            if k == CKEYS.SAMPLE or 'container' in k:
+                if v.get('dc') == "":
+                    raise VaxadiumConfigurationError('{} filepath supplied is empty string'.format(k))
         runner = cls(config=config.get('configuration', {}))
         try:
             bkg_fp = config[CKEYS.BACKGROUND]
@@ -211,6 +218,8 @@ class ExperimentRunner:
 
     def run(self):
         logger.info('running...')
+        # check the background is present
+
         if self.experiment is None:
             logger.warning('no experiment constructed, creating..')
             self.construct_experiment()
