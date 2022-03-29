@@ -128,16 +128,28 @@ class ExperimentRunner:
             with open(self._diagnostics_filepath, 'w') as f:
                 f.write(json.dumps(self._diagnostics_results, indent=4))
 
-    def print_diagnostics_results(self, verbose=False):
+    def _format_diagnostics_results(self, verbose=False):
         icons = ['✓', '!!', 'XXX']
+        lines = []
         for t in self._diagnostics_results:
             if t['level'] == -1:
                 continue
             if verbose:
-                print('{:5} | {:100} \n{}'.format(icons[t['level']], t['text'], t['summary']))
+                lines.append('{:5} | {:100} \n{}'.format(icons[t['level']], t['text'], t['summary']))
             else:
-                print('{:5} | {:100}'.format(icons[t['level']], t['text']))
-                
+                lines.append('{:5} | {:100}'.format(icons[t['level']], t['text']))
+        return lines
+
+    def print_diagnostics_results(self, verbose=False):
+        lines = self._format_diagnostics_results(verbose)
+        for l in lines:
+            print(l)
+
+    def log_diagnostics_results(self, verbose=False):
+        lines = self._format_diagnostics_results(verbose)
+        for l in lines:
+            logger.info(l)
+
     def _add_dc_and_sim(self, dict_of_paths, k='', load_data=False):
         """ This method exists so that the similation and data collection can
         be added together. This is necessary because the sim has no concept of
