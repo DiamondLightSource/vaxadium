@@ -36,6 +36,7 @@ setup(
         'console_scripts': [
             'vaxadium.macros =vaxadium.cli_macros:main',
             'vaxadium.dls =vaxadium.cli_dls:main',
+            'vaxadium.atom_density =vaxadiu,cli_density:main'
         ],
     },
     install_requires=requirements,
