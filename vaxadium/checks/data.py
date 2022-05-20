@@ -20,6 +20,7 @@ def _datacheck(experiment):
     similarities =  d / norm / norm.T
     np.fill_diagonal(similarities, 0)
     names = ['sample'] + ['container{}'.format(i) for i in range(len(data)-2)] + ['background']
+    s_all = []
     s = []
     template = '{:>12} : {:12.2f} {}'
     s.append('==========================================================')
@@ -32,6 +33,11 @@ def _datacheck(experiment):
         else:
             s.append(template.format(n,ti,''))
 
+    s.append('----------------------------------------------------------')
+    s.append(' Methodology')
+    s.append(' Integrals are calculated using numpy.trapz.')
+    s_all.append(s)
+    s = []
     s.append('==========================================================')
     s.append(' Negative intensities')
     s.append('----------------------------------------------------------')
@@ -39,24 +45,39 @@ def _datacheck(experiment):
     s.append('               difference : number of negative intensities')
     for i, n in enumerate(negative_diff_count):
         s.append(template.format('{} - {}'.format(names[i],names[i+1]),n ))
+    s.append('----------------------------------------------------------')
+    s.append(' Methodology')
+    s.append(' Negative intensities are calculated as the number of histogram (Q)')
+    s.append('  bins in which there is a negative residual when subtracting the outer')
+    s.append('  dataset. For a typical powder in a capillary with a background')
+    s.append('  scenario, we simply subtract the capillary from the sample and')
+    s.append('  the background from the capillary')
+    s_all.append(s)
+    s =[]
     s.append('==========================================================')
     s.append(' Background differences' )
     s.append('----------------------------------------------------------')
     s.append('{} '.format(bkg_differences))
-
+    s_all.append(s)
+    s.append('----------------------------------------------------------')
+    s.append(' Methodology')
+    s.append(' Background difference is the np.trapz difference between each of the')
+    s.append('  non-background datasets and the background data.')
+    s = []
     s.append('==========================================================')
     s.append(' Similarity of data' )
     s.append('----------------------------------------------------------')
-    s.append('{} '.format(similarities))
+    template = '{:>10} ' + '{:10.5f} ' * len(names)
+    ttemplate = '{:>10} ' * (len(names) + 1)
+    s.append(ttemplate.format(*([''] + names)))
+    for i in range(len(names)):
+        s.append(template.format(*([names[i]] + list(similarities[i]))))
+    s.append('----------------------------------------------------------')
     s.append(' Methodology')
-    s.append(' Integrals are calculated using numpy.trapz.')
-    s.append(' Negative intensities are calculated as the number of histogram (Q) bins in which')
-    s.append('  there is a negative residual when subtracting the outer dataset. For a typical')
-    s.append('  powder in a capillary with a background scenario, we simply subtract the capillary')
-    s.append('  from the sample and the background from the capillary')
     s.append(' Similarities use a cosine distance.')
+    s_all.append(s)
     output = {
-            'string' : s,
+            'string' : s_all,
             'trap_integral': trap_integral,
             'integral_diffs' : integral_diffs,
             'negative_diff_count' : negative_diff_count,
@@ -81,7 +102,7 @@ class AbsoluteIntensityChecker(Checker):
         elif any([x<1000 for x in trap_integral]):
             self.level = 1
             self.text = 'One or more of the data have very few counts'
-        self._set_summary_from_list_of_lines(checkdata['string'])
+        self._set_summary_from_list_of_lines(checkdata['string'][0])
 
 class DataSimilarityChecker(Checker):
     def __init__(self):
@@ -99,7 +120,7 @@ class DataSimilarityChecker(Checker):
         elif (checkdata['similarities']>0.99).any():
             self.level = 1
             self.text = 'One or more of the data have high cosine similarity (>0.99)'
-        self._set_summary_from_list_of_lines(checkdata['string'])
+        self._set_summary_from_list_of_lines(checkdata['string'][2] + checkdata['string'][3])
 
 class DataOverlapChecker(Checker):
     def __init__(self):
@@ -115,7 +136,7 @@ class DataOverlapChecker(Checker):
         elif any([x>30 for x in negative_diff_count]):
             self.level = 1
             self.text = 'One or more of the data are somewhat overlapping'
-        self._set_summary_from_list_of_lines(checkdata['string'])
+        self._set_summary_from_list_of_lines(checkdata['string'][1])
 
 class PercentageSignalChecker(Checker):
     def __init__(self):
@@ -135,4 +156,4 @@ class PercentageSignalChecker(Checker):
             elif percentage < 15:
                 self.level = 1
                 self.text = 'A large proportion ({:.1f}%) of the sample signal is not from the sample'.format(100-percentage)
-        self._set_summary_from_list_of_lines(checkdata['string'])
+        self._set_summary_from_list_of_lines(checkdata['string'][0])
