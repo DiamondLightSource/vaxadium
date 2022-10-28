@@ -33,25 +33,27 @@ def get_config_from_file(filepath):
 class ExperimentRunner:
     def __init__(self,
                  nxs_file = None,
-                 simulations = [],
+                 simulations = None,
                  background = None,
-                 data_collections = [],
-                 components = [],
-                 transmission_maps = [],
-                 config = {}
+                 data_collections = None,
+                 components = None,
+                 transmission_maps = None,
+                 config = dict()
                  ):
         self.nxs = nxs_file
-        self.simulations = simulations
+        self.simulations = simulations or []
         self.background = background
-        self.data_collections = data_collections
-        self.components = components
-        self.transmission_maps = transmission_maps
+        self.data_collections = data_collections or []
+        self.components = components or []
+        self.transmission_maps = transmission_maps or []
         self.configuration = {**defaultconfig, **config}
         self.experiment = None
         self._output_filepath = None
         self._outputs = default_outputs
         self._diagnostics_filepath = ""
         self._diagnostics_results = list()
+        self.n_pixels_for_tmaps = 20
+        self.n_voxels_for_tmaps = 64
 
     @classmethod
     def from_configuration_dictionary(cls, config):
@@ -221,7 +223,7 @@ class ExperimentRunner:
         # and photoins and solid angle, having had the equivalent capillary sim subtracted from it. should perhaps
         # also correct the simulation for self-attenuation before extraction... #TODO think about this!
 
-        self.experiment.calc_transmission_maps(n_pixels=20, falsify=False)
+        self.experiment.calc_transmission_maps(n_pixels=self.n_pixels_for_tmaps,n_voxels=self.n_voxels_for_tmaps, falsify=False)
         self.experiment.do_simulation_preprocess()
         self.experiment.do_simulation_container_subtraction(force=force)
         self.experiment.do_simulation_extraction()

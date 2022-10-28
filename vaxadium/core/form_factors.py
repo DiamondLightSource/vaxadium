@@ -8,7 +8,7 @@ import xraylib
 import math
 import numpy as np
 
-from vaxadium.configuration import FORMFACTORKEYS
+from vaxadium.configuration import FORMFACTORKEYS, VaxadiumConfigurationError
 
 def sum_of_f2(q, material, mode = 'sum_of_squares'):
     atom_data = xraylib.CompoundParser(material)
@@ -28,6 +28,8 @@ def sum_of_f2(q, material, mode = 'sum_of_squares'):
         result = sum_squared_fs
     elif mode == FORMFACTORKEYS.SQUAREOFSUMS:
         result = sum_fs * sum_fs
+    else:
+        raise VaxadiumConfigurationError(f'Unrecognised normalisation mode: {mode}')
 
     return result
 
