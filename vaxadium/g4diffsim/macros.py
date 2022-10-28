@@ -34,6 +34,7 @@ class G4PhysicsMacro(G4Macro):
         self.lines['rayleigh']      = ['{livermore}/rayleighscattering', [True]  ]
         self.lines['fluorescence']  = ['{gamma}/fluorescence',           [True]  ]
         self.lines['refraction']    = ['{gamma}/refraction',             [False] ]
+        self.lines['cuts']          = ['{gamma}/cuts',                   [10, "um"] ]
 
 class G4MaterialsMacro(G4Macro):
     def __init__(self):
@@ -113,6 +114,8 @@ class G4DetectorMacro(G4Macro):
         self.lines['bins']              = ['{diffraction}/bins', [n_energy_bins]]
         self.lines['max_energy']        = ['{diffraction}/maxenergy', [max_energy, 'keV']]
         self.lines['distance']          = ['{diffraction}/distance', [distance, 'cm']]
+        self.lines['shape']             = ['{diffraction}/shape', ['flat']]
+
     def addDiffractionDetectorFromDict(self,metadata):
         #Need to convert units in some cases
         distance_cm = convert_units(metadata['distance'], 100)

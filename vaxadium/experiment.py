@@ -3,6 +3,7 @@ import json
 import logging
 from pathlib import Path
 import time
+from copy import deepcopy
 
 from vaxadium.transmission.transmission_map import TransmissionMap
 from vaxadium.g4diffsim import fitting
@@ -101,8 +102,8 @@ class Experiment:
         return [self.background] + self.data_collections
 
     @staticmethod
-    def _map_transmission(sims_or_dcs, components, n_pixels, falsify=False):
-        tmaps_obj = TransmissionMap({"n_pixels" : [n_pixels, n_pixels]})
+    def _map_transmission(sims_or_dcs, components, n_pixels, n_voxels, falsify=False):
+        tmaps_obj = TransmissionMap({"n_pixels" : [n_pixels, n_pixels], "n_voxels" : n_voxels})
         t = sims_or_dcs[0]
         [component.add_beam(t.beam) for component in components]
         if not falsify:
@@ -121,18 +122,22 @@ class Experiment:
     def dc(self):
         return self.data_collections[0]
 
-    def calc_transmission_maps(self, n_pixels=50, falsify=False):
+    def calc_transmission_maps(self, n_pixels=50, n_voxels=64, falsify=False):
         t0 = time.time()
+        fake_bodge_components = deepcopy(self.components)
+        fake_bodge_components[0].volume_fraction = 1
         self.tmaps_sims = self._map_transmission(
                 self.simulations,
-                self.components,
+                fake_bodge_components,
                 n_pixels,
+                n_voxels,
                 falsify,
                 )
         self.tmaps_exps = self._map_transmission(
                 self.data_collections,
                 self.components,
                 n_pixels,
+                n_voxels,
                 falsify,
                 )
         proc_time = (time.time()-t0)*1000
@@ -157,20 +162,28 @@ class Experiment:
             self.background.pyfai = self.data_collections[0].pyfai
 
     @staticmethod
-    def _subtract_containers(sims_or_dcs, maps):
+    def _subtract_containers(sims_or_dcs, maps, also_correct_attenuation = False):
         if len(sims_or_dcs) == 1:
             logger.debug('no container to subtract...')
-            return (sims_or_dcs[0].data)
+            if also_correct_attenuation:
+                return sims_or_dcs[0].data / maps[0,0]
+            else:
+                return (sims_or_dcs[0].data)
         else:
             container_attenuation_correction = maps[1, 0]
-            return (sims_or_dcs[0].data
-                    - container_attenuation_correction * sims_or_dcs[1].data)
+            thing = (sims_or_dcs[0].data
+                        - container_attenuation_correction * sims_or_dcs[1].data)
+            if also_correct_attenuation:
+                return thing / maps[0,0] / maps[0,1]
+            else:
+                return thing
 
     def do_simulation_container_subtraction(self, force=False):
         if self.simulated_result is None or force:
             self.simulated_result = self._subtract_containers(
                         self.simulations,
-                        self.tmaps_sims
+                        self.tmaps_sims,
+                        True
                         )
             logger.info('simulation container subtraction complete')
 
@@ -196,7 +209,8 @@ class Experiment:
         # apply the scaling to put into differential scattering cross section
         sample = self.components[0]
         sample_length_m = sample.path_length_canon([0,0,100]) / 100 # returns cm
-        sample_rho = atom_number_density(sample.material, sample.density*sample.volume_fraction)
+        #sample_rho = atom_number_density(sample.material, sample.density*sample.volume_fraction)
+        sample_rho = atom_number_density(sample.material, sample.density)
         scaled = (interpolated
                   / sample_length_m
                   / sample_rho

@@ -105,7 +105,7 @@ class Geant4MacrosSerializer(DummySerializer):
             materials.addMaterial(
                     material_name,
                     self._current_object[KEYS.SAMPLEn_ATOMS.format(i)],
-                    self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude,
+                    self._current_object[KEYS.SAMPLEn_DENSITY.format(i)].to('g / cm ** 3').magnitude * self._current_object[KEYS.SAMPLEn_VOLUME_FRACTION.format(i)],
                     self._current_object[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)]
                     )
             #reverse the order from outer, inner, length to inner, outer, length

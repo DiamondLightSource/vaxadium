@@ -18,8 +18,8 @@ class TransmissionMap(object):
         '''
         Constructor
         '''
-        if ("n_pixels" in params):
-            self.n_pixels = params["n_pixels"]
+        self.n_pixels = params.get("n_pixels", [20,20])
+        self.n_voxels = params.get("n_voxels", 64)
 
     def calculate_single_map(self, scatterer, attenuator, beam, target_directions):
         # The output array has the same shape as the first two dimensions of the target_directions array
@@ -34,8 +34,9 @@ class TransmissionMap(object):
 
         return transmission_map
 
-    def calculate(self, components, beam, detector, n_voxels = 64):
+    def calculate(self, components, beam, detector):
         t0 = time.time()
+        n_voxels = self.n_voxels
         logger.info('starting calculation with {} voxels'.format(n_voxels))
         n_components = len(components)
         if hasattr(self, "n_pixels"):
