@@ -1,0 +1,10 @@
+name: /tmp/vaxadiumdev
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python
+  - pre-commit
+  - hatch
+  - xraylib
+prefix: /tmp/vaxadiumdev
