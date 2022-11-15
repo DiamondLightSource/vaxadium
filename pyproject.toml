@@ -74,6 +74,9 @@ dependencies = [
   "pytest-mock",
 ]
 
+[[tool.hatch.envs.testing.matrix]]
+python = ["py39", "py310"]
+
 [tool.hatch.envs.testing.scripts]
 cov = "pytest --cov-report=term-missing --cov-config=pyproject.toml --cov=vaxadium --cov=tests"
 no-cov = "cov --no-cov"
