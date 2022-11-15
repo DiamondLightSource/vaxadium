@@ -1,25 +1,20 @@
 import json
 import logging
-import time
-from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-
 from vaxadium.checks import run_diagnostics_checks
-from vaxadium.configuration import (CKEYS, VaxadiumConfigurationError,
-                                    defaultconfig)
-from vaxadium.constants import (NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS,
-                                NEWNXXPDFNEXUSKEYSBKG)
+from vaxadium.configuration import CKEYS, VaxadiumConfigurationError, defaultconfig
+from vaxadium.constants import NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS, NEWNXXPDFNEXUSKEYSBKG
 from vaxadium.experiment import Experiment
-from vaxadium.g4diffsim import fitting
-from vaxadium.io.nexus_reader import (NexusReaderPyFAI, NexusReaderPyFAISample,
-                                      NxxpdfReader)
+from vaxadium.io.nexus_reader import (
+    NexusReaderPyFAI,
+    NexusReaderPyFAISample,
+    NxxpdfReader,
+)
 from vaxadium.io.outputs import default_outputs
 from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
 from vaxadium.processors import FourierTransformer, TopHatter
 from vaxadium.scaler import ScaledResultsCollection, scale_experiment
-from vaxadium.transmission.transmission_map import TransmissionMap
 
 logger = logging.getLogger(__name__)
 
@@ -128,12 +123,12 @@ class ExperimentRunner:
         self._output_filepath = Path(filepath)
 
     def set_diagnostics_file(self, filepath):
-        """diagnostics filepath will be a json file in which the diagnostics will be saved."""
+        """json file in which the diagnostics will be saved."""
         if filepath:
             self._diagnostics_filepath = Path(filepath)
 
     def do_diagnostics_checks(self):
-        """grab all the checkers and run against the current experiment, then dump contents into file"""
+        """run checkers against the current experiment, then dump contents into file"""
         logger.debug("running diagnostics")
         diagnostics_header = {"level": -1, "filepath": str(self.nxs.filename)}
         self._diagnostics_results = [diagnostics_header] + run_diagnostics_checks(
@@ -167,13 +162,13 @@ class ExperimentRunner:
 
     def print_diagnostics_results(self, verbose=False):
         lines = self._format_diagnostics_results(verbose)
-        for l in lines:
-            print(l)
+        for line in lines:
+            print(line)
 
     def log_diagnostics_results(self, verbose=False):
         lines = self._format_diagnostics_results(verbose)
-        for l in lines:
-            logger.info(l)
+        for line in lines:
+            logger.info(line)
 
     def _add_dc_and_sim(self, dict_of_paths, k="", load_data=False):
         """This method exists so that the similation and data collection can
@@ -219,6 +214,7 @@ class ExperimentRunner:
             logger.error("Incomplete data collection metadata in {}".format(dc_fp))
 
         # get the sim filepath from the dict
+        sim_fp = None
         try:
             sim_fp = dict_of_paths[CKEYS.SIMULATION]
         except KeyError:
@@ -237,21 +233,26 @@ class ExperimentRunner:
             self.simulations += [sim]
         except Exception as e:
             logger.error(
-                "There was an uncaught error reading the simulation data from {}: {}".format(
-                    sim_fp, e
+                (
+                    "There was an uncaught error reading the simulation data "
+                    "from {}: {}".format(sim_fp, e)
                 )
             )
 
         return dc_nxs
 
     def prepare_to_run(self, force=False):
-        # prepare to call run. This mostly involves getting the extracted numbers, calculating the tmaps, etc
-        # every axtion of this function is checked by an assert in the scale_experimebnt fuicntions
+        """
+        prepare to call run. This mostly involves getting the extracted numbers,
+        calculating the tmaps, etc every axtion of this function is checked by an
+        assert in the scale_experimebnt fuicntions (it should not be, obvs)
 
-        # recall that the thing you want to fit is the sample sim, having been correcrted for detector effects
-        # and photoins and solid angle, having had the equivalent capillary sim subtracted from it. should perhaps
-        # also correct the simulation for self-attenuation before extraction... #TODO think about this!
-
+        recall that the thing you want to fit is the sample sim, having been
+        correcrted for detector effects and photoins and solid angle, having had the
+        equivalent capillary sim subtracted from it. should perhaps
+        also correct the simulation for self-attenuation before extraction...
+        #TODO think about this!
+        """
         self.experiment.calc_transmission_maps(
             n_pixels=self.n_pixels_for_tmaps,
             n_voxels=self.n_voxels_for_tmaps,
