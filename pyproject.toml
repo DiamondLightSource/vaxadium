@@ -87,6 +87,7 @@ dependencies = [
     "black",
     "isort",
     "flake8",
+    "Flake8-pyproject",
 ]
 
 [tool.hatch.envs.style.scripts]
@@ -112,3 +113,9 @@ exclude_lines = [
   "no cov",
   "if __name__ == .__main__.:",
 ]
+
+[tool.flake8]
+max-line-length = 88
+
+[tool.isort]
+profile = "black"
