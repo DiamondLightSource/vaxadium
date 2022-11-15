@@ -94,7 +94,7 @@ class Attenuator(object):
         return math.exp(-self.mu * path_length)
 
     """
-        Path length of the beam from infinity to the specified point in the given direction.
+        Path length from infinity to the specified point in the given direction.
     """
 
     def path_length_2d(self, coords, direction):
