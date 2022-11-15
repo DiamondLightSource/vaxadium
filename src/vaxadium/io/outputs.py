@@ -2,7 +2,6 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-import h5py as h5
 import numpy as np
 
 from vaxadium.configuration import AXISKEYS, MAX_NXS_SHAPE
