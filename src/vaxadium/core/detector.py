@@ -42,7 +42,8 @@ class Detector(object):
         if KEYS.DETECTOR_ORIGIN in params:
             self.origin = np.array(params[KEYS.DETECTOR_ORIGIN])
 
-        # Basis vectors: uk is the normal, pointing out of the sensitive side of the detector plane
+        # Basis vectors: uk is the normal, pointing out of the sensitive side
+        # of the detector plane
         if KEYS.DETECTOR_UK in params:
             self.uk = np.array(params[KEYS.DETECTOR_UK])
         # ui is the direction of increasing x pixel index
@@ -102,7 +103,8 @@ class Detector(object):
         position = self.get_pixel_position(math.trunc(i) + 0.5, math.trunc(j) + 0.5)
         return self.angular_projection_from_position(position)
 
-    # Angular projection of an element parallel to the detector at the given vector position
+    # Angular projection of an element parallel to the detector at the given vector
+    # position
     def angular_projection_from_position(self, position):
         distance = np.sqrt(position.dot(position))
         angular_projection = (
@@ -110,12 +112,14 @@ class Detector(object):
         )  # negate because uk points out of the detection plane
         return angular_projection
 
-    # Path length of a ray passing through the detector at this point, having been scattered at the origin
+    # Path length of a ray passing through the detector at this point, having been
+    # scattered at the origin
     def detector_thickness_from_origin(self, i, j):
         angular_projection = self.angular_projection(i, j)
         return self.thickness / angular_projection
 
-    # Areal density (g/cm²) of detector material encountered by a ray scattered from the origin to detector coordinates i,j
+    # Areal density (g/cm²) of detector material encountered by a ray scattered
+    # from the origin to detector coordinates i,j
     def detector_projected_areal_density_from_origin(self, i, j):
         return self.density * self.detector_thickness_from_origin(i, j) / 10
 
