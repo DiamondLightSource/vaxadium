@@ -1,11 +1,15 @@
-from vaxadium.io.serializers import (AttenuatorsSerializer,
-                                     BackgroundSerializer, BeamSerializer,
-                                     DataCollectionsSerializer,
-                                     DetectorSerializer, DummySerializer,
-                                     ExperimentSerializer,
-                                     Geant4MacrosSerializer, PyFAISerializer,
-                                     ScaledExperimentCollectionSerializer,
-                                     SimulationSerializer)
+from vaxadium.io.serializers import (
+    AttenuatorsSerializer,
+    BackgroundSerializer,
+    BeamSerializer,
+    DataCollectionsSerializer,
+    DetectorSerializer,
+    DummySerializer,
+    Geant4MacrosSerializer,
+    PyFAISerializer,
+    ScaledExperimentCollectionSerializer,
+    SimulationSerializer,
+)
 
 
 class NexusSerializer:
@@ -49,7 +53,6 @@ factory.register_format(SERIALIZERS.DETECTOR, DetectorSerializer)
 factory.register_format(SERIALIZERS.ATTENUATORS, AttenuatorsSerializer)
 factory.register_format(SERIALIZERS.DUMMY, DummySerializer)
 factory.register_format(SERIALIZERS.G4DIFFSIM, Geant4MacrosSerializer)
-factory.register_format(SERIALIZERS.EXPERIMENT, ExperimentSerializer)
 factory.register_format(SERIALIZERS.SIMULATION, SimulationSerializer)
 factory.register_format(SERIALIZERS.PYFAI, PyFAISerializer)
 factory.register_format(SERIALIZERS.DATACOLLECTIONS, DataCollectionsSerializer)
