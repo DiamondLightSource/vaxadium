@@ -10,7 +10,10 @@ from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
 
 
 def main():
-    text = "extract the relevant information from an nxxpdf nexus file and creates a mac file for g4diffsim"
+    text = (
+        "extract the relevant information from an nxxpdf nexus "
+        "file and creates a mac file for g4diffsim"
+    )
 
     parser = argparse.ArgumentParser(description=text)
     parser.add_argument(
