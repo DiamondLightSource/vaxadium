@@ -40,7 +40,8 @@ class Checker(object):
         except Exception as e:
             logging.error(e)
             raise DiagnosticsCheckError(
-                "there was a problem running one of the diagnostics checks ({}): {}".format(
-                    self.__class__.__name__, e
+                (
+                    "there was a problem running one of the diagnostics "
+                    "checks ({}): {}".format(self.__class__.__name__, e)
                 )
             )
