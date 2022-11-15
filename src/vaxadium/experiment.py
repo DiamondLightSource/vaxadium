@@ -1,13 +1,10 @@
-import json
 import logging
 import time
 from copy import deepcopy
-from pathlib import Path
 
 import numpy as np
 
 from vaxadium.constants import PHYSICAL
-from vaxadium.data_descriptors import Background, DataCollection, Simulation
 from vaxadium.g4diffsim import fitting
 from vaxadium.physics import atom_number_density
 from vaxadium.transmission.transmission_map import TransmissionMap
@@ -27,8 +24,8 @@ class Experiment:
 
 
     TO BE EXPLICIT:
-    an experiment is multiple data collections by definition, since there's a basckground etc
-    so each (what was componment) is actually a data collection?
+    an experiment is multiple data collections by definition, since there's a
+    basckground etc so each (what was componment) is actually a data collection?
 
 
     """
@@ -41,7 +38,8 @@ class Experiment:
         background,
         transmission_maps=None,
     ):
-        """the zeroth component is the  innermost. therfore a sample with no container will be :
+        """the zeroth component is the  innermost. therfore a sample with no container
+        will be :
             components = [powder]
             data_collections = [sample]
         and with 1:
@@ -213,10 +211,7 @@ class Experiment:
 
     def do_simulation_extraction(self, function="standard_bounded"):
         self.extractor = fitting.Extraction.from_library(function)
-        # self.extractor = fitting.LinearRegressionExtraction()
-        # self.extractor = fitting.RandomForestExtraction()
         self.extractor.fit(self.simulations[0].tth_chi_r, self.simulated_result)
-        # logger.info('Simulation extraction complete, r² = {}'.format(self.extractor.r_squared))
         logger.debug("Simulation extraction complete. " + str(self.extractor))
 
     def do_interpolation(self):
@@ -225,7 +220,6 @@ class Experiment:
         # apply the scaling to put into differential scattering cross section
         sample = self.components[0]
         sample_length_m = sample.path_length_canon([0, 0, 100]) / 100  # returns cm
-        # sample_rho = atom_number_density(sample.material, sample.density*sample.volume_fraction)
         sample_rho = atom_number_density(sample.material, sample.density)
         scaled = (
             interpolated
