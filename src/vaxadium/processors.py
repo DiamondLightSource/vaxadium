@@ -9,8 +9,12 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from vaxadium.configuration import AXISKEYS, CONFIGKEYS
-from vaxadium.core.fourier import (FT_qtor, FT_qtor_Lorch, FT_rtoq,
-                                   topHatConvolutionSubtraction)
+from vaxadium.core.fourier import (
+    FT_qtor,
+    FT_qtor_Lorch,
+    FT_rtoq,
+    topHatConvolutionSubtraction,
+)
 
 logger = logging.getLogger(__name__)
 
