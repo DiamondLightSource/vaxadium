@@ -8,7 +8,7 @@ import math
 
 class Direction(object):
     """
-    A class to auto-convert between coordinates and angular representations of scattering directions
+    A class to convert between coordinates and angular scattering directions
     """
 
     def __init__(self, params):
