@@ -6,25 +6,15 @@ Vaxadium
 .. image:: https://img.shields.io/pypi/v/vaxadium.svg
         :target: https://pypi.python.org/pypi/vaxadium
 
-.. image:: https://img.shields.io/travis/fer45166/vaxadium.svg
-        :target: https://travis-ci.com/fer45166/vaxadium
-
-.. image:: https://readthedocs.org/projects/vaxadium/badge/?version=latest
-        :target: https://vaxadium.readthedocs.io/en/latest/?badge=latest
-        :alt: Documentation Status
-
-
-.. image:: https://pyup.io/repos/github/fer45166/vaxadium/shield.svg
-     :target: https://pyup.io/repos/github/fer45166/vaxadium/
-     :alt: Updates
-
+.. image:: https://github.com/DiamondLightSource/vaxadium/actions/workflows/deploy-release.yml/badge.svg
+        :target: https://github.com/DiamondLightSource/vaxadium/actions/workflows/deploy-release.yml)
 
 
 Vaxadium uses simulations to normalise x-ray scattering data. 
 
 
 * Free software: BSD license
-* Documentation: https://vaxadium.readthedocs.io.
+* Documentation: https://DiamondLightSource.github.io/vaxadium/
 
 
 Features
