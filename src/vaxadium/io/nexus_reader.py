@@ -1,15 +1,18 @@
-from functools import singledispatch
 import logging
+from functools import singledispatch
 from pathlib import Path
+
 import h5py
 import numpy as np
 import xraylib
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from pyFAI.detectors import Detector as PDetector
-from ..constants import KEYS, PHYSICAL
-from vaxadium.core.units import Q_
-from vaxadium.constants import NexKey
+
 from vaxadium.configuration import VaxadiumException
+from vaxadium.constants import NexKey
+from vaxadium.core.units import Q_
+
+from ..constants import KEYS, PHYSICAL
 
 logger = logging.getLogger(__name__)
 

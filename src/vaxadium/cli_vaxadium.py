@@ -1,8 +1,9 @@
 """Console script for vaxadium."""
 import argparse
 import sys
-from vaxadium.runner import ExperimentRunner
+
 from vaxadium.logging_setup import add_logging_handlers
+from vaxadium.runner import ExperimentRunner
 
 
 def main():

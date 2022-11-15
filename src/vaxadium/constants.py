@@ -11,6 +11,7 @@ from abc import ABC, abstractmethod
 
 from vaxadium.core.units import Q_, QA_
 
+
 # Physical Constants
 class PHYSICAL:
     ELECTRON_RADIUS = Q_(2.8179403227e-15, "m")

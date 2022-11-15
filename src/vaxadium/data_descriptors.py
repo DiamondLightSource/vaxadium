@@ -1,12 +1,13 @@
-import numpy as np
-import xraylib
 import logging
 import time
 
-from vaxadium.transmission.transmission_map import TransmissionMap
+import numpy as np
+import xraylib
+
+from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.g4diffsim import fitting
 from vaxadium.g4diffsim.fitting import Extraction
-from vaxadium.constants import DATAKEYS as DKEYS
+from vaxadium.transmission.transmission_map import TransmissionMap
 
 logger = logging.getLogger(__name__)
 

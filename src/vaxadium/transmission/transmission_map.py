@@ -3,10 +3,11 @@ Created on 22 Oct 2018
 
 @author: Timothy Spain
 """
-import numpy as np
-import scipy.interpolate
 import logging
 import time  # TODO remove thisn
+
+import numpy as np
+import scipy.interpolate
 
 logger = logging.getLogger(__name__)
 

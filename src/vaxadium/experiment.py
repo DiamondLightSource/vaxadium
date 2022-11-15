@@ -1,15 +1,16 @@
-import numpy as np
 import json
 import logging
-from pathlib import Path
 import time
 from copy import deepcopy
+from pathlib import Path
 
-from vaxadium.transmission.transmission_map import TransmissionMap
-from vaxadium.g4diffsim import fitting
-from vaxadium.data_descriptors import Background, DataCollection, Simulation
-from vaxadium.physics import atom_number_density
+import numpy as np
+
 from vaxadium.constants import PHYSICAL
+from vaxadium.data_descriptors import Background, DataCollection, Simulation
+from vaxadium.g4diffsim import fitting
+from vaxadium.physics import atom_number_density
+from vaxadium.transmission.transmission_map import TransmissionMap
 
 logger = logging.getLogger(__name__)
 

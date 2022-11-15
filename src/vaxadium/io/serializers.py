@@ -1,27 +1,20 @@
-import numpy as np
 import logging
 
-from pyFAI.detectors import Detector as PDetector
+import numpy as np
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
+from pyFAI.detectors import Detector as PDetector
 
-from vaxadium.transmission import Beam
-from vaxadium.transmission import Attenuator
-from vaxadium.core.detector import Detector
-from vaxadium.constants import KEYS
-from vaxadium.g4diffsim.macros import (
-    G4BeamMacro,
-    G4DetectorMacro,
-    G4MaterialsMacro,
-    G4PhysicsMacro,
-    G4SampleMacro,
-    G4BeamMacro,
-    G4WorldMacro,
-)
-from vaxadium.experiment import Experiment
-from vaxadium.data_descriptors import Background, Simulation, DataCollection
 from vaxadium import defaults
-from vaxadium.scaler import ScaledResultsCollection
 from vaxadium.axes import Axis
+from vaxadium.constants import KEYS
+from vaxadium.core.detector import Detector
+from vaxadium.data_descriptors import Background, DataCollection, Simulation
+from vaxadium.experiment import Experiment
+from vaxadium.g4diffsim.macros import (G4BeamMacro, G4DetectorMacro,
+                                       G4MaterialsMacro, G4PhysicsMacro,
+                                       G4SampleMacro, G4WorldMacro)
+from vaxadium.scaler import ScaledResultsCollection
+from vaxadium.transmission import Attenuator, Beam
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,8 @@
 import numpy as np
+
+from vaxadium.checks import Checker
 from vaxadium.constants import PHYSICAL
 from vaxadium.core.units import Q_
-from vaxadium.checks import Checker
 
 
 class CalibrationChecker(Checker):

@@ -3,18 +3,14 @@ Created on 14 May 2019
 
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 """
-from abc import ABC, abstractmethod
 import logging
+from abc import ABC, abstractmethod
 
 import numpy as np
 
-from vaxadium.core.fourier import (
-    FT_qtor_Lorch,
-    topHatConvolutionSubtraction,
-    FT_rtoq,
-    FT_qtor,
-)
-from vaxadium.configuration import CONFIGKEYS, AXISKEYS
+from vaxadium.configuration import AXISKEYS, CONFIGKEYS
+from vaxadium.core.fourier import (FT_qtor, FT_qtor_Lorch, FT_rtoq,
+                                   topHatConvolutionSubtraction)
 
 logger = logging.getLogger(__name__)
 

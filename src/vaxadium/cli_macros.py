@@ -3,10 +3,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from vaxadium.io.nexus_reader import NexusReaderSample
 from vaxadium.constants import NEWNXXPDFNEXUSKEYS
-from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
 from vaxadium.g4diffsim.macro_maker import save_macro_file
+from vaxadium.io.nexus_reader import NexusReaderSample
+from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
 
 
 def main():

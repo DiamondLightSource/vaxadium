@@ -4,12 +4,12 @@ Created on 22 Oct 2018
 @author: Timothy Spain
 """
 import math
-import numpy as np
 
+import numpy as np
 import xraylib
 
-from .scatterer import CylindricalScatterer
 from ..constants import KEYS
+from .scatterer import CylindricalScatterer
 
 
 class Attenuator(object):

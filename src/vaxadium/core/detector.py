@@ -3,9 +3,9 @@ Created on 7 Nov 2018
 
 @author: Timothy Spain
 """
-import numpy as np
 import math
 
+import numpy as np
 import xraylib
 
 from ..constants import KEYS

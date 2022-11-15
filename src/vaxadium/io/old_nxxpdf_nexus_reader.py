@@ -5,9 +5,10 @@ import numpy as np
 import xraylib
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 
-from .nexus_reader import VanillaNexusReader
-from ..constants import J15NXS, KEYS
 from vaxadium.core.units import Q_
+
+from ..constants import J15NXS, KEYS
+from .nexus_reader import VanillaNexusReader
 
 logger = logging.getLogger(__name__)
 

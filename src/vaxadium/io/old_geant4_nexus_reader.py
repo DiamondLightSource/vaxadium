@@ -1,9 +1,11 @@
 import numpy as np
 import xraylib
 from pyFAI.detectors import Detector as PDetector
-from .nexus_reader import VanillaNexusReader
-from ..constants import G4NXS, KEYS, NEWG4NEXUSKEYS
+
 from vaxadium.core.units import Q_
+
+from ..constants import G4NXS, KEYS, NEWG4NEXUSKEYS
+from .nexus_reader import VanillaNexusReader
 
 
 class G4NexusReader(VanillaNexusReader):

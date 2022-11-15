@@ -1,25 +1,25 @@
 import json
-from dataclasses import dataclass
 import logging
-from pathlib import Path
 import time
+from dataclasses import dataclass
+from pathlib import Path
+
 import numpy as np
 
-from vaxadium.transmission.transmission_map import TransmissionMap
-from vaxadium.io.nexus_reader import (
-    NxxpdfReader,
-    NexusReaderPyFAISample,
-    NexusReaderPyFAI,
-)
-from vaxadium.constants import NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS, NEWNXXPDFNEXUSKEYSBKG
-from vaxadium.g4diffsim import fitting
-from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
-from vaxadium.scaler import scale_experiment, ScaledResultsCollection
-from vaxadium.experiment import Experiment
-from vaxadium.configuration import defaultconfig, CKEYS, VaxadiumConfigurationError
-from vaxadium.processors import TopHatter, FourierTransformer
-from vaxadium.io.outputs import default_outputs
 from vaxadium.checks import run_diagnostics_checks
+from vaxadium.configuration import (CKEYS, VaxadiumConfigurationError,
+                                    defaultconfig)
+from vaxadium.constants import (NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS,
+                                NEWNXXPDFNEXUSKEYSBKG)
+from vaxadium.experiment import Experiment
+from vaxadium.g4diffsim import fitting
+from vaxadium.io.nexus_reader import (NexusReaderPyFAI, NexusReaderPyFAISample,
+                                      NxxpdfReader)
+from vaxadium.io.outputs import default_outputs
+from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
+from vaxadium.processors import FourierTransformer, TopHatter
+from vaxadium.scaler import ScaledResultsCollection, scale_experiment
+from vaxadium.transmission.transmission_map import TransmissionMap
 
 logger = logging.getLogger(__name__)
 

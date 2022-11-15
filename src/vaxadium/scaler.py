@@ -1,25 +1,21 @@
 import json
 import logging
 from pathlib import Path
-import h5py as h5
 
+import h5py as h5
 import numpy as np
 from pyFAI import units as pyFAIunits
 
-from vaxadium.core.axis_generators import get_ai_params
-from vaxadium.configuration import CONFIGKEYS, LockedDict, AXISKEYS, FORMFACTORKEYS
-from vaxadium.physics import (
-    g0_minus_one,
-    atom_number_density,
-    krogh_moe_sum_from_formula,
-    thomson_dscs,
-)
+from vaxadium.configuration import (AXISKEYS, CONFIGKEYS, FORMFACTORKEYS,
+                                    LockedDict)
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.constants import PHYSICAL
+from vaxadium.core.axis_generators import generate_axis, get_ai_params
 from vaxadium.core.form_factors import sum_of_f2
-from vaxadium.core.axis_generators import generate_axis
 from vaxadium.data_descriptors import DataHolder
 from vaxadium.io.outputs import default_outputs
+from vaxadium.physics import (atom_number_density, g0_minus_one,
+                              krogh_moe_sum_from_formula, thomson_dscs)
 
 logger = logging.getLogger(__name__)
 

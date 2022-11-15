@@ -1,9 +1,10 @@
 """Console script for vaxadium."""
-import traceback
 import argparse
-import sys
 import logging
+import sys
+import traceback
 from pathlib import Path
+
 from vaxadium.physics import atom_number_density
 
 

@@ -1,12 +1,13 @@
 """Console script for vaxadium."""
-import traceback
 import argparse
-import sys
 import logging
+import sys
+import traceback
 from pathlib import Path
-from vaxadium.runner import ExperimentRunner, get_config_from_file
-from vaxadium.logging_setup import add_logging_handlers
+
 from vaxadium.configuration import VaxadiumException
+from vaxadium.logging_setup import add_logging_handlers
+from vaxadium.runner import ExperimentRunner, get_config_from_file
 
 
 def main():

@@ -1,16 +1,11 @@
-from vaxadium.io.serializers import (
-    DummySerializer,
-    BeamSerializer,
-    DetectorSerializer,
-    AttenuatorsSerializer,
-    Geant4MacrosSerializer,
-    ExperimentSerializer,
-    SimulationSerializer,
-    PyFAISerializer,
-    DataCollectionsSerializer,
-    BackgroundSerializer,
-    ScaledExperimentCollectionSerializer,
-)
+from vaxadium.io.serializers import (AttenuatorsSerializer,
+                                     BackgroundSerializer, BeamSerializer,
+                                     DataCollectionsSerializer,
+                                     DetectorSerializer, DummySerializer,
+                                     ExperimentSerializer,
+                                     Geant4MacrosSerializer, PyFAISerializer,
+                                     ScaledExperimentCollectionSerializer,
+                                     SimulationSerializer)
 
 
 class NexusSerializer:

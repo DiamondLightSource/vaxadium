@@ -1,6 +1,7 @@
-import logging
 import json
-from collections import OrderedDict  # to make sure lines are added in the correct order
+import logging
+from collections import \
+    OrderedDict  # to make sure lines are added in the correct order
 from numbers import Number  # for type checking
 
 import numpy as np

@@ -1,14 +1,11 @@
 from vaxadium.checks.basechecker import Checker
-from vaxadium.checks.sample import SampleChecker
-from vaxadium.checks.data import (
-    AbsoluteIntensityChecker,
-    DataSimilarityChecker,
-    DataOverlapChecker,
-    PercentageSignalChecker,
-)
-from vaxadium.checks.convergence import ConvergenceChecker
-from vaxadium.checks.extractor import ExtractorChecker
 from vaxadium.checks.calibration import CalibrationChecker
+from vaxadium.checks.convergence import ConvergenceChecker
+from vaxadium.checks.data import (AbsoluteIntensityChecker, DataOverlapChecker,
+                                  DataSimilarityChecker,
+                                  PercentageSignalChecker)
+from vaxadium.checks.extractor import ExtractorChecker
+from vaxadium.checks.sample import SampleChecker
 
 
 def run_diagnostics_checks(experiment):

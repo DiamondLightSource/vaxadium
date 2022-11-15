@@ -1,4 +1,5 @@
 import numpy as np
+
 from vaxadium.checks import Checker
 
 
