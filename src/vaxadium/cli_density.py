@@ -3,8 +3,8 @@ import argparse
 import logging
 import sys
 import traceback
-from pathlib import Path
 
+from vaxadium.configuration import VaxadiumException
 from vaxadium.physics import atom_number_density
 
 
