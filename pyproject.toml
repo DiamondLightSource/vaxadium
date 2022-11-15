@@ -116,6 +116,9 @@ exclude_lines = [
 
 [tool.flake8]
 max-line-length = 88
+per-file-ignores =
+    # use lambdas in constants to half the length of the code
+    src/vaxadium/constants.py: E731
 
 [tool.isort]
 profile = "black"
