@@ -189,12 +189,18 @@ class PercentageSignalChecker(Checker):
             percentage = 100 * (trap_integral[0] - trap_integral[1]) / trap_integral[0]
             if percentage < 5:
                 self.level = 2
-                self.text = "A significant proportion ({:.1f}%) of the sample signal is not from the sample".format(
-                    100 - percentage
+                self.text = (
+                    "A significant proportion"
+                    "({:.1f}%) of the sample signal is not from the sample".format(
+                        100 - percentage
+                    )
                 )
             elif percentage < 15:
                 self.level = 1
-                self.text = "A large proportion ({:.1f}%) of the sample signal is not from the sample".format(
-                    100 - percentage
+                self.text = (
+                    "A large proportion "
+                    "({:.1f}%) of the sample signal is not from the sample".format(
+                        100 - percentage
+                    )
                 )
         self._set_summary_from_list_of_lines(checkdata["string"][0])
