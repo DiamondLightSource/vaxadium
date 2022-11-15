@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
-import time
 
 import numpy as np
-from scipy.fftpack import dst, idst
 
 
 def FT_qtor(q, soq, rho, r):
