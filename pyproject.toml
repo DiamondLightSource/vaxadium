@@ -78,6 +78,24 @@ dependencies = [
 cov = "pytest --cov-report=term-missing --cov-config=pyproject.toml --cov=vaxadium --cov=tests"
 no-cov = "cov --no-cov"
 
+[tool.hatch.envs.style]
+detached = true
+dependencies = [
+    "black",
+    "isort",
+    "flake8",
+]
+
+[tool.hatch.envs.style.scripts]
+format = [
+    "isort -q vaxadium",
+    "black -q vaxadium",
+]
+
+lint = [
+    "flake8 vaxadium",
+]
+
 [tool.coverage.run]
 branch = true
 parallel = true
@@ -85,6 +103,7 @@ omit = [
   "src/vaxadium/_version.py",
   "tests/*",
 ]
+
 [tool.coverage.report]
 exclude_lines = [
   "no cov",
