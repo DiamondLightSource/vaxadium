@@ -71,6 +71,7 @@ deploy = "mkdocs gh-deploy"
 dependencies = [
   "pytest",
   "pytest-cov",
+  "pytest-mock",
 ]
 
 [tool.hatch.envs.testing.scripts]

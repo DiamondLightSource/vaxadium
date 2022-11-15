@@ -1,0 +1,16 @@
+site_name: "Vaxadium Documentation"
+
+site_url: "https://diamondlightsource.github.io/vaxadium"
+
+repo_url: "https://github.com/DiamondLightSource/vaxadium"
+
+theme:
+  name: material
+
+plugins:
+- search
+- mkdocstrings
+
+nav:
+    - 'index.md'
+    - 'contributing.md'
