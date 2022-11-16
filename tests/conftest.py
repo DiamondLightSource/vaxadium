@@ -149,6 +149,7 @@ def single_attenuator_serializer():
     a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((1.0, 0.0, 40), units="mm"))
     a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0), "H2SO4")
     a.add_property(KEYS.SAMPLEn_DENSITY.format(0), Q_("1.0 Mg/m**3"))
+    a.add_property(KEYS.SAMPLEn_VOLUME_FRACTION.format(0), 1.0)
     return a
 
 
@@ -161,9 +162,12 @@ def double_attenuator_serializer():
     a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(0), Q_((1.0, 0.0, 40), units="mm"))
     a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0), "H2SO4")
     a.add_property(KEYS.SAMPLEn_DENSITY.format(0), Q_("1.0 g/cm**3"))
+    a.add_property(KEYS.SAMPLEn_VOLUME_FRACTION.format(0), 1.0)
+
     a.add_property(KEYS.SAMPLEn_DIMENSIONS.format(1), Q_((1.2, 1.0, 40), units="mm"))
     a.add_property(KEYS.SAMPLEn_CHEMICAL_FORMULA.format(1), "SiO2")
     a.add_property(KEYS.SAMPLEn_DENSITY.format(1), Q_("2.1 g/cm**3"))
+    a.add_property(KEYS.SAMPLEn_VOLUME_FRACTION.format(1), 1.0)
     return a
 
 
