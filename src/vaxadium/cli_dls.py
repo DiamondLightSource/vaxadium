@@ -1,17 +1,20 @@
 """Console script for vaxadium."""
-import traceback
 import argparse
-import sys
 import logging
-from pathlib import Path
-from vaxadium.runner import ExperimentRunner, get_config_from_file
-from vaxadium.logging_setup import add_logging_handlers
+import sys
+import traceback
+
 from vaxadium.configuration import VaxadiumException
+from vaxadium.logging_setup import add_logging_handlers
+from vaxadium.runner import ExperimentRunner, get_config_from_file
 
 
 def main():
     """Console script for vaxadium."""
-    text = "collects a config, a nxs, and a simulation (for the sample)  and constructs the experiment runner"
+    text = (
+        "collects a config, a nxs, and a simulation (for the sample) "
+        "and constructs the experiment runner"
+    )
 
     parser = argparse.ArgumentParser(description=text)
     parser.add_argument(

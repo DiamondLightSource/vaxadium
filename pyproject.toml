@@ -74,9 +74,31 @@ dependencies = [
   "pytest-mock",
 ]
 
+[[tool.hatch.envs.testing.matrix]]
+python = ["py39", "py310"]
+
 [tool.hatch.envs.testing.scripts]
 cov = "pytest --cov-report=term-missing --cov-config=pyproject.toml --cov=vaxadium --cov=tests"
 no-cov = "cov --no-cov"
+
+[tool.hatch.envs.style]
+detached = true
+dependencies = [
+    "black",
+    "isort",
+    "flake8",
+    "Flake8-pyproject",
+]
+
+[tool.hatch.envs.style.scripts]
+format = [
+    "isort -q src",
+    "black -q src",
+]
+
+lint = [
+    "flake8 src",
+]
 
 [tool.coverage.run]
 branch = true
@@ -85,8 +107,17 @@ omit = [
   "src/vaxadium/_version.py",
   "tests/*",
 ]
+
 [tool.coverage.report]
 exclude_lines = [
   "no cov",
   "if __name__ == .__main__.:",
 ]
+
+[tool.flake8]
+max-line-length = 88
+per-file-ignores = [
+        'src/vaxadium/constants.py:E731', # use lambdas to half amount of code
+]
+[tool.isort]
+profile = "black"

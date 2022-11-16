@@ -1,9 +1,9 @@
 import logging
-import numpy as np
 
+import numpy as np
 import scipy.optimize as opt
-from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression
 
 from vaxadium.logging_setup import Capturing
 

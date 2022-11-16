@@ -3,9 +3,11 @@ Created on 8 Mar 2019
 
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 """
-import math
 import logging
+import math
+
 import numpy as np
+
 from ..constants import KEYS
 
 logger = logging.getLogger(__name__)

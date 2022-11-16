@@ -4,6 +4,7 @@ Created on 15 Feb 2019
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 """
 import math
+
 import numpy as np
 
 from .illuminated_yz import IlluminatedYZ

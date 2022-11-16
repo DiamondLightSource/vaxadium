@@ -7,9 +7,10 @@ Physical constants are usually numbers that represent a physical thing.
 Implementation constants are things like group paths within nexus files, as
 defined by the relevant nexus file definitions.
 """
-from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 from vaxadium.core.units import Q_, QA_
+
 
 # Physical Constants
 class PHYSICAL:
@@ -147,10 +148,6 @@ class DATAKEYS:
     SUBBAK = "background_subtracted"
     SUBCAP = "capillary_subtracted"
     SUBSIM = "simulation_subtracted"
-
-
-from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass
@@ -335,7 +332,8 @@ class NEWNXXPDFNEXUSKEYS(NexusKeyGroup):
     _DETECTOR_FOR_AXES = "/entry/pe2AD"
     _DATA = "/entry/pe2AD/data/"
 
-    # remember lambdas resolve before additional functions so anything pyfai related cannot have a lambda
+    # remember lambdas resolve before additional functions so anything pyfai
+    # related cannot have a lambda
     PRIMARY_BEAM_HALF_DIMENSIONS = lambda x: x["primary_beam_extent"] / 2
     PIXEL_SIZES = lambda x: (x["pixel_size_slow"], x["pixel_size_fast"])
     NUMBER_OF_SAMPLES = lambda x: len([k for k in x.keys() if "formula" in k])
@@ -418,7 +416,8 @@ class NEWNXXPDFNEXUSKEYSBKG(NEWNXXPDFNEXUSKEYS):
     _DETECTOR_FOR_AXES = "/entry/pe2AD"
     _DATA = "/entry/pe2AD/data/"
 
-    # remember lambdas resolve before additional functions so anything pyfai related cannot have a lambda
+    # remember lambdas resolve before additional functions so anything pyfai
+    # related cannot have a lambda
     PRIMARY_BEAM_HALF_DIMENSIONS = lambda x: (x["primary_beam_extent"] / 2)
     PIXEL_SIZES = lambda x: (x["pixel_size_slow"], x["pixel_size_fast"])
     NUMBER_OF_SAMPLES = lambda x: len([k for k in x.keys() if "formula" in k])

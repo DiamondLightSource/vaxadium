@@ -3,14 +3,17 @@ import argparse
 import sys
 from pathlib import Path
 
-from vaxadium.io.nexus_reader import NexusReaderSample
 from vaxadium.constants import NEWNXXPDFNEXUSKEYS
-from vaxadium.io.serializer_factory import nexus_serializer, SERIALIZERS
 from vaxadium.g4diffsim.macro_maker import save_macro_file
+from vaxadium.io.nexus_reader import NexusReaderSample
+from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
 
 
 def main():
-    text = "extract the relevant information from an nxxpdf nexus file and creates a mac file for g4diffsim"
+    text = (
+        "extract the relevant information from an nxxpdf nexus "
+        "file and creates a mac file for g4diffsim"
+    )
 
     parser = argparse.ArgumentParser(description=text)
     parser.add_argument(

@@ -3,10 +3,10 @@ Created on 22 Oct 2018
 
 @author: Timothy Spain
 """
+import logging
+
 import numpy as np
 import scipy.interpolate
-import logging
-import time  # TODO remove thisn
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,8 @@ class TransmissionMap(object):
         self.n_voxels = params.get("n_voxels", 64)
 
     def calculate_single_map(self, scatterer, attenuator, beam, target_directions):
-        # The output array has the same shape as the first two dimensions of the target_directions array
+        # The output array has the same shape as the first two dimensions of the
+        # target_directions array
         transmission_map = np.array(
             target_directions[:, :, 0], dtype="f8"
         )  # dean is not sure what this is for?
@@ -41,7 +42,6 @@ class TransmissionMap(object):
         return transmission_map
 
     def calculate(self, components, beam, detector):
-        t0 = time.time()
         n_voxels = self.n_voxels
         logger.info("starting calculation with {} voxels".format(n_voxels))
         n_components = len(components)

@@ -1,15 +1,16 @@
-from functools import singledispatch
 import logging
+from functools import singledispatch
 from pathlib import Path
+
 import h5py
 import numpy as np
 import xraylib
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from pyFAI.detectors import Detector as PDetector
-from ..constants import KEYS, PHYSICAL
-from vaxadium.core.units import Q_
-from vaxadium.constants import NexKey
+
 from vaxadium.configuration import VaxadiumException
+from vaxadium.constants import KEYS, NexKey
+from vaxadium.core.units import Q_
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,7 @@ class VanillaNexusReader(object):
         self.filename = filename
         try:
             self.f = h5py.File(filename, "r", swmr=swmr)
-        except:
+        except OSError:
             logger.error("File could not be opened {}".format(filename))
             raise
 
@@ -155,7 +156,6 @@ class VanillaNexusReader(object):
                 try:
                     # TODO https://github.com/hgrecco/pint/issues/1195
                     a = axis_values.tolist()
-                    l = len(a)
                     axes_values.append(a)
                 except TypeError:
                     axes_values.append([axis_values])
@@ -242,8 +242,9 @@ class NexusReaderPyFAI(VanillaNexusReader):
                 except Exception as e:
                     logging.exception(e)
                     raise InsufficientPyfaiException(
-                        "No poni file and no compatible detector configuration found in {}".format(
-                            self.filename
+                        (
+                            "No poni file and no compatible detector configuration "
+                            "found in {}".format(self.filename)
                         )
                     )
         else:

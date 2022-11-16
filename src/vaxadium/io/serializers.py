@@ -1,27 +1,23 @@
-import numpy as np
 import logging
 
-from pyFAI.detectors import Detector as PDetector
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
+from pyFAI.detectors import Detector as PDetector
 
-from vaxadium.transmission import Beam
-from vaxadium.transmission import Attenuator
-from vaxadium.core.detector import Detector
+from vaxadium import defaults
+from vaxadium.axes import Axis
 from vaxadium.constants import KEYS
+from vaxadium.core.detector import Detector
+from vaxadium.data_descriptors import DataCollection, Simulation
 from vaxadium.g4diffsim.macros import (
     G4BeamMacro,
     G4DetectorMacro,
     G4MaterialsMacro,
     G4PhysicsMacro,
     G4SampleMacro,
-    G4BeamMacro,
     G4WorldMacro,
 )
-from vaxadium.experiment import Experiment
-from vaxadium.data_descriptors import Background, Simulation, DataCollection
-from vaxadium import defaults
 from vaxadium.scaler import ScaledResultsCollection
-from vaxadium.axes import Axis
+from vaxadium.transmission import Attenuator, Beam
 
 logger = logging.getLogger(__name__)
 
@@ -132,20 +128,6 @@ class AttenuatorsSerializer(DummySerializer):
             Attenuator(params, i)
             for i in range(self._current_object[KEYS.SAMPLE_NUMBER])
         ]
-
-
-"""
-class AttenuatorSerializer(DummySerializer):
-    def get(self):
-        self.log_to('attenuator')
-        params = {}
-        dimensions = self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(0)].to('cm').magnitude/2
-        params[KEYS.SAMPLEn_RINNER.format(0)] = dimensions[0] # cm, radius
-        params[KEYS.SAMPLEn_ROUTER.format(0)] = dimensions[1]# cm, radius
-        params[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)] = self._current_object[KEYS.SAMPLEn_CHEMICAL_FORMULA.format(0)]
-        params[KEYS.SAMPLEn_DENSITY.format(0)] = self._current_object[KEYS.SAMPLEn_DENSITY.format(0)].to('g / cm ** 3').magnitude
-        return Attenuator(params, 0)
-"""
 
 
 class Geant4MacrosSerializer(DummySerializer):
@@ -273,19 +255,6 @@ class PyFAISerializer(DummySerializer):
         ai.set_rot2(self._current_object[KEYS.DETECTOR_ROT2].to("radians").magnitude)
         ai.set_rot3(self._current_object[KEYS.DETECTOR_ROT3].to("radians").magnitude)
         return ai
-
-
-class ExperimentSerializer(DummySerializer):
-    def get(self):
-        print("is this even used?")
-        raise NotImplementedError
-        if self._current_object["from"] == "g4":
-            logger.warning("should not serialize Experiment from g4.nxs")
-        self.log_to("experiment")
-        attenuators = AttenuatorSerializer.get(self)
-        data_collections = DataCollectionSerializer.get(self)
-        background = BackgroundSerializer.get(self)
-        return Experiment(attenuators, data_collections, None, background, None)
 
 
 class ScaledExperimentCollectionSerializer(DummySerializer):

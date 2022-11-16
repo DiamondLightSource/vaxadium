@@ -4,12 +4,12 @@ Created on 22 Oct 2018
 @author: Timothy Spain
 """
 import math
-import numpy as np
 
+import numpy as np
 import xraylib
 
-from .scatterer import CylindricalScatterer
 from ..constants import KEYS
+from .scatterer import CylindricalScatterer
 
 
 class Attenuator(object):
@@ -94,7 +94,7 @@ class Attenuator(object):
         return math.exp(-self.mu * path_length)
 
     """
-        Path length of the beam from infinity to the specified point in the given direction.
+        Path length from infinity to the specified point in the given direction.
     """
 
     def path_length_2d(self, coords, direction):

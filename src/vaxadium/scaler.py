@@ -1,25 +1,20 @@
-import json
 import logging
-from pathlib import Path
-import h5py as h5
 
+import h5py as h5
 import numpy as np
 from pyFAI import units as pyFAIunits
 
-from vaxadium.core.axis_generators import get_ai_params
-from vaxadium.configuration import CONFIGKEYS, LockedDict, AXISKEYS, FORMFACTORKEYS
+from vaxadium.configuration import AXISKEYS, CONFIGKEYS, FORMFACTORKEYS
+from vaxadium.constants import DATAKEYS as DKEYS
+from vaxadium.core.axis_generators import generate_axis, get_ai_params
+from vaxadium.core.form_factors import sum_of_f2
+from vaxadium.io.outputs import default_outputs
 from vaxadium.physics import (
-    g0_minus_one,
     atom_number_density,
+    g0_minus_one,
     krogh_moe_sum_from_formula,
     thomson_dscs,
 )
-from vaxadium.constants import DATAKEYS as DKEYS
-from vaxadium.constants import PHYSICAL
-from vaxadium.core.form_factors import sum_of_f2
-from vaxadium.core.axis_generators import generate_axis
-from vaxadium.data_descriptors import DataHolder
-from vaxadium.io.outputs import default_outputs
 
 logger = logging.getLogger(__name__)
 
@@ -68,8 +63,8 @@ class ScaledResultsCollection:
     """
     A ScaledResultsCollection is a collection of scaled results and is invoked
     when an experiment runner creates scaled results..
-    It provides a useful way of tracking axis data, and for applying axis-dependant processing
-    where requried.
+    It provides a useful way of tracking axis data, and for applying axis-dependant
+    processing where requried.
 
     """
 
@@ -241,7 +236,8 @@ def scale_experiment(experiment, configuration):
         configuration[CONFIGKEYS.QSTEP],
     )
     # normalise by flux
-    # TODO either read the i0 from the file along with the data, or accept a configuration key for this
+    # TODO either read the i0 from the file along with the data, or accept a
+    # configuration key for this
     for dc in experiment.all_data_collections:
         dc.apply(lambda x: x / dc.beam.normalisation, DKEYS.NORMIO)
 
@@ -314,6 +310,7 @@ def scale_experiment(experiment, configuration):
         gain = gain_calculator(k_m)
 
     # ITERATE
+    qsq = result = None
     for i in range(1, configuration[CONFIGKEYS.ITERATIONS] + 1):
         gain, result, qsq = iterate(
             i,
@@ -330,8 +327,11 @@ def scale_experiment(experiment, configuration):
             ai_range,
         )
         logger.info(
-            "fine iteration of gain. gain = {:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}".format(
-                gain, qsq, k_m, qsq - k_m
+            (
+                "fine iteration of gain. gain = "
+                "{:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}".format(
+                    gain, qsq, k_m, qsq - k_m
+                )
             )
         )
 
@@ -343,15 +343,7 @@ def scale_experiment(experiment, configuration):
     logger.info("Normalising to {}".format(configuration[CONFIGKEYS.FSQUARED]))
     foq = sum_of_f2(q, experiment.sample.material, configuration[CONFIGKEYS.FSQUARED])
     experiment.dc._data["foq"] = foq
-    # <hack>
-    # TODO make this a non-hack
-    # test2 = experiment.dc.pyfai.integrate1d(experiment.dc._data['test2'], configuration['q'].shape[0], correctSolidAngle = False, unit=pyFAIunits.Q_A, polarization_factor=0.9, radial_range = [configuration['q'][0],configuration['q'][-1]] )
-    # completely_arbitrary_fudge_scale = test2[1].sum()  / foq.sum()
-    # result = result / completely_arbitrary_fudge_scale
-    # </hack>
-    # scaled_result = result / foq / experiment.sample.path_length_canon([0,0,100]) / 10
     scaled_result = result / foq
-    # g0_minus_1 = 1 if configuration[CONFIGKEYS.FSQUARED] == FORMFACTORKEYS.SQUAREOFSUMS else g0_minus_one(experiment.sample.material)
     g0_minus_1 = (
         g0_minus_one(experiment.sample.material)
         if configuration[CONFIGKEYS.FSQUARED] == FORMFACTORKEYS.SQUAREOFSUMS

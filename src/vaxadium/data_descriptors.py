@@ -1,12 +1,10 @@
+import logging
+
 import numpy as np
 import xraylib
-import logging
-import time
 
-from vaxadium.transmission.transmission_map import TransmissionMap
-from vaxadium.g4diffsim import fitting
-from vaxadium.g4diffsim.fitting import Extraction
 from vaxadium.constants import DATAKEYS as DKEYS
+from vaxadium.g4diffsim.fitting import Extraction
 
 logger = logging.getLogger(__name__)
 
@@ -72,8 +70,8 @@ class DataHolder:
 
 class DataCollection(DataHolder):
     """
-    A datacollection is essentially a thin API object which either comes from a nxs file or
-    is manually constructed by the user. A data_collection has EXACTLY one:
+    A datacollection is essentially a thin API object which either comes from a nxs
+    file or is manually constructed by the user. A data_collection has EXACTLY one:
         * dataset
         * pyFAI
         * transmission map detector
@@ -116,7 +114,8 @@ class DataCollection(DataHolder):
         if energy is None:
             energy = [self.beam.energy]
         detector = detector or self.detector
-        # this method is a placeholder replacement for the Detector.transmission_from_origin(76.69)
+        # this method is a placeholder replacement for
+        # Detector.transmission_from_origin(76.69)
         # which is sloooooooooooow #TODO tidy this up!
         (d1, d2) = (np.arange(d) for d in detector.n_pixels)
         x, y = np.meshgrid(d1, d2)
@@ -171,7 +170,8 @@ class Simulation(DataCollection):
     this is a higher level wrapper which acts as an inteface to the g4 reader,
     but also handles the creation of a simulation which is not available.
     also does the preprocees maths, the attenutaion correction, the interpolation, etc
-    A simulation has n components (ie g4 components) in it. hmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+    A simulation has n components (ie g4 components) in it.
+    hmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
 
     """
 
