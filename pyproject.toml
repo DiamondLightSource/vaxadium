@@ -34,7 +34,7 @@ dynamic = [
 ]
 
 [project.scripts]
-vxdm-density = "vaxadium.cli_density:main"
+vxdm-macros = "vaxadium.cli_macros:main"
 vxdm-dls = "vaxadium.cli_dls:main"
 vxdm-run = "vaxadium.cli_vaxadium:main"
 vxdm-atom_density = "vaxadium.cli_density:main"
