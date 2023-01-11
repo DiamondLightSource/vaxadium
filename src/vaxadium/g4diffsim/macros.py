@@ -220,7 +220,7 @@ class G4DetectorMacro(G4Macro):
         self.lines["bins"] = ["{diffraction}/bins", [n_energy_bins]]
         self.lines["max_energy"] = ["{diffraction}/maxenergy", [max_energy, "keV"]]
         self.lines["radius"] = ["{diffraction}/radius", [radius, "cm"]]
-        self.lines["twotheta"] = ["{diffraction}/radius", [twotheta, "deg"]]
+        self.lines["twotheta"] = ["{diffraction}/twotheta", [twotheta, "deg"]]
 
     def addDiffractionDetectorFromDict(self, metadata):
         pixel_number_x = metadata["pixel_number_x"]
