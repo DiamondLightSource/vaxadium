@@ -62,7 +62,6 @@ class G4MaterialsMacro(G4Macro):
             [isinstance(a, str) for a in atoms]
         ), "atoms must be a list of strings (specifically symbols)"
         assert isinstance(density, Number), "density should be a number"
-        assert isinstance(mass_fractions, list), "mass fractions should be a list"
         assert all(
             [isinstance(a, Number) for a in mass_fractions]
         ), "atoms must be a list of strings (specifically symbols)"
@@ -159,7 +158,7 @@ class G4DetectorMacro(G4Macro):
         super().__init__("# Defining the Diffraction Detector")
         self.paths = {"diffraction": "/detector/diffraction"}
 
-    def addDiffractionDetector(
+    def addDiffractionDetectorFlat(
         self,
         distance,
         pixel_number_x,
@@ -196,22 +195,70 @@ class G4DetectorMacro(G4Macro):
         self.lines["distance"] = ["{diffraction}/distance", [distance, "cm"]]
         self.lines["shape"] = ["{diffraction}/shape", ["flat"]]
 
+    def addDiffractionDetectorCylinder(
+        self,
+        radius,
+        twotheta,
+        pixel_number_x,
+        pixel_number_y,
+        halfwidth,
+        n_energy_bins,
+        max_energy,
+    ):
+        assert (
+            isinstance(pixel_number_x, int) and pixel_number_x % 2 == 1
+        ), "pixel_number_x should be an odd integer"
+        assert (
+            isinstance(pixel_number_y, int) and pixel_number_y % 2 == 1
+        ), "pixel_number_y should be an odd integer"
+        assert isinstance(n_energy_bins, int), "n_energy_bins should be int"
+        assert isinstance(max_energy, Number), "max energy should be a number"
+        self.lines["xpixels"] = ["{diffraction}/xpixels", [pixel_number_x]]
+        self.lines["ypixels"] = ["{diffraction}/ypixels", [pixel_number_y]]
+        self.lines["shape"] = ["{diffraction}/shape", ["cylinder"]]
+        self.lines["halfwidth"] = ["{diffraction}/halfwidth", [halfwidth, "mm"]]
+        self.lines["bins"] = ["{diffraction}/bins", [n_energy_bins]]
+        self.lines["max_energy"] = ["{diffraction}/maxenergy", [max_energy, "keV"]]
+        self.lines["radius"] = ["{diffraction}/radius", [radius, "cm"]]
+        self.lines["twotheta"] = ["{diffraction}/twotheta", [twotheta, "deg"]]
+
     def addDiffractionDetectorFromDict(self, metadata):
-        # Need to convert units in some cases
-        distance_cm = convert_units(metadata["distance"], 100)
         pixel_number_x = metadata["pixel_number_x"]
         pixel_number_y = metadata["pixel_number_y"]
-        detector_half_x = metadata["detector_half_x"]
-        detector_half_y = metadata["detector_half_y"]
-        detector_half_x_cm, detector_half_y_cm = map(
-            lambda x: convert_units(x, 100), (detector_half_x, detector_half_y)
-        )
-        dimensions = [detector_half_x_cm, detector_half_y_cm, 0.01]
         bins = metadata["n_energies"]
         max_energy = metadata["energies_max"]
-        self.addDiffractionDetector(
-            distance_cm, pixel_number_x, pixel_number_y, dimensions, bins, max_energy
-        )
+        shape = metadata.get("shape")
+        if shape and shape == "cylinder":
+            radius_cm = convert_units(metadata.get("radius"), 100)
+            two_theta = metadata.get("two_theta")
+            halfwidth = metadata.get("half")
+            self.addDiffractionDetectorCylinder(
+                radius_cm,
+                two_theta,
+                pixel_number_x,
+                pixel_number_y,
+                halfwidth,
+                bins,
+                max_energy,
+            )
+
+        if shape and shape == "flat":
+            # Need to convert units in some cases
+            distance_cm = convert_units(metadata["distance"], 100)
+            detector_half_x = metadata["detector_half_x"]
+            detector_half_y = metadata["detector_half_y"]
+            detector_half_x_cm, detector_half_y_cm = map(
+                lambda x: convert_units(x, 100), (detector_half_x, detector_half_y)
+            )
+            dimensions = [detector_half_x_cm, detector_half_y_cm, 0.01]
+            self.addDiffractionDetectorFlat(
+                distance_cm,
+                pixel_number_x,
+                pixel_number_y,
+                dimensions,
+                bins,
+                max_energy,
+            )
 
 
 class G4BeamMacro(G4Macro):

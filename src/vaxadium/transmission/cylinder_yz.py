@@ -37,7 +37,6 @@ class CylinderYZ(YZGenerator):
         self.d_psi_outer = 2 * math.pi / self.n_psi_outer
 
     def coordinates_volume(self):
-
         for i_chi in range(self.n_chi):
             chi = (i_chi + 0.5) * self.d_chi + self.r_inner
             n_psi = int(

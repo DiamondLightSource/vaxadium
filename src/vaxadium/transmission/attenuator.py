@@ -98,7 +98,6 @@ class Attenuator(object):
     """
 
     def path_length_2d(self, coords, direction):
-
         # Rotate so that the direction is (0, 0, 1) assumes direction is normalized
         m = np.array(
             [
@@ -119,7 +118,6 @@ class Attenuator(object):
     """
 
     def path_length_canon(self, coords):
-
         swap_coords = coords[::-1]
 
         positive_path_length = Attenuator.semicircular_path(
