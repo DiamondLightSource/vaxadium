@@ -33,7 +33,6 @@ def FT_qtor_Lorch(q, soq, rho, r, Soper_Lorch_width):
 
 
 def FT_rtoq(r, gofr, rho, q):
-
     output = np.zeros(len(q))
     rhr = r * gofr
     for i in range(0, len(q)):
@@ -66,7 +65,6 @@ def topHatConvolutionSubtraction(q, soq, top_hat_width_in_Q):
     oneovertwowplus1cubed = np.power(2 * float(w) + 1, -3)
 
     for intr in range(intw, intn + intw):
-
         c_range = np.array([intr - intw, intr + intw])
         c_range = c_range.clip(0, 1000000).astype(int)
 

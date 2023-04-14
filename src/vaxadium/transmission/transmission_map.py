@@ -89,7 +89,6 @@ class TransmissionMap(object):
         return decimated
 
     def upscale_maps(self, maps, target_shape):
-
         # x and y coordinates of the decimated points
         x = np.arange(self.dx / 2, target_shape[0], self.dx)
         y = np.arange(self.dy / 2, target_shape[1], self.dy)

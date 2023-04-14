@@ -74,7 +74,7 @@ class CylindricalScatterer(Scatterer):
         transmission_acc = 0.0
         volume_acc = 0.0
 
-        for ((y, z), volume) in yz.coordinates_volume():
+        for (y, z), volume in yz.coordinates_volume():
             coords = np.array([0.0, y, z])
             x_length = beam.beam_x(coords[1])
             d_volume = volume * x_length

@@ -27,9 +27,9 @@ if __name__ == "__main__":
     #     for (coords, vol) in inner.coordinates_volume():
     #         print(coords)
 
-    for ((z, y), vol) in outer.coordinates_volume():
+    for (z, y), vol in outer.coordinates_volume():
         plt.scatter(y, z, vol, "red")
-    for ((z, y), vol) in inner.coordinates_volume():
+    for (z, y), vol in inner.coordinates_volume():
         plt.scatter(y, z, vol, "blue")
 
     plt.show()
