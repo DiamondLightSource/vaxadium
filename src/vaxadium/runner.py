@@ -2,15 +2,14 @@ import json
 import logging
 from pathlib import Path
 
+import h5py
+from swmr_tools import DataSource
+
 from vaxadium.checks import run_diagnostics_checks
 from vaxadium.configuration import CKEYS, VaxadiumConfigurationError, defaultconfig
 from vaxadium.constants import NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS, NEWNXXPDFNEXUSKEYSBKG
 from vaxadium.experiment import Experiment
-from vaxadium.io.nexus_reader import (
-    NexusReaderPyFAI,
-    NexusReaderPyFAISample,
-    NxxpdfReader,
-)
+from vaxadium.io.nexus_reader import NexusReaderPyFAI, NexusReaderPyFAISample
 from vaxadium.io.outputs import default_outputs
 from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
 from vaxadium.processors import FourierTransformer, TopHatter
@@ -193,7 +192,7 @@ class ExperimentRunner:
         logger.info("Getting data collection metadata from " + str(dc_fp))
 
         # construct nxs reader
-        dc_nxs = NxxpdfReader(NEWNXXPDFNEXUSKEYS)
+        dc_nxs = NexusReaderPyFAISample(NEWNXXPDFNEXUSKEYS)
         dc_nxs.read(dc_fp)
 
         # serialize nxs reader into components and then data collections
@@ -285,13 +284,28 @@ class ExperimentRunner:
         else:
             save_as_we_go = False
 
-        for axisn, axisv, data in self.nxs:
-            self.experiment.data_collections[0].set_raw_data(data)
-            scaled_experiment = scale_experiment(self.experiment, self.configuration)
-            [x(scaled_experiment) for x in self.procs]
-            axis = {k: v for k, v in zip(axisn, [axisv])}
-            scaled_results.add_scaled_experiment(axis, scaled_experiment, save_as_we_go)
-            scaled_results.process()
+        key_locations = [self.nxs.nodes.UNIQUE_KEYS.address]
+        axes_locations = self.nxs.get_axes_locations()
+        data_location = self.nxs.get_data_locations()
+        with h5py.File(self.nxs.filename, "r", swmr=True) as f:
+            datasets = {data_location: f[data_location]} | {
+                k: f[v] for k, v in axes_locations.items()
+            }
+            keys = [f[k] for k in key_locations]
+            ds = DataSource(keys, datasets)
+            for data_map in ds:
+                data = data_map[data_location]
+                self.experiment.data_collections[0].set_raw_data(data)
+                scaled_experiment = scale_experiment(
+                    self.experiment, self.configuration
+                )
+                [x(scaled_experiment) for x in self.procs]
+
+                axis = {k: data_map[k] for k in axes_locations.keys()}
+                scaled_results.add_scaled_experiment(
+                    axis, scaled_experiment, save_as_we_go
+                )
+                scaled_results.process()
 
         logger.info("running complete.")
         if self._diagnostics_filepath != "":

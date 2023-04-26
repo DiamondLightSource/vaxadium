@@ -28,6 +28,7 @@ dependencies = [
     "pint",
     "scikit-learn",
     "xraylib",
+    "swmr_tools",
 ]
 dynamic = [
     "version",
