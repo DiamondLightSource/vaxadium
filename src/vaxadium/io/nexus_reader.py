@@ -351,7 +351,6 @@ class NexusDataIterator:
         self._index = 0
 
     def __next__(self):
-
         if self._nxs.n_points == 0:
             logger.warn("Iterating over nxs handler with no data points")
         if self._index < self._nxs.n_points:
