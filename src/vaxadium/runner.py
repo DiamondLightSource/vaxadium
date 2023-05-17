@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 
 import h5py
+import numpy as np
 from swmr_tools import DataSource
 
 from vaxadium.checks import run_diagnostics_checks
@@ -288,20 +289,28 @@ class ExperimentRunner:
         axes_locations = self.nxs.get_axes_locations()
         data_location = self.nxs.get_data_locations()
         with h5py.File(self.nxs.filename, "r", swmr=True) as f:
-            datasets = {data_location: f[data_location]} | {
-                k: f[v] for k, v in axes_locations.items()
-            }
+            datasets = {data_location: f[data_location]}
             keys = [f[k] for k in key_locations]
             ds = DataSource(keys, datasets)
+            axis_names = axes_locations.keys()
             for data_map in ds:
                 data = data_map[data_location]
+                # manually assemble the axes into a list
+                raw_axes = [f[k][()] for k in axes_locations.values()]
+
+                # mesh the axes to make something slicable
+                axes = np.meshgrid(*raw_axes, indexing="ij")
+                axis_values = [a[data_map.slice_metadata] for a in axes]
+                axis = {k: v for k, v in zip(axis_names, axis_values)}
+
+                logger.info(axis)
+
                 self.experiment.data_collections[0].set_raw_data(data)
                 scaled_experiment = scale_experiment(
                     self.experiment, self.configuration
                 )
                 [x(scaled_experiment) for x in self.procs]
 
-                axis = {k: data_map[k] for k in axes_locations.keys()}
                 scaled_results.add_scaled_experiment(
                     axis, scaled_experiment, save_as_we_go
                 )
