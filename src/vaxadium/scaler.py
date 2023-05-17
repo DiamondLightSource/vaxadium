@@ -436,7 +436,7 @@ def iterate(
 
     #    integrate to 1d
     iterated_result = experiment.dc.pyfai.integrate1d(
-        subtracted,
+        subtracted.squeeze(),
         pyfai_inst_npts,
         correctSolidAngle=False,
         unit=pyFAIunits.Q_A,

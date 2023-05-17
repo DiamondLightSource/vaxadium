@@ -434,7 +434,6 @@ class NEWNXXPDFNEXUSKEYSARC(NexusKeyGroup):
 
 class NEWNXXPDFNEXUSKEYSBKG(NexusKeyGroup):
     DATA = NexKey("/entry/pe2AD/data")
-    """
     PRIMARY_BEAM_ENERGY = NexKey("/entry/sample/beam/incident_energy", "keV")
     PRIMARY_BEAM_EXTENT = NexKey("/entry/sample/beam/extent", "um")
     DETECTOR_DISTANCE = NexKey("/entry/instrument/pe2AD/distance", "mm")
@@ -450,49 +449,6 @@ class NEWNXXPDFNEXUSKEYSBKG(NexusKeyGroup):
     DETECTOR_DENSITY = NexKey("/entry/instrument/pe2AD/sensor_density", "g / cm³")
     DETECTOR_PONI_FILEPATH = NexKey("/entry/instrument/pe2AD/poni_file_path")
 
-    BACKGROUND_FILEPATH = NexKey("/entry/sample/containers/container_0/file_name")
-    BACKGROUND_DATA = NexKey(
-        "/entry/sample/containers/container_0/reference_measurement/pe2AD/data"
-    )
-
-    SAMPLE0_FORMULA = NexKey("/entry/sample/chemical_formula")
-    SAMPLE0_DENSITY = NexKey("/entry/sample/density", "g / cm³")
-    SAMPLE0_DESCRIPTION = NexKey("/entry/sample/description")
-    SAMPLE0_NAME = NexKey("/entry/sample/name")
-    SAMPLE0_VOLUME_FRACTION = NexKey("/entry/sample/volume_fraction")
-    SAMPLE0_DIMENSIONS = NexKey("/entry/sample/shape/size", "mm")
-
-    SAMPLE1_FORMULA = NexKey(
-        "/entry/sample/containers/container_1/chemical_formula", None, False
-    )
-    SAMPLE1_DENSITY = NexKey("/entry/sample/containers/container_1/density", "g / cm³")
-    SAMPLE1_DESCRIPTION = NexKey("/entry/sample/containers/container_1/description")
-    SAMPLE1_NAME = NexKey("/entry/sample/containers/container_1/name")
-    SAMPLE1_VOLUME_FRACTION = NexKey(
-        "/entry/sample/containers/container_1/packing_fraction"
-    )
-    SAMPLE1_DIMENSIONS = NexKey("/entry/sample/containers/container_1/shape/size", "mm")
-    SAMPLE1_FILEPATH = NexKey("/entry/sample/containers/container_1/file_name")
-    SAMPLE1_DATA = NexKey(
-        "/entry/sample/containers/container_1/reference_measurement/pe2AD/data",
-    )
-
-    SAMPLE2_FORMULA = NexKey(
-        "/entry/sample/containers/container_2/chemical_formula", None, False
-    )
-    SAMPLE2_DENSITY = NexKey("/entry/sample/containers/container_2/density", "g / cm³")
-    SAMPLE2_DESCRIPTION = NexKey("/entry/sample/containers/container_2/description")
-    SAMPLE2_NAME = NexKey("/entry/sample/containers/container_2/name")
-    SAMPLE2_VOLUME_FRACTION = NexKey(
-        "/entry/sample/containers/container_2/packing_fraction"
-    )
-    SAMPLE2_DIMENSIONS = NexKey("/entry/sample/containers/container_2/shape/size", "mm")
-    SAMPLE2_FILEPATH = NexKey("/entry/sample/containers/container_2/file_name")
-    SAMPLE2_DATA = NexKey(
-        "/entry/sample/containers/container_2/reference_measurement/pe2AD/data",
-    )
-
-    UNIQUE_KEYS = NexKey("/entry/diamond_scan/keys/uniqueKeys")
     ATTENUATOR_TRANSMISSION = NexKey(
         "/entry/instrument/experimental_hutch/f2/attenuator_transmission"
     )
@@ -512,7 +468,6 @@ class NEWNXXPDFNEXUSKEYSBKG(NexusKeyGroup):
     )
     PRIMARY_BEAM_DIRECTION = lambda x: [0, 0, 1]
     PRIMARY_BEAM_ELLIPTICAL = lambda x: False
-    """
 
 
 class NEWNXXPDFNEXUSKEYSBKGARC(NEWNXXPDFNEXUSKEYSARC):

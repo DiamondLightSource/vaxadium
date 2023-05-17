@@ -119,16 +119,21 @@ class DataCollection(DataHolder):
         # which is sloooooooooooow #TODO tidy this up!
         (d1, d2) = (np.arange(d) for d in detector.n_pixels)
         x, y = np.meshgrid(d1, d2)
+
         try:
-            mu = (
-                np.array(
-                    [xraylib.CS_Photo_CP(detector.material, e) / 10 for e in energy]
-                )
-                * detector.density
-            )
+            material = detector.material
+            density = detector.density
         except AttributeError as e:
             logger.error("likely that no sensor properties set on detector" + str(e))
             raise
+        mu = np.zeros_like(energy)
+        for i, e in enumerate(energy):
+            try:
+                this_mu = density * xraylib.CS_Photo_CP(material, e) / 10
+            except ValueError:
+                this_mu = 1e6
+            mu[i] = this_mu
+
         result = np.exp(
             -mu[..., None, None]
             * detector.thickness

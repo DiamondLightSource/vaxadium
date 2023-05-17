@@ -9,7 +9,7 @@ from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from pyFAI.detectors import Detector as PDetector
 
 from vaxadium.configuration import VaxadiumException
-from vaxadium.constants import KEYS, NexKey
+from vaxadium.constants import KEYS
 from vaxadium.core.units import Q_
 
 logger = logging.getLogger(__name__)
@@ -144,26 +144,40 @@ class VanillaNexusReader(object):
         param = self._read_node(nexkey)
         self.params[key] = param
 
+    def get_axes_locations(self):
+        """returns a list of tuples of the names and node addresses tagged
+        as axes in the _DETECTOR_FOR_AXES node"""
+        axes = []
+        try:
+            node_address = self.nodes._DETECTOR_FOR_AXES
+        except AttributeError:
+            logging.exception("no _DETECTOR_FOR_AXES in nodes configuration")
+            return axes
+        try:
+            self._open(self.filename, swmr=False)
+            axes = self._read_axes_from_node(node_address)
+        finally:
+            self._close()
+        return axes
+
+    def get_data_locations(self):
+        try:
+            data_location = self.nodes._DATA
+        except AttributeError:
+            logging.exception("no _DATA in nodes configuration")
+            return None
+        return data_location
+
     def _read_axes_from_node(self, address):
+        """returns a list of the node addresses tagged as axes in a given node"""
         node = self._get_node(address)
         if "axes" in node.attrs.keys():
-            axes_labels = get_value(node.attrs["axes"])[
-                :-2
-            ]  # -2 so as to avoid x and y
-            axes_values = []
-            for label in axes_labels:
-                axis_values = self._read_node(NexKey(address + "/" + label))
-                try:
-                    # TODO https://github.com/hgrecco/pint/issues/1195
-                    a = axis_values.tolist()
-                    axes_values.append(a)
-                except TypeError:
-                    axes_values.append([axis_values])
-                except AttributeError:
-                    axes_values.append([axis_values])
-            return axes_labels, axes_values
+            axes_labels = list(
+                get_value(node.attrs["axes"])[:-2]
+            )  # -2 so as to avoid x and y
+            return {x: f"{address}/{x}" for x in axes_labels}
         else:
-            return None, None
+            return []
 
     def _get_number_of_members(self, address):
         try:
@@ -350,11 +364,11 @@ class NexusReaderIterable(VanillaNexusReader):
     def __init__(self, nodes):
         super().__init__(nodes)
         self.n_points = 0
-        self.additional_readers.append(self._update_n_points)
 
     def __iter__(self):
         return NexusDataIterator(self)
 
+    """
     def _update_n_points(self):
         try:
             n = len(self.params["unique_keys"])  # TODO how appropriate is this?
@@ -362,6 +376,7 @@ class NexusReaderIterable(VanillaNexusReader):
             # ducktype that this is an int, so it's one frame
             n = 1
         self.n_points = n
+    """
 
     def read_data(self, frame=0, swmr=False):
         logger.info("loading data slice {} from {}".format(frame, self.filename))
@@ -380,16 +395,10 @@ class NexusReaderIterable(VanillaNexusReader):
         self._close()
 
         logger.info(
-            "axis name/s: {}, axis value = {}".format(
-                axis_names[0], axis_value[0][frame]
-            )
+            "axis name/s: {}, axis value = {}".format(axis_names[0], axis_value[frame])
         )
         return axis_names, axis_value[0][frame], data
 
 
-class NxxpdfReader(NexusReaderPyFAI, NexusReaderSample, NexusReaderIterable):
-    pass
-
-
-class NexusReaderPyFAISample(NexusReaderPyFAI, NexusReaderSample):
+class NexusReaderPyFAISample(NexusReaderPyFAI, NexusReaderSample, NexusReaderIterable):
     pass
