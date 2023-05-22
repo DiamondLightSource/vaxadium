@@ -129,6 +129,7 @@ class ExperimentRunner:
             self.simulations,
             self.background,
             None,
+            self.mask,
         )
         self._preprocessed = False
 

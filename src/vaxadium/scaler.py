@@ -442,6 +442,7 @@ def iterate(
         unit=pyFAIunits.Q_A,
         radial_range=pyfai_inst_range,
         polarization_factor=configuration[CONFIGKEYS.POLARIZATION],
+        mask=experiment.mask,
     )
     #    qsq integral
     numerator = iterated_result[1]
