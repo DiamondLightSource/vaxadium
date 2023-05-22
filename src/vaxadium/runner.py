@@ -7,7 +7,12 @@ import numpy as np
 from swmr_tools import DataSource
 
 from vaxadium.checks import run_diagnostics_checks
-from vaxadium.configuration import CKEYS, VaxadiumConfigurationError, defaultconfig
+from vaxadium.configuration import (
+    CKEYS,
+    CONFIGKEYS,
+    VaxadiumConfigurationError,
+    defaultconfig,
+)
 from vaxadium.constants import NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS, NEWNXXPDFNEXUSKEYSBKG
 from vaxadium.experiment import Experiment
 from vaxadium.io.nexus_reader import NexusReaderPyFAI, NexusReaderPyFAISample
@@ -56,6 +61,7 @@ class ExperimentRunner:
         self._diagnostics_results = list()
         self.n_pixels_for_tmaps = 20
         self.n_voxels_for_tmaps = 64
+        self.mask = self.configuration.get(CONFIGKEYS.MASK)
 
     @classmethod
     def from_configuration_dictionary(cls, config):
