@@ -37,6 +37,7 @@ class Experiment:
         simulations,
         background,
         transmission_maps=None,
+        mask=None,
     ):
         """the zeroth component is the  innermost. therfore a sample with no container
         will be :
@@ -61,6 +62,7 @@ class Experiment:
         self.experimental_result = None
         self._gain = 0  # these are just stored for the checker
         self._delta = 0  # these are just stored for the checker
+        self.mask = mask
         logging.info("Experiment object created")
 
     @classmethod
