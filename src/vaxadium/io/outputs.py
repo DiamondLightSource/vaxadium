@@ -55,7 +55,7 @@ class Outputter:
 
         # set the dataset
         self.nxdata = nxdata.create_dataset(
-            self.data_name, shape=(self.dim0, 0), maxshape=(self.dim0, MAX_NXS_SHAPE)
+            self.data_name, shape=(0, self.dim0), maxshape=(MAX_NXS_SHAPE, self.dim0)
         )
 
         # TODO sort this mess out
@@ -63,10 +63,10 @@ class Outputter:
 
     def _partial_write(self, scaled_result):
         logger.debug("_partial write called for {}".format(self.data_name))
-        new_shape = (self.dim0, self.n + 1)
+        new_shape = (self.n + 1, self.dim0)
         self.nxdata.resize(new_shape)
         data = getattr(scaled_result, self.data_name)
-        self.nxdata[:, -1] = data
+        self.nxdata[-1, :] = data
         self.nxdata.flush()
 
         if self.also_txt:
