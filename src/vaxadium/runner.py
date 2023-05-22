@@ -18,6 +18,7 @@ from vaxadium.experiment import Experiment
 from vaxadium.io.nexus_reader import NexusReaderPyFAI, NexusReaderPyFAISample
 from vaxadium.io.outputs import default_outputs
 from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
+from vaxadium.io.utils import get_mask_from_mask_file
 from vaxadium.processors import FourierTransformer, TopHatter
 from vaxadium.scaler import ScaledResultsCollection, scale_experiment
 
@@ -61,7 +62,14 @@ class ExperimentRunner:
         self._diagnostics_results = list()
         self.n_pixels_for_tmaps = 20
         self.n_voxels_for_tmaps = 64
-        self.mask = self.configuration.get(CONFIGKEYS.MASK)
+        self.mask_file = self.configuration.get(CONFIGKEYS.MASK)
+        if self.mask_file:
+            try:
+                self.mask = get_mask_from_mask_file(self.mask_file)
+            except Exception:
+                logger.exception(
+                    "could not load mask from file {}".format(self.mask_file)
+                )
 
     @classmethod
     def from_configuration_dictionary(cls, config):
