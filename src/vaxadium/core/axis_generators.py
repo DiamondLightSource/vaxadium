@@ -2,7 +2,6 @@ import numpy as np
 
 
 def generate_axis(start, stop, step):
-    # calculate number of points
     return np.arange(start, stop, step) + step / 2
 
 
