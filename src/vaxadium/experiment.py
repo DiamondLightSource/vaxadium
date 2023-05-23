@@ -3,8 +3,11 @@ import time
 from copy import deepcopy
 
 import numpy as np
+from pyFAI import units as pyFAIunits
 
+from vaxadium.configuration import CONFIGKEYS
 from vaxadium.constants import PHYSICAL
+from vaxadium.core.axis_generators import get_ai_params
 from vaxadium.g4diffsim import fitting
 from vaxadium.physics import atom_number_density
 from vaxadium.transmission.transmission_map import TransmissionMap
@@ -37,6 +40,7 @@ class Experiment:
         simulations,
         background,
         transmission_maps=None,
+        mask=None,
     ):
         """the zeroth component is the  innermost. therfore a sample with no container
         will be :
@@ -61,6 +65,7 @@ class Experiment:
         self.experimental_result = None
         self._gain = 0  # these are just stored for the checker
         self._delta = 0  # these are just stored for the checker
+        self.mask = mask
         logging.info("Experiment object created")
 
     @classmethod
@@ -233,3 +238,34 @@ class Experiment:
             )
         )
         return scaled.reshape(self.detector_shape)
+
+    def validate_qmax_inst_against_mask(self, configuration):
+        """Check that the mask does not leave us with empty histogram bins
+        return None for no change or a new QMAX_INST if nexessary"""
+
+        dummy_data = np.ones(self.dc.pyfai.detector.max_shape)
+        q, ai_range, ai_npts = get_ai_params(
+            configuration[CONFIGKEYS.QMIN],
+            configuration[CONFIGKEYS.QMAX_INST],
+            configuration[CONFIGKEYS.QSTEP],
+        )
+        r = self.dc.pyfai.integrate1d(
+            dummy_data,
+            ai_npts,
+            radial_range=ai_range,
+            unit=pyFAIunits.Q_A,
+            mask=self.mask,
+            correctSolidAngle=False,
+        )
+        last_nonempty_bin_reversed_idx = np.nonzero(r.count[::-1])[0][0]
+        if last_nonempty_bin_reversed_idx == 0:
+            # then there's no zeros at the end and we're good to go
+            return None
+        else:
+            first_empty_bin_idx = ai_npts - last_nonempty_bin_reversed_idx - 1
+            # find the q matching the mask limit
+            new_qmax_inst = q[first_empty_bin_idx - 1]
+            logger.info(
+                "setting qmax_inst to {} to match mask limits".format(new_qmax_inst)
+            )
+            return new_qmax_inst

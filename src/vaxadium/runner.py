@@ -7,12 +7,18 @@ import numpy as np
 from swmr_tools import DataSource
 
 from vaxadium.checks import run_diagnostics_checks
-from vaxadium.configuration import CKEYS, VaxadiumConfigurationError, defaultconfig
+from vaxadium.configuration import (
+    CKEYS,
+    CONFIGKEYS,
+    VaxadiumConfigurationError,
+    defaultconfig,
+)
 from vaxadium.constants import NEWG4NEXUSKEYS, NEWNXXPDFNEXUSKEYS, NEWNXXPDFNEXUSKEYSBKG
 from vaxadium.experiment import Experiment
 from vaxadium.io.nexus_reader import NexusReaderPyFAI, NexusReaderPyFAISample
 from vaxadium.io.outputs import default_outputs
 from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
+from vaxadium.io.utils import get_mask_from_mask_file
 from vaxadium.processors import FourierTransformer, TopHatter
 from vaxadium.scaler import ScaledResultsCollection, scale_experiment
 
@@ -56,6 +62,14 @@ class ExperimentRunner:
         self._diagnostics_results = list()
         self.n_pixels_for_tmaps = 20
         self.n_voxels_for_tmaps = 64
+        self.mask_file = self.configuration.get(CONFIGKEYS.MASK)
+        if self.mask_file:
+            try:
+                self.mask = get_mask_from_mask_file(self.mask_file)
+            except Exception:
+                logger.exception(
+                    "could not load mask from file {}".format(self.mask_file)
+                )
 
     @classmethod
     def from_configuration_dictionary(cls, config):
@@ -115,6 +129,7 @@ class ExperimentRunner:
             self.simulations,
             self.background,
             None,
+            self.mask,
         )
         self._preprocessed = False
 
@@ -262,6 +277,11 @@ class ExperimentRunner:
         self.experiment.do_simulation_container_subtraction(force=force)
         self.experiment.do_simulation_extraction()
         self.experiment.do_background_preprocess()
+        new_qmax_inst = self.experiment.validate_qmax_inst_against_mask(
+            self.configuration
+        )
+        if new_qmax_inst:
+            self.configuration[CONFIGKEYS.QMAX_INST] = new_qmax_inst
         self._preprocessed = True
 
     def run(self):
@@ -306,6 +326,7 @@ class ExperimentRunner:
                 logger.info(axis)
 
                 self.experiment.data_collections[0].set_raw_data(data)
+
                 scaled_experiment = scale_experiment(
                     self.experiment, self.configuration
                 )

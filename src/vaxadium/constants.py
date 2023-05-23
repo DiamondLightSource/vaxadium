@@ -472,3 +472,7 @@ class NEWNXXPDFNEXUSKEYSBKG(NexusKeyGroup):
 
 class NEWNXXPDFNEXUSKEYSBKGARC(NEWNXXPDFNEXUSKEYSARC):
     DATA = NexKey("/entry/pe2AD/data")
+
+
+class MASKKEYS(NexusKeyGroup):
+    MASK = NexKey("/entry/mask/mask/")

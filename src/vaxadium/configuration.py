@@ -30,6 +30,7 @@ class CONFIGKEYS:
     RMAX = "rmax"
     RSTEP = "rstep"
     FSQUARED = "form_factor_normalisation"
+    MASK = "mask"
 
 
 class FORMFACTORKEYS:
@@ -103,3 +104,4 @@ defaultconfig[CONFIGKEYS.RMINFT] = 0.025
 defaultconfig[CONFIGKEYS.RMAX] = 25
 defaultconfig[CONFIGKEYS.RSTEP] = 0.025
 defaultconfig[CONFIGKEYS.FSQUARED] = FORMFACTORKEYS.SUMOFSQUARES
+defaultconfig[CONFIGKEYS.MASK] = None

@@ -2,13 +2,12 @@ import numpy as np
 
 
 def generate_axis(start, stop, step):
-    # calculate number of points
-    return np.arange(start, stop, step) + step / 2
+    return np.arange(start, stop - step / 2, step) + step / 2
 
 
 def get_pyfai_range_npts(start, stop, step):
     rnge = (start, stop)
-    npts = (stop - start) / step
+    npts = int((stop - start) / step)
     return rnge, npts
 
 
