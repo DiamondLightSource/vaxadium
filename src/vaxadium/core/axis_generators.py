@@ -8,7 +8,7 @@ def generate_axis(start, stop, step):
 
 def get_pyfai_range_npts(start, stop, step):
     rnge = (start, stop)
-    npts = (stop - start) / step
+    npts = int((stop - start) / step)
     return rnge, npts
 
 
