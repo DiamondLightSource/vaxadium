@@ -243,6 +243,9 @@ class Experiment:
         """Check that the mask does not leave us with empty histogram bins
         return None for no change or a new QMAX_INST if nexessary"""
 
+        if self.mask is None:
+            return None
+
         dummy_data = np.ones(self.dc.pyfai.detector.max_shape)
         q, ai_range, ai_npts = get_ai_params(
             configuration[CONFIGKEYS.QMIN],

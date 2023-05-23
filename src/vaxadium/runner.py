@@ -70,6 +70,8 @@ class ExperimentRunner:
                 logger.exception(
                     "could not load mask from file {}".format(self.mask_file)
                 )
+        else:
+            self.mask = None
 
     @classmethod
     def from_configuration_dictionary(cls, config):
