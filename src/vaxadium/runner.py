@@ -277,6 +277,11 @@ class ExperimentRunner:
         self.experiment.do_simulation_container_subtraction(force=force)
         self.experiment.do_simulation_extraction()
         self.experiment.do_background_preprocess()
+        new_qmax_inst = self.experiment.validate_qmax_inst_against_mask(
+            self.configuration
+        )
+        if new_qmax_inst:
+            self.configuration[CONFIGKEYS.QMAX_INST] = new_qmax_inst
         self._preprocessed = True
 
     def run(self):
@@ -321,6 +326,7 @@ class ExperimentRunner:
                 logger.info(axis)
 
                 self.experiment.data_collections[0].set_raw_data(data)
+
                 scaled_experiment = scale_experiment(
                     self.experiment, self.configuration
                 )
