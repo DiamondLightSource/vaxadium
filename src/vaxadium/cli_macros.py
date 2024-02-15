@@ -1,4 +1,5 @@
 """Console script for vaxadium.macro"""
+
 import argparse
 import sys
 from pathlib import Path

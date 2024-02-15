@@ -3,6 +3,7 @@ Created on 18 Mar 2019
 
 @author: Timothy Spain
 """
+
 import math
 
 import matplotlib.pyplot as plt

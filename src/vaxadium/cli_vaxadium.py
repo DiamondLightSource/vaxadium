@@ -1,4 +1,5 @@
 """Console script for vaxadium."""
+
 import argparse
 import sys
 
