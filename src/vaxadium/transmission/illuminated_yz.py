@@ -3,6 +3,7 @@ Created on 15 Mar 2019
 
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 """
+
 import math
 
 from .yz_generator import YZGenerator

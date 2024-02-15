@@ -3,6 +3,7 @@ Created on 14 May 2019
 
 @author: Timothy Spain, timothy.spain@diamond.ac.uk
 """
+
 import logging
 from abc import ABC, abstractmethod
 

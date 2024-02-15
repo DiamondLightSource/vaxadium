@@ -7,6 +7,7 @@ Physical constants are usually numbers that represent a physical thing.
 Implementation constants are things like group paths within nexus files, as
 defined by the relevant nexus file definitions.
 """
+
 from dataclasses import dataclass
 
 from vaxadium.core.units import Q_, QA_

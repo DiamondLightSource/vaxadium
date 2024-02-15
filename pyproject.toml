@@ -29,6 +29,7 @@ dependencies = [
     "scikit-learn",
     "xraylib",
     "swmr_tools",
+    "pre-commit",
 ]
 dynamic = [
     "version",

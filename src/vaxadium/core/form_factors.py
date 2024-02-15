@@ -4,6 +4,7 @@ Created on 18 Apr 2019
 @author: Timothy Spain
 9th Nov 2020: this produces something that looks a lot like gudrun <F**2>
 """
+
 import math
 
 import numpy as np

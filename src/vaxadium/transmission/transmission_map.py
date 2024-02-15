@@ -3,6 +3,7 @@ Created on 22 Oct 2018
 
 @author: Timothy Spain
 """
+
 import logging
 
 import numpy as np
