@@ -37,3 +37,11 @@ class BeamConfigurator(BaseModel, validate_assignment=True):
         default=1.0,
         examples=[1.0, 0.000001],
     )
+    polarization: Optional[float] = Field(
+        description=(
+            "The degree of polarization of the beam."
+            " A polarization of 1.0 is wholly polarized, 0 is unpolarised"
+        ),
+        default=0.9,
+        examples=[0.9, 0.0],
+    )

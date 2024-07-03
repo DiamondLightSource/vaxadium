@@ -13,6 +13,7 @@ def test_beam_configurator_keys():
         "size_units",
         "elliptical",
         "normalisation",
+        "polarization",
     }
 
     assert desired_keys == set(c.dict().keys())
