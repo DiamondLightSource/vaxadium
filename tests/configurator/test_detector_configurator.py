@@ -15,7 +15,7 @@ def test_detector_configurator_keys():
         "shape",
     }
 
-    assert desired_keys == set(c.dict().keys())
+    assert desired_keys == set(c.model_dump().keys())
 
 
 def test_detector_configurator_default_values():

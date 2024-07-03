@@ -16,7 +16,7 @@ def test_beam_configurator_keys():
         "polarization",
     }
 
-    assert desired_keys == set(c.dict().keys())
+    assert desired_keys == set(c.model_dump().keys())
 
 
 def test_beam_configurator_default_values():
