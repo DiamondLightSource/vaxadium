@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
-from vaxadium.configurator import BeamConfigurator, DetectorConfigurator
+from vaxadium.configurator.beam import BeamConfigurator
+from vaxadium.configurator.detector import DetectorConfigurator
 
 
 class VxdmConfigurator(BaseModel, validate_assignment=True):
