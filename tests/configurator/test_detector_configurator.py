@@ -2,7 +2,7 @@ from vaxadium.configurator.detector import DetectorConfigurator
 
 
 def test_detector_configurator_keys():
-    d = DetectorConfigurator()
+    c = DetectorConfigurator()
     desired_keys = {
         "poni_filepath",
         "distance",
@@ -15,17 +15,17 @@ def test_detector_configurator_keys():
         "shape",
     }
 
-    assert desired_keys == set(d.dict().keys())
+    assert desired_keys == set(c.dict().keys())
 
 
 def test_detector_configurator_default_values():
-    d = DetectorConfigurator()
-    assert d.poni_filepath is None
-    assert d.distance is None
-    assert d.distance_units == "mm"
-    assert d.sensor_material is None
-    assert d.sensor_density is None
-    assert d.sensor_density_units == "g / cm³"
-    assert d.sensor_thickness is None
-    assert d.sensor_thickness_units == "mm"
-    assert d.shape == "flat"
+    c = DetectorConfigurator()
+    assert c.poni_filepath is None
+    assert c.distance is None
+    assert c.distance_units == "mm"
+    assert c.sensor_material is None
+    assert c.sensor_density is None
+    assert c.sensor_density_units == "g / cm³"
+    assert c.sensor_thickness is None
+    assert c.sensor_thickness_units == "mm"
+    assert c.shape == "flat"

@@ -4,7 +4,7 @@ from vaxadium.configurator.beam import BeamConfigurator
 
 
 def test_beam_configurator_keys():
-    b = BeamConfigurator()
+    c = BeamConfigurator()
     desired_keys = {
         "direction",
         "energy",
@@ -15,15 +15,15 @@ def test_beam_configurator_keys():
         "normalisation",
     }
 
-    assert desired_keys == set(b.dict().keys())
+    assert desired_keys == set(c.dict().keys())
 
 
 def test_beam_configurator_default_values():
-    b = BeamConfigurator()
-    assert b.direction is None
-    assert b.energy is None
-    assert b.energy_units == "keV"
-    assert b.size is None
-    assert b.size_units == "mm"
-    assert b.elliptical is False
-    assert b.normalisation == approx(1.0)
+    c = BeamConfigurator()
+    assert c.direction is None
+    assert c.energy is None
+    assert c.energy_units == "keV"
+    assert c.size is None
+    assert c.size_units == "mm"
+    assert c.elliptical is False
+    assert c.normalisation == approx(1.0)
