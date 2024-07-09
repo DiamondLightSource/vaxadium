@@ -32,6 +32,7 @@ dependencies = [
     "xraylib",
     "swmr_tools",
     "pre-commit",
+    "xraydb",
 ]
 dynamic = [
     "version",
