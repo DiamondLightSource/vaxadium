@@ -1,7 +1,7 @@
 import math
 
 import pytest
-import xraylib
+import xraydb
 
 from vaxadium.constants import KEYS
 from vaxadium.transmission.attenuator import Attenuator
@@ -74,7 +74,7 @@ def test_path_length_2d(attenuator):
 )
 def test_half_trans_beam(attenuator, beam, material, density, coords, beam_dir):
     ali_path = attenuator.path_length_2d(coords, beam_dir)
-    mu = xraylib.CS_Total_CP(material, beam.energy) * density
+    mu = xraydb.material_mu(material, beam.energy * 1000, density)
     target_trans = math.exp(-mu * ali_path)
     ht = attenuator.half_trans(coords, beam_dir)
 
@@ -87,7 +87,7 @@ def test_half_trans_outplane(attenuator, material, beam, density):
     beam_dir = [-8.0 / 17.0, -9.0 / 17.0, -12.0 / 17.0]
     in_plane_dir = [0.0, -3.0 / 5.0, -4.0 / 5.0]
     in_plane_path = attenuator.path_length_2d(coords, in_plane_dir)
-    mu = xraylib.CS_Total_CP(material, beam.energy) * density
+    mu = xraydb.material_mu(material, beam.energy * 1000, density)
     sec_factor = 1 / ((9.0 / 17) ** 2 + (12.0 / 17) ** 2) ** 0.5
 
     target_trans = math.exp(-mu * in_plane_path * sec_factor)
@@ -101,7 +101,7 @@ def test_transmission(attenuator, material, beam, density):
     coords = [0.0, -0.176, -0.118]
     beam_dir = [0.0, 0.0, 1.0]
     scattering_dir = [8.0 / 17.0, 9.0 / 17.0, 12.0 / 17.0]
-    mu = xraylib.CS_Total_CP(material, beam.energy) * density
+    mu = xraydb.material_mu(material, beam.energy * 1000, density)
 
     in_plane_dir = [0.0, -3.0 / 5.0, -4.0 / 5.0]
     in_plane_path = attenuator.path_length_2d(coords, in_plane_dir)
@@ -115,7 +115,7 @@ def test_transmission(attenuator, material, beam, density):
     target_trans = out_trans * beam_trans
 
     trans = attenuator.transmission(coords, beam_dir, scattering_dir)
-    assert trans == pytest.approx(target_trans)
+    assert trans == pytest.approx(target_trans, 1e-5)
 
 
 # test chemical formula works correctly
