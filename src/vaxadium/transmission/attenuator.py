@@ -7,7 +7,7 @@ Created on 22 Oct 2018
 import math
 
 import numpy as np
-import xraylib
+import xraydb
 
 from ..constants import KEYS
 from .scatterer import CylindricalScatterer
@@ -55,8 +55,9 @@ class Attenuator(object):
         return object.__repr__(self) + str(self.__dict__)
 
     def add_beam(self, beam):
-        sigma = xraylib.CS_Total_CP(self.material, beam.energy)  # cm²/g
-        self.mu = sigma * self.density * self.volume_fraction  # 1/cm
+        self.mu = xraydb.material_mu(
+            self.material, beam.energy * 1000, self.density * self.volume_fraction
+        )
 
     """
     Returns the transmission of the beam entering along beam_direction (numpy
