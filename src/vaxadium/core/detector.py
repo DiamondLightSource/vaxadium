@@ -57,7 +57,7 @@ class Detector(object):
         if KEYS.DETECTOR_THICKNESS in params:
             self.thickness = params[KEYS.DETECTOR_THICKNESS]
 
-        # Detector material in a format xraylib understands
+        # Detector material in a format xraydb understands
         if KEYS.DETECTOR_MATERIAL in params:
             self.material = params[KEYS.DETECTOR_MATERIAL]
 

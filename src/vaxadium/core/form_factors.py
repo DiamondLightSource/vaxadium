@@ -21,11 +21,11 @@ def sum_of_f2(q, chemical_formula, mode="sum_of_squares"):
     }
     sum_squared_fs = 0 * q
     sum_fs = 0 * q
-    q_xraylib = q / (4 * math.pi)
+    q_xraydb = q / (4 * math.pi)
 
     # Iterate over atoms
     for z, fraction in fractions.items():
-        f = xraydb.f0(z, q_xraylib)
+        f = xraydb.f0(z, q_xraydb)
         sum_squared_fs += fraction * np.square(f)
         sum_fs += fraction * f
 
