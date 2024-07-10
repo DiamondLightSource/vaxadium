@@ -61,7 +61,7 @@ class ComponentConfigurator(BaseModel, validate_assignment=True):
             "The beam specifications for this component if they"
             " differ from the top level beam"
         ),
-        default=None,
+        default_factory=BeamConfigurator,
         examples=["BeamConfigurator(energy=65.3)"],
     )
     detector: Optional[DetectorConfigurator] = Field(
@@ -69,11 +69,11 @@ class ComponentConfigurator(BaseModel, validate_assignment=True):
             "The detector specifications for this component if"
             " they differ from the top level detector"
         ),
-        default=None,
+        default_factory=DetectorConfigurator,
         examples=["detector things"],
     )
     dataset: Optional[DatasetConfigurator] = Field(
         description="Where the data is going to come from",
-        default=DatasetConfigurator(),
+        default_factory=DatasetConfigurator,
         examples=["some words here"],
     )
