@@ -1,7 +1,7 @@
 import logging
 
 import numpy as np
-import xraylib
+import xraydb
 
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.g4diffsim.fitting import Extraction
@@ -129,7 +129,7 @@ class DataCollection(DataHolder):
         mu = np.zeros_like(energy)
         for i, e in enumerate(energy):
             try:
-                this_mu = density * xraylib.CS_Photo_CP(material, e) / 10
+                this_mu = xraydb.material_mu(material, e * 1000, density)
             except ValueError:
                 this_mu = 1e6
             mu[i] = this_mu
