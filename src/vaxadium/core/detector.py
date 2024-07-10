@@ -7,7 +7,6 @@ Created on 7 Nov 2018
 import math
 
 import numpy as np
-import xraylib
 
 from ..constants import KEYS
 
@@ -58,7 +57,7 @@ class Detector(object):
         if KEYS.DETECTOR_THICKNESS in params:
             self.thickness = params[KEYS.DETECTOR_THICKNESS]
 
-        # Detector material in a format xraylib understands
+        # Detector material in a format xraydb understands
         if KEYS.DETECTOR_MATERIAL in params:
             self.material = params[KEYS.DETECTOR_MATERIAL]
 
@@ -113,32 +112,6 @@ class Detector(object):
         )  # negate because uk points out of the detection plane
         return angular_projection
 
-    # Path length of a ray passing through the detector at this point, having been
-    # scattered at the origin
-    def detector_thickness_from_origin(self, i, j):
-        angular_projection = self.angular_projection(i, j)
-        return self.thickness / angular_projection
-
-    # Areal density (g/cm²) of detector material encountered by a ray scattered
-    # from the origin to detector coordinates i,j
-    def detector_projected_areal_density_from_origin(self, i, j):
-        return self.density * self.detector_thickness_from_origin(i, j) / 10
-
-    # Transmission of the detector at the given energy (keV)
-    def pixel_transmission_from_origin(self, i, j, energy):
-        cross_section = xraylib.CS_Photo_CP(self.material, energy)
-        transmission = math.exp(
-            -cross_section * self.detector_projected_areal_density_from_origin(i, j)
-        )
-        return transmission
-
-    def transmission_from_origin(self, energy):
-        trans = np.zeros(self.n_pixels, dtype=float)
-        for i in range(self.n_pixels[0]):
-            for j in range(self.n_pixels[1]):
-                trans[j, i] = self.pixel_transmission_from_origin(i, j, energy)
-        return trans
-
     # Returns an nx × ny × 3 array of the unit length direction of each pixel
     def get_target_directions(self):
         dirs = np.zeros(self.n_pixels, dtype=(float, 3))
@@ -150,32 +123,3 @@ class Detector(object):
                 dirs[i, j] = direc / np.linalg.norm(direc)
 
         return dirs
-
-    # returns the Thomson differential scattering cross-section in square electron radii
-    def thomson_dscp(self, beam):
-        raise NotImplementedError
-        re = 2.8179403227e-15  # m
-        re_sq = re**2  # m²
-        re_sq_b = re_sq / 1e-28  # barns
-
-        thoms = np.zeros(self.n_pixels, dtype=float)
-        outth = np.zeros(self.n_pixels, dtype=float)
-        for i in range(self.n_pixels[0]):
-            for j in range(self.n_pixels[1]):
-                direc = self.get_pixel_position(i, j)
-                direc /= np.linalg.norm(direc)
-                beamward_length = np.dot(beam.direction, direc)
-                ttheta = math.acos(beamward_length)
-                polarization_parallel = direc - beamward_length
-                polarization_parallel /= np.linalg.norm(polarization_parallel)
-                # ui is here taken to be the direction of polarization
-                phi = math.acos(np.dot(polarization_parallel, self.ui))
-                outth[i, j] = phi
-                if i == 0 and j == 1:
-                    print(direc)
-                    print(ttheta)
-                    print(polarization_parallel)
-                    print(phi)
-                thoms[i, j] = xraylib.DCSP_Thoms(ttheta, phi) / re_sq_b
-
-        return thoms, outth

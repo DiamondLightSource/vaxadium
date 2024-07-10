@@ -113,6 +113,7 @@ def transmission_map(beam):
             KEYS.SAMPLEn_ROUTER.format(""): cap_in,
             KEYS.SAMPLEn_CHEMICAL_FORMULA.format(""): "LaB6",
             KEYS.SAMPLEn_DENSITY.format(""): 2.25,
+            KEYS.SAMPLEn_VOLUME_FRACTION.format(""): 1,
             KEYS.BEAM: beam,
         }
     )
@@ -123,6 +124,7 @@ def transmission_map(beam):
             KEYS.SAMPLEn_ROUTER.format(""): cap_out,
             KEYS.SAMPLEn_CHEMICAL_FORMULA.format(""): "SiO2",
             KEYS.SAMPLEn_DENSITY.format(""): 2.5,
+            KEYS.SAMPLEn_VOLUME_FRACTION.format(""): 1,
             KEYS.BEAM: beam,
         }
     )
