@@ -29,7 +29,6 @@ dependencies = [
     "pyfai",
     "pint",
     "scikit-learn",
-    "xraylib",
     "swmr_tools",
     "pre-commit",
     "xraydb",
