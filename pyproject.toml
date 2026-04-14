@@ -98,5 +98,8 @@ max-line-length = 88
 per-file-ignores = [
         'src/vaxadium/constants.py:E731', # use lambdas to half amount of code
 ]
+[tool.black]
+target-version = ["py312"]
+
 [tool.isort]
 profile = "black"
