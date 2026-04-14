@@ -4,7 +4,7 @@
   "features": {
     "ghcr.io/devcontainers-contrib/features/uv:1": {}
   },
-  "postCreateCommand": "uv sync --group testing --group style",
+  "postCreateCommand": "uv sync --group testing --group style && uv run pre-commit install",
   "customizations": {
     "vscode": {
       "extensions": [
