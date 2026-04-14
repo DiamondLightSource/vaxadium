@@ -64,13 +64,15 @@ Ready to contribute? Here's how to set up `vaxadium` for local development.
 
     $ git clone git@github.com:your_name_here/vaxadium.git
 
-3. Create a conda environment::
+3. Open the repo in VS Code and choose **Reopen in Container**.
 
-    $ cd vaxadium    
-    $ conda env create -n vaxadium_dev -f requirements_dev.yaml
-    $ conda activate vaxadium_dev
-    $ pre-commit install
-    $ pip install -e .
+   The Dev Container will start automatically and install all dependencies via::
+
+    $ uv sync --group testing --group style
+
+   If you prefer not to use the Dev Container, install `uv
+   <https://docs.astral.sh/uv/getting-started/installation/>`_ and run the
+   same command manually from the repo root.
 
 4. Create a branch for local development::
 
@@ -84,7 +86,7 @@ Ready to contribute? Here's how to set up `vaxadium` for local development.
     $ git commit -m "Your detailed description of your changes."
     $ git push origin name-of-your-bugfix-or-feature
 
-7. Submit a pull request through the GitHub website.
+6. Submit a pull request through the GitHub website.
 
 Pull Request Guidelines
 -----------------------
@@ -102,4 +104,18 @@ Tips
 
 To run the tests::
 
-$ hatch test
+    $ uv run --group testing pytest
+
+With coverage (matching CI)::
+
+    $ uv run --group testing pytest --cov-report=term-missing --cov-config=pyproject.toml --cov=vaxadium --cov=tests
+
+Making a Release
+----------------
+
+1. Update ``HISTORY.rst`` with the changes for the new version.
+2. Create and push a git tag — the ``deploy-release`` GitHub Actions workflow
+   will build and publish to PyPI automatically::
+
+    $ git tag v<version>
+    $ git push origin v<version>
