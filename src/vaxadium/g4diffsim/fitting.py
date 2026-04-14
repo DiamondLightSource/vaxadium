@@ -68,7 +68,7 @@ class Extraction:
         except KeyError:
             logger.error('function "{}" not found'.format(label))
             raise
-        (f, p0, bounds) = (library_fucntion[a] for a in ["f", "p0", "bounds"])
+        f, p0, bounds = (library_fucntion[a] for a in ["f", "p0", "bounds"])
         return cls(f, p0, bounds)
 
     def fit(self, tth_chi_r, data):
