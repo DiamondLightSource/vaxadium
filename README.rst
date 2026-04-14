@@ -10,7 +10,7 @@ Vaxadium
         :target: https://github.com/DiamondLightSource/vaxadium/actions/workflows/deploy-release.yml)
 
 
-Vaxadium uses simulations to normalise x-ray scattering data. 
+Vaxadium uses simulations to normalise x-ray scattering data.
 
 
 * Free software: BSD license

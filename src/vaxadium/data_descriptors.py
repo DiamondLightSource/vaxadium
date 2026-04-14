@@ -117,7 +117,7 @@ class DataCollection(DataHolder):
         # this method is a placeholder replacement for
         # Detector.transmission_from_origin(76.69)
         # which is sloooooooooooow #TODO tidy this up!
-        (d1, d2) = (np.arange(d) for d in detector.n_pixels)
+        d1, d2 = (np.arange(d) for d in detector.n_pixels)
         x, y = np.meshgrid(d1, d2)
 
         try:

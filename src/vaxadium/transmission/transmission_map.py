@@ -75,7 +75,7 @@ class TransmissionMap(object):
         return tmaps
 
     def decimate_dirs(self, detector):
-        (raw_x, raw_y) = detector.n_pixels
+        raw_x, raw_y = detector.n_pixels
         self.dx = raw_x * 1.0 / self.n_pixels[0]
         self.dy = raw_y * 1.0 / self.n_pixels[1]
 

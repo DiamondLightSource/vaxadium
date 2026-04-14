@@ -45,7 +45,7 @@ class Beam(object):
             self.beam_x = self.elliptical_beam_x
         else:
             self.beam_x = self.rectangular_beam_x
-        (self.a, self.b) = params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS]
+        self.a, self.b = params[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS]
 
     def __eq__(self, other):
         if type(self) is type(other):

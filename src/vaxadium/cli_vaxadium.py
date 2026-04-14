@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 from vaxadium.logging_setup import add_logging_handlers
 from vaxadium.runner import ExperimentRunner
@@ -26,12 +27,20 @@ def main():
         type=str,
         required=True,
         dest="config_fp",
-        help="filepath to config json file",
+        help="filepath to config file (.toml or .json)",
     )
     add_logging_handlers()
     args = parser.parse_args()
 
-    runner = ExperimentRunner.from_json(args.config_fp)
+    config_path = Path(args.config_fp)
+    if config_path.suffix == ".toml":
+        from vaxadium.configurator import VxdmConfigurator
+
+        configurator = VxdmConfigurator.from_toml(config_path)
+        runner = ExperimentRunner.from_configurator(configurator)
+    else:
+        runner = ExperimentRunner.from_json(args.config_fp)
+
     runner.set_output_file(args.output_fp)
     results = runner.run()
     results._write()
