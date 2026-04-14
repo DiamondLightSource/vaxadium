@@ -28,6 +28,7 @@ dependencies = [
     "scipy",
     "pyfai",
     "pint",
+    "pydantic",
     "scikit-learn",
     "swmr_tools",
     "pre-commit",

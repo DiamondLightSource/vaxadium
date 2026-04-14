@@ -17,6 +17,7 @@ def test_beam_configurator_keys():
         "beam",
         "detector",
         "dataset",
+        "simulation",
     }
 
     assert desired_keys == set(c.model_dump().keys())
@@ -36,3 +37,4 @@ def test_beam_configurator_default_values():
     assert c.beam is None
     assert c.detector is None
     assert c.dataset == DatasetConfigurator()
+    assert c.simulation is None

@@ -120,6 +120,37 @@ class ExperimentRunner:
         config = get_config_from_file(filepath)
         return cls.from_configuration_dictionary(config)
 
+    @classmethod
+    def from_configurator(cls, configurator):
+        """Build an ExperimentRunner from a VxdmConfigurator."""
+        json_config = {"configuration": configurator.settings.model_dump()}
+
+        if configurator.background and configurator.background.path:
+            json_config[CKEYS.BACKGROUND] = str(configurator.background.path)
+
+        if configurator.sample.dataset and configurator.sample.dataset.path:
+            sample_entry = {
+                CKEYS.DATACOLLECTION: str(configurator.sample.dataset.path)
+            }
+            if configurator.sample.simulation and configurator.sample.simulation.path:
+                sample_entry[CKEYS.SIMULATION] = str(
+                    configurator.sample.simulation.path
+                )
+            json_config[CKEYS.SAMPLE] = sample_entry
+
+        for i, container in enumerate(configurator.containers or []):
+            if container.dataset and container.dataset.path:
+                container_entry = {
+                    CKEYS.DATACOLLECTION: str(container.dataset.path)
+                }
+                if container.simulation and container.simulation.path:
+                    container_entry[CKEYS.SIMULATION] = str(
+                        container.simulation.path
+                    )
+                json_config[CKEYS.CONTAINERn.format(i)] = container_entry
+
+        return cls.from_configuration_dictionary(json_config)
+
     @property
     def n_points(self):
         return self.nxs.n_points
