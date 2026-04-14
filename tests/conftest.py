@@ -2,7 +2,7 @@ from collections import namedtuple
 
 import numpy as np
 import pytest
-from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
+from pyFAI.integrator.azimuthal import AzimuthalIntegrator
 
 from vaxadium.configuration import AXISKEYS, LockedDict, defaultconfig
 from vaxadium.constants import KEYS

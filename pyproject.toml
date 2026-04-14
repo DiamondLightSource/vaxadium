@@ -59,49 +59,22 @@ packages = ["src/vaxadium"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/vaxadium"]
 
-[tool.hatch.envs.docs]
-dependencies = [
-  "mkdocs",
-  "mkdocstrings-python",
-  "mkdocs-material",
+[dependency-groups]
+testing = [
+    "pytest",
+    "pytest-cov",
+    "pytest-mock",
 ]
-
-[tool.hatch.envs.docs.scripts]
-build = "mkdocs build --clean --strict"
-serve = "mkdocs serve"
-deploy = "mkdocs gh-deploy"
-
-[tool.hatch.envs.testing]
-dependencies = [
-  "pytest",
-  "pytest-cov",
-  "pytest-mock",
-]
-
-[[tool.hatch.envs.testing.matrix]]
-python = ["py39", "py310", "py311", "py312"]
-
-[tool.hatch.envs.testing.scripts]
-cov = "pytest --cov-report=term-missing --cov-config=pyproject.toml --cov=vaxadium --cov=tests"
-no-cov = "cov --no-cov"
-
-[tool.hatch.envs.style]
-detached = true
-dependencies = [
+style = [
     "black",
     "isort",
     "flake8",
     "Flake8-pyproject",
 ]
-
-[tool.hatch.envs.style.scripts]
-format = [
-    "isort -q src",
-    "black -q src",
-]
-
-lint = [
-    "flake8 src",
+docs = [
+    "mkdocs",
+    "mkdocstrings-python",
+    "mkdocs-material",
 ]
 
 [tool.coverage.run]
