@@ -4,14 +4,14 @@ from pydantic import BaseModel, Field
 
 
 class BeamConfigurator(BaseModel, validate_assignment=True):
-    direction: Optional[Annotated[list[float], Field(min_length=3, max_length=3)]] = (
-        Field(
-            description=(
-                "The direction of the beam in the laboratory coordinate system"
-            ),
-            default=None,
-            examples=[(0, 0, 1), (-1, 0, 0)],
-        )
+    direction: Optional[list[float]] = Field(
+        description=(
+            "The direction of the beam in the laboratory coordinate system"
+        ),
+        default=None,
+        examples=[(0, 0, 1), (-1, 0, 0)],
+        min_length=3,
+        max_length=3,
     )
     energy: Optional[float] = Field(
         description="the energy of the beam", default=None, examples=[76.69, 65, 40]
