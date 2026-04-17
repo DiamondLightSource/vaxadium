@@ -20,7 +20,7 @@ class VxdmConfigurator(BaseModel, validate_assignment=True):
         default=None,
     )
     sample: ComponentConfigurator = ComponentConfigurator()
-    containers: Optional[list[ComponentConfigurator]] = Field(
+    containers: list[ComponentConfigurator] = Field(
         description="a list of containers from innermost to outermost (probably)",
         default_factory=list,
     )
