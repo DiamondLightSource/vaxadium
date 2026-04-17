@@ -1,10 +1,12 @@
 from pathlib import Path
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from vaxadium.configurator.base import BaseConfigurator
 
 
-class DatasetConfigurator(BaseModel, validate_assignment=True):
+class DatasetConfigurator(BaseConfigurator):
     source_type: str = Field(
         description="The source type of the data", default="hdf5", examples=["hdf5"]
     )

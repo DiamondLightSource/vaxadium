@@ -1,9 +1,11 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from vaxadium.configurator.base import BaseConfigurator
 
 
-class SettingsConfigurator(BaseModel, validate_assignment=True):
+class SettingsConfigurator(BaseConfigurator):
     qmax_inst: float = Field(
         description="Initial maxiumum value of Q used for normalisation",
         default=30.0,

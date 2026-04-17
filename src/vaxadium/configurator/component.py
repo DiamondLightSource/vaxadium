@@ -1,13 +1,14 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from vaxadium.configurator.base import BaseConfigurator
 from vaxadium.configurator.beam import BeamConfigurator
 from vaxadium.configurator.dataset import DatasetConfigurator
 from vaxadium.configurator.detector import DetectorConfigurator
 
 
-class ComponentConfigurator(BaseModel, validate_assignment=True):
+class ComponentConfigurator(BaseConfigurator):
     name: Optional[str] = Field(
         description="The name of this sample, used for labelling",
         default=None,

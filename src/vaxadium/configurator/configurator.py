@@ -2,8 +2,9 @@ from pathlib import Path
 from typing import Optional
 
 import toml
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from vaxadium.configurator.base import BaseConfigurator
 from vaxadium.configurator.beam import BeamConfigurator
 from vaxadium.configurator.component import ComponentConfigurator
 from vaxadium.configurator.dataset import DatasetConfigurator
@@ -11,7 +12,7 @@ from vaxadium.configurator.detector import DetectorConfigurator
 from vaxadium.configurator.settings import SettingsConfigurator
 
 
-class VxdmConfigurator(BaseModel, validate_assignment=True):
+class VxdmConfigurator(BaseConfigurator):
     beam: BeamConfigurator = BeamConfigurator()
     detector: DetectorConfigurator = DetectorConfigurator()
     settings: SettingsConfigurator = SettingsConfigurator()
