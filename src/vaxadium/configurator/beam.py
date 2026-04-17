@@ -5,9 +5,7 @@ from pydantic import BaseModel, Field
 
 class BeamConfigurator(BaseModel, validate_assignment=True):
     direction: Optional[list[float]] = Field(
-        description=(
-            "The direction of the beam in the laboratory coordinate system"
-        ),
+        description="The direction of the beam in the laboratory coordinate system",
         default=None,
         examples=[(0, 0, 1), (-1, 0, 0)],
         min_length=3,
