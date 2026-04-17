@@ -13,3 +13,22 @@ __all__ = [
     "SettingsConfigurator",
     "VxdmConfigurator",
 ]
+
+example_config = VxdmConfigurator.from_examples()
+beam = BeamConfigurator.from_examples()
+sample = ComponentConfigurator.from_examples()
+container = ComponentConfigurator.from_examples()
+dataset = DatasetConfigurator.from_examples()
+
+example_config.beam = beam
+sample.dataset = dataset
+sample.simulation = dataset
+container.dataset = dataset
+container.simulation = dataset
+
+detector = DetectorConfigurator.from_examples()
+
+example_config.sample = sample
+example_config.containers = [container]
+example_config.background = dataset
+example_config.detector = detector
