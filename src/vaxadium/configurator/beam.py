@@ -1,13 +1,17 @@
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, Field, conlist
+from pydantic import BaseModel, Field
 
 
 class BeamConfigurator(BaseModel, validate_assignment=True):
-    direction: Optional[conlist(float, min_length=3, max_length=3)] = Field(
-        description=("The direction of the beam in the laboratory coordinate system"),
-        default=None,
-        examples=[(0, 0, 1), (-1, 0, 0)],
+    direction: Optional[Annotated[list[float], Field(min_length=3, max_length=3)]] = (
+        Field(
+            description=(
+                "The direction of the beam in the laboratory coordinate system"
+            ),
+            default=None,
+            examples=[(0, 0, 1), (-1, 0, 0)],
+        )
     )
     energy: Optional[float] = Field(
         description="the energy of the beam", default=None, examples=[76.69, 65, 40]
@@ -15,7 +19,7 @@ class BeamConfigurator(BaseModel, validate_assignment=True):
     energy_units: str = Field(
         description="The units of energy", default="keV", examples=["keV"]
     )
-    size: Optional[conlist(float, min_length=2, max_length=2)] = Field(
+    size: Optional[Annotated[list[float], Field(min_length=2, max_length=2)]] = Field(
         description="The x,y size of the beam",
         default=None,
         examples=[(0.7, 0.1), (0.01, 0.01)],

@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Optional
 
 import toml
-from pydantic import BaseModel, Field, conlist
+from pydantic import BaseModel, Field
 
 from vaxadium.configurator.beam import BeamConfigurator
 from vaxadium.configurator.component import ComponentConfigurator
@@ -20,7 +20,7 @@ class VxdmConfigurator(BaseModel, validate_assignment=True):
         default=None,
     )
     sample: ComponentConfigurator = ComponentConfigurator()
-    containers: Optional[conlist(ComponentConfigurator)] = Field(
+    containers: Optional[list[ComponentConfigurator]] = Field(
         description="a list of containers from innermost to outermost (probably)",
         default_factory=list,
     )

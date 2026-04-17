@@ -1,6 +1,6 @@
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, Field, conlist
+from pydantic import BaseModel, Field
 
 from vaxadium.configurator.beam import BeamConfigurator
 from vaxadium.configurator.dataset import DatasetConfigurator
@@ -39,14 +39,16 @@ class ComponentConfigurator(BaseModel, validate_assignment=True):
         default=None,
         examples=[1.0, 0.4],
     )
-    dimensions: Optional[conlist(float, min_length=3, max_length=3)] = Field(
-        description=(
-            "The dimensions of this component. For cylinders this is"
-            " [inner diameter, outer diameter, length]; for plates"
-            " it's [x,y,z] in the lab coordinate system"
-        ),
-        default=None,
-        examples=[(0.78, 1.0, 40.0)],
+    dimensions: Optional[Annotated[list[float], Field(min_length=3, max_length=3)]] = (
+        Field(
+            description=(
+                "The dimensions of this component. For cylinders this is"
+                " [inner diameter, outer diameter, length]; for plates"
+                " it's [x,y,z] in the lab coordinate system"
+            ),
+            default=None,
+            examples=[(0.78, 1.0, 40.0)],
+        )
     )
     dimensions_units: Optional[str] = Field(
         description="The units of the dimensions", default=None, examples=["mm"]
