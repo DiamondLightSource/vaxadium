@@ -13,7 +13,7 @@ from vaxadium.physics import (
     atom_number_density,
     g0_minus_one,
     krogh_moe_sum_from_formula,
-    thomson_dscs,
+    polarization_correction,
 )
 from vaxadium.utils.compat import trapezoid
 
@@ -272,7 +272,14 @@ def scale_experiment(experiment, configuration):
     # generically prepare for iteration
     det_trans_corr = 1 - experiment.dc.detector_transmission
 
-    thomson = thomson_dscs(experiment.dc.tth, experiment.dc.chi)
+    # The Thomson cross-section of the (partially) polarised beam, in units of
+    # r_e^2. Divided out exactly once, per pixel, with the configured factor;
+    # integrate1d must not apply a second polarisation correction.
+    polarization = polarization_correction(
+        experiment.dc.pyfai,
+        configuration[CONFIGKEYS.POLARIZATION],
+        experiment.dc.tth.shape,
+    )
     k_m = krogh_moe_sum_from_formula(
         experiment.sample.density, experiment.sample.material
     )
@@ -302,7 +309,7 @@ def scale_experiment(experiment, configuration):
             interpolated,
             det_trans_corr,
             sample_attenuation_correction,
-            thomson,
+            polarization,
             k_m,
             configuration,
             ai_npts,
@@ -321,7 +328,7 @@ def scale_experiment(experiment, configuration):
             interpolated,
             det_trans_corr,
             sample_attenuation_correction,
-            thomson,
+            polarization,
             k_m,
             configuration,
             ai_npts,
@@ -361,7 +368,7 @@ def two_point_iteration(
     interpolated,
     det_trans_corr,
     sample_attenuation_correction,
-    thomson,
+    polarization,
     k_m,
     configuration,
     pyfai_inst_npts,
@@ -377,7 +384,7 @@ def two_point_iteration(
             interpolated,
             det_trans_corr,
             sample_attenuation_correction,
-            thomson,
+            polarization,
             k_m,
             configuration,
             pyfai_inst_npts,
@@ -408,7 +415,7 @@ def iterate(
     interpolated,
     det_trans_corr,
     sample_attenuation_correction,
-    thomson,
+    polarization,
     k_m,
     configuration,
     pyfai_inst_npts,
@@ -424,7 +431,7 @@ def iterate(
         (scaled_real - interpolated)
         / det_trans_corr
         / sample_attenuation_correction
-        / thomson
+        / polarization
     )
 
     experiment.dc._data["test"] = (
@@ -441,7 +448,7 @@ def iterate(
         correctSolidAngle=False,
         unit=pyFAIunits.Q_A,
         radial_range=pyfai_inst_range,
-        polarization_factor=configuration[CONFIGKEYS.POLARIZATION],
+        polarization_factor=None,  # already divided out above
         mask=experiment.mask,
     )
     #    qsq integral

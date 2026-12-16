@@ -15,7 +15,9 @@ def _datacheck(experiment):
                 1000,
                 correctSolidAngle=False,
                 unit=pyFAIunits.Q_A,
-                polarization_factor=0.9,
+                # Relative comparison of sample, containers and background,
+                # which share the beam: no polarisation correction is needed.
+                polarization_factor=None,
                 radial_range=[0, 40],
             )
         )
