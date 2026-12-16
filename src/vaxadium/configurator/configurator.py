@@ -1,9 +1,9 @@
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Union
 
-import toml
 from pydantic import Field
 
+from vaxadium.configurator import toml_io
 from vaxadium.configurator.base import BaseConfigurator, merge_override
 from vaxadium.configurator.beam import BeamConfigurator
 from vaxadium.configurator.component import ComponentConfigurator
@@ -31,8 +31,25 @@ class VxdmConfigurator(BaseConfigurator):
         default_factory=ComponentConfigurator,
     )
     containers: List[ComponentConfigurator] = Field(
-        description="a list of containers from innermost to outermost (probably)",
+        description=(
+            "The containers, from innermost to outermost. Add one [[containers]]"
+            " table per container"
+        ),
         default_factory=list,
+        examples=[
+            ComponentConfigurator(
+                name="silica capillary",
+                formula="SiO2",
+                density=2.2,
+                volume_fraction=1.0,
+                shape="cylinder",
+                dimensions=(0.78, 1.0, 40.0),
+                dataset=DatasetConfigurator(
+                    path="/path/to/capillary_data.nxs", key="/entry/data"
+                ),
+                simulation=DatasetConfigurator(path="/path/to/capillary_sim.nxs"),
+            )
+        ],
     )
     background: DatasetConfigurator = Field(
         description="Where the background (empty instrument) data comes from",
@@ -57,13 +74,24 @@ class VxdmConfigurator(BaseConfigurator):
         return merge_override(self.detector, component.detector)
 
     @classmethod
-    def from_toml(cls, path):
-        path = Path(path)
-        with open(path, "r") as f:
-            data = toml.load(f)
-        return cls.model_validate(data)
+    def from_toml(cls, filepath: Union[str, Path]) -> "VxdmConfigurator":
+        """Read a configuration file. Relative paths in the file are taken as
+        relative to the directory containing the file."""
+        return toml_io.load(filepath, cls)
 
-    def to_toml(self, path):
-        path = Path(path)
-        with open(path, "w") as f:
-            toml.dump(self.model_dump(mode="json", exclude_none=True), f)
+    @classmethod
+    def from_toml_string(
+        cls, text: str, base_dir: Optional[Union[str, Path]] = None
+    ) -> "VxdmConfigurator":
+        """Read a configuration from a TOML string. Relative paths are taken as
+        relative to ``base_dir`` if given, otherwise left as they are."""
+        return toml_io.loads(text, cls, base_dir=base_dir)
+
+    def to_toml(
+        self, filepath: Optional[Union[str, Path]] = None, overwrite: bool = False
+    ) -> str:
+        """Render this configuration as a documented TOML string, writing it to
+        ``filepath`` if one is given."""
+        if filepath is not None:
+            toml_io.dump(self, filepath, overwrite=overwrite)
+        return toml_io.dumps(self)

@@ -1,9 +1,17 @@
 """Shared building blocks for the configurator models."""
 
+from pathlib import Path
 from typing import Annotated, Optional, TypeVar
 
 from pint.errors import PintError
-from pydantic import AfterValidator, BaseModel, ConfigDict, ValidationError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    ValidationError,
+    ValidationInfo,
+    model_validator,
+)
 
 from vaxadium.core.units import ureg
 
@@ -22,6 +30,22 @@ class BaseConfigurator(BaseModel):
     """
 
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+    @model_validator(mode="after")
+    def _resolve_relative_paths(self, info: ValidationInfo):
+        """When reading a file, paths are relative to the file's directory.
+        The directory is passed in as ``base_dir`` in the validation context."""
+        base_dir = (info.context or {}).get("base_dir")
+        if base_dir is None:
+            return self
+        for name in type(self).model_fields:
+            value = self.__dict__[name]
+            if isinstance(value, Path):
+                value = value.expanduser()
+                if not value.is_absolute():
+                    value = Path(base_dir) / value
+                self.__dict__[name] = value
+        return self
 
     def __setattr__(self, name, value):
         if name not in type(self).model_fields:
