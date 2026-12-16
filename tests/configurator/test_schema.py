@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -11,11 +12,6 @@ from vaxadium.cli_init import main as init_main
 from vaxadium.cli_init import schema_main
 from vaxadium.configurator import VxdmConfigurator
 from vaxadium.configurator.schema import DIALECT, SCHEMA_FILENAME
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover
-    import tomli as tomllib
 
 jsonschema = pytest.importorskip("jsonschema")
 

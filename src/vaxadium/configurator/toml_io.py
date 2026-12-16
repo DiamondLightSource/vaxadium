@@ -5,18 +5,13 @@ as a comment, and fields without a value are written as commented-out examples
 so the file doubles as a template.
 """
 
-import sys
 import textwrap
+import tomllib
 from pathlib import Path
 from typing import List, Optional, Type, TypeVar, Union, get_args, get_origin
 
 import tomlkit
 from pydantic import BaseModel
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover
-    import tomli as tomllib
 
 M = TypeVar("M", bound=BaseModel)
 PathLike = Union[str, Path]

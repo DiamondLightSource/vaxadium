@@ -1,4 +1,4 @@
-import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -13,11 +13,6 @@ from vaxadium.configurator import (
     SettingsConfigurator,
     VxdmConfigurator,
 )
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover
-    import tomli as tomllib
 
 
 @pytest.fixture
