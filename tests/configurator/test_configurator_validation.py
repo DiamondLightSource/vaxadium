@@ -66,7 +66,6 @@ def test_units_with_right_dimensionality_are_accepted(model, field, value):
     "model, field, value",
     [
         (ComponentConfigurator, "shape", "flat"),
-        (DetectorConfigurator, "shape", "cylinder"),
         (DatasetConfigurator, "source_type", "csv"),
         (SettingsConfigurator, "form_factor_normalisation", "sum"),
     ],

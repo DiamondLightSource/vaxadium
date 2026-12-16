@@ -12,7 +12,6 @@ def test_SERIALIZERS_lookup():
         "DETECTOR",
         "ATTENUATORS",
         "DUMMY",
-        "G4DIFFSIM",
         "EXPERIMENT",
         "SIMULATION",
         "PYFAI",

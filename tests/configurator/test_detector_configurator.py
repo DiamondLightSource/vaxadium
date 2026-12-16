@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from vaxadium.configurator.detector import DetectorConfigurator
 
 
@@ -13,7 +16,6 @@ def test_detector_configurator_keys():
         "sensor_density_units",
         "sensor_thickness",
         "sensor_thickness_units",
-        "shape",
     }
 
     assert desired_keys == set(c.model_dump().keys())
@@ -30,4 +32,9 @@ def test_detector_configurator_default_values():
     assert c.sensor_density_units == "g / cm³"
     assert c.sensor_thickness is None
     assert c.sensor_thickness_units == "mm"
-    assert c.shape == "flat"
+
+
+def test_detector_has_no_shape_option():
+    """The arc (cylindrical) detector was removed; only flat panels exist."""
+    with pytest.raises(ValidationError):
+        DetectorConfigurator(shape="flat")
