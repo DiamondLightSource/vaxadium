@@ -1,6 +1,5 @@
 import math
 
-import numpy as np
 import xraydb
 
 from vaxadium.constants import PHYSICAL
@@ -55,7 +54,11 @@ def kronecker_delta(i, j):
     return 1 if (i == j) else 0
 
 
-def thomson_dscs(tth, chi):
-    sin_theta = np.sin(tth)
-    cos_chi = np.cos(chi)
-    return 1 - sin_theta * sin_theta * cos_chi * cos_chi
+def polarization_correction(ai, factor, shape=None):
+    """Polarisation factor P(2θ, χ; f) for every pixel.
+
+    The Thomson cross-section of a partially polarised beam is r_e² · P, with
+    P = ½[1 + cos²2θ − f·cos2χ·sin²2θ] (χ = 0 along the polarisation
+    direction). Dividing by this once converts to electron units.
+    """
+    return ai.polarization(shape=shape, factor=factor)
