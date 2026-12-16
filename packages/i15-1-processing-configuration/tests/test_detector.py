@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from vaxadium.configurator.detector import DetectorConfigurator
+from i15_1_processing_configuration.detector import DetectorConfigurator
 
 
 def test_detector_configurator_keys():

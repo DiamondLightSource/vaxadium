@@ -1,11 +1,17 @@
 import pytest
+from pydantic import BaseModel
 
 import vaxadium.configurator
 
+# the top level models are made of sub-tables, which have no examples
+TOP_LEVEL = ["ExperimentConfiguration", "VxdmConfigurator"]
+
 c = [
-    x
-    for x in dir(vaxadium.configurator)
-    if not x.startswith("_") and not x.islower() and x != "VxdmConfigurator"
+    name
+    for name in vaxadium.configurator.__all__
+    if isinstance(getattr(vaxadium.configurator, name), type)
+    and issubclass(getattr(vaxadium.configurator, name), BaseModel)
+    and name not in TOP_LEVEL
 ]
 
 
@@ -16,7 +22,7 @@ def test_there_are_examples(conf):
         assert v.examples is not None
 
 
-@pytest.mark.parametrize("conf", c + ["VxdmConfigurator"])
+@pytest.mark.parametrize("conf", c + TOP_LEVEL)
 def test_from_examples_builds_a_valid_model(conf):
     model = getattr(vaxadium.configurator, conf)
     built = model.from_examples()

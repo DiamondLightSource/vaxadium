@@ -2,7 +2,7 @@ from typing import Annotated, Optional
 
 from pydantic import Field, PositiveFloat, field_validator
 
-from vaxadium.configurator.base import BaseConfigurator, EnergyUnit, LengthUnit
+from i15_1_processing_configuration.base import BaseConfigurator, EnergyUnit, LengthUnit
 
 
 class BeamConfigurator(BaseConfigurator):

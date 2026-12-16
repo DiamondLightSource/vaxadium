@@ -21,6 +21,7 @@ def test_vxdm_configurator_keys():
         "containers",
         "background",
         "output",
+        "experiment_file",
     }
     assert desired_keys == set(c.model_dump().keys())
 

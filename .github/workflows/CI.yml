@@ -36,9 +36,9 @@ jobs:
       - name: Check with black + isort
         if: always()
         run: |
-          uv run --frozen --python 3.12 --group style isort -q src
-          uv run --frozen --python 3.12 --group style black -q src
+          uv run --frozen --python 3.12 --group style isort -q src packages
+          uv run --frozen --python 3.12 --group style black -q src packages
           git diff --exit-code
       - name: Check with flake8
         if: always()
-        run: uv run --frozen --group style flake8 src
+        run: uv run --frozen --group style flake8 src packages

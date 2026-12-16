@@ -2,6 +2,12 @@ version = 1
 revision = 5
 requires-python = ">=3.12"
 
+[manifest]
+members = [
+    "i15-1-processing-configuration",
+    "vaxadium",
+]
+
 [[package]]
 name = "annotated-types"
 version = "0.8.0"
@@ -730,6 +736,23 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/1a/97/5994c288a8987bd289ad518b8bf9c64468bd1795b43493ff432fdaf87b60/hdf5plugin-7.1.0-py3-none-manylinux_2_27_ppc64le.manylinux_2_28_ppc64le.whl", hash = "sha256:059266f69c61d929e1ba7d860aa3c977dbcbf513a3c84f5637e6cde3a59ad36d", size = 46549915, upload-time = "2026-09-01T14:38:54.536Z" },
     { url = "https://files.pythonhosted.org/packages/26/56/3f788afb8d7fc451d20a66a64ea58bbe189f6f11780b28ba09148974fb33/hdf5plugin-7.1.0-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9d4cf36434819fae53e4da432f0287ebaeb02386ab97b73d261092efbab12247", size = 46397731, upload-time = "2026-09-01T14:38:59.387Z" },
     { url = "https://files.pythonhosted.org/packages/a9/3e/b3a66a07d99b52cfaf9d64ccaf7667ce7d75ec733d6c0ab6755eaa3944a1/hdf5plugin-7.1.0-py3-none-win_amd64.whl", hash = "sha256:fb4555696340a0dceb16f48ae5b65479f6a92ca90190ffeafc41905f17f5e325", size = 3682141, upload-time = "2026-09-01T14:39:02.131Z" },
+]
+
+[[package]]
+name = "i15-1-processing-configuration"
+version = "0.1.0"
+source = { editable = "packages/i15-1-processing-configuration" }
+dependencies = [
+    { name = "pint" },
+    { name = "pydantic" },
+    { name = "tomlkit" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pint" },
+    { name = "pydantic", specifier = ">=2" },
+    { name = "tomlkit" },
 ]
 
 [[package]]
@@ -2564,6 +2587,7 @@ source = { editable = "." }
 dependencies = [
     { name = "blosc" },
     { name = "h5py" },
+    { name = "i15-1-processing-configuration" },
     { name = "numpy" },
     { name = "pint" },
     { name = "pydantic" },
@@ -2600,6 +2624,7 @@ testing = [
 requires-dist = [
     { name = "blosc" },
     { name = "h5py" },
+    { name = "i15-1-processing-configuration", editable = "packages/i15-1-processing-configuration" },
     { name = "numpy" },
     { name = "pint" },
     { name = "pydantic", specifier = ">=2" },

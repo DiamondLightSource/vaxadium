@@ -8,7 +8,7 @@ from pydantic import (
     model_validator,
 )
 
-from vaxadium.configurator.base import BaseConfigurator
+from i15_1_processing_configuration import BaseConfigurator
 
 
 class SettingsConfigurator(BaseConfigurator):

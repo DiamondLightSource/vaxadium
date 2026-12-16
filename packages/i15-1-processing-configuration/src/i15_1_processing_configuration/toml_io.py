@@ -8,7 +8,16 @@ so the file doubles as a template.
 import textwrap
 import tomllib
 from pathlib import Path
-from typing import List, Optional, Type, TypeVar, Union, get_args, get_origin
+from typing import (
+    AbstractSet,
+    List,
+    Optional,
+    Type,
+    TypeVar,
+    Union,
+    get_args,
+    get_origin,
+)
 
 import tomlkit
 from pydantic import BaseModel
@@ -20,7 +29,6 @@ _WIDTH = 88
 _NONE_TYPE = type(None)
 
 HEADER = (
-    "vaxadium configuration file.\n"
     "Lines starting with # are comments. Settings that are commented out show an"
     " example value: uncomment and edit them to use them."
 )
@@ -52,19 +60,23 @@ def load(filepath: PathLike, model: Type[M]) -> M:
 
 
 def dumps(
-    model: BaseModel, header: Optional[str] = HEADER, schema: Optional[str] = None
+    model: BaseModel,
+    header: Optional[str] = HEADER,
+    schema: Optional[str] = None,
+    exclude: AbstractSet[str] = frozenset(),
 ) -> str:
     """Render ``model`` as a documented TOML string.
 
     ``schema`` is the path (relative to the file) or url of a JSON schema for
     editors to use; it is written as a ``#:schema`` line at the top.
+    ``exclude`` names top level fields not to write.
     """
     lines: List[str] = []
     if schema:
         lines.append(f"#:schema {schema}")
     if header:
         lines += _comment(header)
-    _render(model, "", lines)
+    _render(model, "", lines, exclude=exclude)
     return "\n".join(lines).strip("\n") + "\n"
 
 
@@ -74,12 +86,14 @@ def dump(
     overwrite: bool = False,
     header: Optional[str] = HEADER,
     schema: Optional[str] = None,
+    exclude: AbstractSet[str] = frozenset(),
 ) -> Path:
     """Write ``model`` to a documented TOML file and return its path"""
     filepath = Path(filepath).expanduser()
     if filepath.exists() and not overwrite:
         raise FileExistsError(f"{filepath} already exists")
-    filepath.write_text(dumps(model, header=header, schema=schema), encoding="utf-8")
+    text = dumps(model, header=header, schema=schema, exclude=exclude)
+    filepath.write_text(text, encoding="utf-8")
     return filepath
 
 
@@ -125,6 +139,7 @@ def _render(
     documented: bool = True,
     only_set: bool = False,
     description: Optional[str] = None,
+    exclude: AbstractSet[str] = frozenset(),
 ) -> None:
     """Append the TOML for ``model`` to ``lines``.
 
@@ -139,7 +154,11 @@ def _render(
         lines.append(f"[[{header}]]" if array else f"[{header}]")
 
     fields = type(model).model_fields
-    names = [n for n in fields if not only_set or n in model.model_fields_set]
+    names = [
+        n
+        for n in fields
+        if n not in exclude and (not only_set or n in model.model_fields_set)
+    ]
     dumped = model.model_dump(mode="json")
 
     def is_table(name):

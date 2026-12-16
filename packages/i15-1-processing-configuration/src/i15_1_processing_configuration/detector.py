@@ -3,8 +3,12 @@ from typing import Optional
 
 from pydantic import Field, PositiveFloat
 
-from vaxadium.configurator.base import BaseConfigurator, DensityUnit, LengthUnit
-from vaxadium.configurator.dataset import DatasetConfigurator
+from i15_1_processing_configuration.base import (
+    BaseConfigurator,
+    DensityUnit,
+    LengthUnit,
+)
+from i15_1_processing_configuration.dataset import DatasetConfigurator
 
 
 class DetectorConfigurator(BaseConfigurator):

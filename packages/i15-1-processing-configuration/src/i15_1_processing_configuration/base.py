@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Annotated, Optional, TypeVar
 
+from pint import UnitRegistry
 from pint.errors import PintError
 from pydantic import (
     AfterValidator,
@@ -13,7 +14,8 @@ from pydantic import (
     model_validator,
 )
 
-from vaxadium.core.units import ureg
+# Only used to check that unit strings have the right dimensionality
+ureg = UnitRegistry()
 
 _MISSING = object()
 

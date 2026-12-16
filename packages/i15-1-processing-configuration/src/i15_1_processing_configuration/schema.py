@@ -15,7 +15,6 @@ from typing import Type, Union
 
 from pydantic import BaseModel
 
-SCHEMA_FILENAME = "vaxadium.schema.json"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 # keys whose values are data, not schema

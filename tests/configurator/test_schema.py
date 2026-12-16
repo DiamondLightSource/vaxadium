@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from i15_1_processing_configuration.schema import DIALECT
 from vaxadium.cli_init import main as init_main
 from vaxadium.cli_init import schema_main
-from vaxadium.configurator import VxdmConfigurator
-from vaxadium.configurator.schema import DIALECT, SCHEMA_FILENAME
+from vaxadium.configurator import SCHEMA_FILENAME, VxdmConfigurator
 
 jsonschema = pytest.importorskip("jsonschema")
 
