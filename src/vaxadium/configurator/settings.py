@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import (
     Field,
@@ -39,7 +39,6 @@ class SettingsConfigurator(BaseConfigurator):
     gain: PositiveFloat = Field(
         description="The scale factor for this experiment", default=1.0, examples=[1.0]
     )
-    gain_result: Optional[float] = Field(description="", default=None, examples=[-1])
     iterations: PositiveInt = Field(
         description="The number of iterations to use in refining the gain",
         default=10,
