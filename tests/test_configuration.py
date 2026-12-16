@@ -8,6 +8,7 @@ from vaxadium.configuration import (
     UnrecognisedKeyException,
     defaultconfig,
 )
+from vaxadium.configurator.settings import SettingsConfigurator
 
 
 def test_all_config_keys_in_default_config():
@@ -28,6 +29,15 @@ def test_default_form_factor_is_allowed():
     """test default form factor is allowed"""
     allowed = dict(inspect.getmembers(FORMFACTORKEYS)).values()
     assert defaultconfig[CONFIGKEYS.FSQUARED] in allowed
+
+
+def test_default_config_matches_settings_defaults():
+    """the settings overlay defaultconfig, so the two sets of defaults must agree"""
+    settings = SettingsConfigurator().model_dump()
+    shared = settings.keys() & defaultconfig.keys()
+    assert shared, "expected some settings to share keys with defaultconfig"
+    for k in shared:
+        assert defaultconfig[k] == pytest.approx(settings[k]), k
 
 
 def test_locked_configdict(locked_dict):

@@ -77,8 +77,8 @@ MAX_NXS_SHAPE = 100
 
 defaultconfig = DontPrintEverythingDict()
 defaultconfig.types_to_not_repr.append(np.ndarray)
-defaultconfig[CONFIGKEYS.QMAX_INST] = 32
-defaultconfig[CONFIGKEYS.QMAX] = 27.5
+defaultconfig[CONFIGKEYS.QMAX_INST] = 30.0
+defaultconfig[CONFIGKEYS.QMAX] = 25.0
 defaultconfig[CONFIGKEYS.QSTEP] = 0.02
 defaultconfig[CONFIGKEYS.QMIN] = 0.0
 defaultconfig[CONFIGKEYS.RMIN] = 1.0
