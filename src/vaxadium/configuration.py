@@ -10,7 +10,6 @@ class CONFIGKEYS:
     QMIN = "qmin"
     QMAX = "qmax"
     GAIN = "gain"
-    GAIN_RESULT = "gain_result"
     ITERATIONS = "iterations"
     POLARIZATION = "polarization"
     LORCH_WIDTH = "lorch_width"
@@ -84,7 +83,6 @@ defaultconfig[CONFIGKEYS.QSTEP] = 0.02
 defaultconfig[CONFIGKEYS.QMIN] = 0.0
 defaultconfig[CONFIGKEYS.RMIN] = 1.0
 defaultconfig[CONFIGKEYS.GAIN] = 1.0
-defaultconfig[CONFIGKEYS.GAIN_RESULT] = None
 defaultconfig[CONFIGKEYS.ITERATIONS] = 10
 defaultconfig[CONFIGKEYS.POLARIZATION] = 0.9
 defaultconfig[CONFIGKEYS.LORCH_WIDTH] = 0.001

@@ -337,7 +337,6 @@ def scale_experiment(experiment, configuration):
         )
 
     logger.info("Iteration Complete. gain = {}".format(gain))
-    configuration[CONFIGKEYS.GAIN_RESULT] = gain
     experiment._gain = gain
     experiment._delta = qsq - k_m
 
