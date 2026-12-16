@@ -1,0 +1,11 @@
+# .git is deliberately NOT ignored: hatch-vcs needs it to compute the version.
+.venv
+venv
+**/__pycache__
+.pytest_cache
+.coverage
+coverage.xml
+htmlcov
+dist
+build
+*.egg-info
