@@ -196,8 +196,8 @@ def test_detector_geometry_matches_the_old_nexus_path(experiment, experiment_con
     old = _old_pyfai_properties(experiment_config.detector.poni_filepath)
     detector = experiment.data_collections[0].detector
     np.testing.assert_allclose(detector.origin, old[KEYS.DETECTOR_ORIGIN].to("mm").m)
-    np.testing.assert_allclose(detector.ui, old[KEYS.DETECTOR_UI].m)
-    np.testing.assert_allclose(detector.uk, old[KEYS.DETECTOR_UK].m)
+    np.testing.assert_allclose(detector.ui, old[KEYS.DETECTOR_UI])
+    np.testing.assert_allclose(detector.uk, old[KEYS.DETECTOR_UK])
     pyfai = experiment.data_collections[0].pyfai
     assert pyfai.poni1 == pytest.approx(old[KEYS.DETECTOR_PONI1].to("m").m)
     assert pyfai.rot2 == pytest.approx(old[KEYS.DETECTOR_ROT2].to("rad").m)

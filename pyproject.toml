@@ -84,6 +84,13 @@ docs = [
     "mkdocs-material",
 ]
 
+[tool.pytest.ini_options]
+filterwarnings = [
+    # numpy 2 passes copy= to __array__; pint quantities don't accept it, so
+    # pass plain arrays (or .magnitude) to numpy instead
+    "error:__array__ implementation doesn't accept a copy keyword:DeprecationWarning",
+]
+
 [tool.coverage.run]
 branch = true
 parallel = true
