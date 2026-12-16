@@ -3,13 +3,6 @@ Vaxadium
 ========
 
 
-.. image:: https://img.shields.io/pypi/v/vaxadium.svg
-        :target: https://pypi.python.org/pypi/vaxadium
-
-.. image:: https://github.com/DiamondLightSource/vaxadium/actions/workflows/deploy-release.yml/badge.svg
-        :target: https://github.com/DiamondLightSource/vaxadium/actions/workflows/deploy-release.yml)
-
-
 Vaxadium uses simulations to normalise x-ray scattering data.
 
 
