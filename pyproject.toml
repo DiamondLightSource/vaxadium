@@ -30,6 +30,8 @@ dependencies = [
     "pint",
     "scikit-learn",
     "swmr_tools",
+    # swmr_tools needs blosc but does not declare it
+    "blosc",
     "pre-commit",
     "pydantic>=2",
     "tomli; python_version < '3.11'",
