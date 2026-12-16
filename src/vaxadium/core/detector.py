@@ -11,6 +11,21 @@ import numpy as np
 from ..constants import KEYS
 
 
+def vectors_from_pyfai(ai):
+    """The detector origin (in m) and the basis vectors ui and uk, in the vaxadium
+    lab frame, for a pyFAI geometry.
+
+    ui is the direction of increasing x pixel index and uk is the detector normal,
+    pointing out of the sensitive side.
+    """
+    rotation = ai.rotation_matrix()
+    ui = -rotation[0]
+    uk = -rotation[2]
+    corners = np.array(ai.calc_pos_zyx(corners=True))
+    origin = corners[::-1, -1, -1, 2]
+    return origin, ui, uk
+
+
 class Detector(object):
     """
     Detector pixel locations in 3d space, pixel solid angle and general parameters

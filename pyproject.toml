@@ -28,11 +28,14 @@ dependencies = [
     "scipy",
     "pyfai",
     "pint",
-    "pydantic",
     "scikit-learn",
     "swmr_tools",
+    # swmr_tools needs blosc but does not declare it
+    "blosc",
     "pre-commit",
-    "toml",
+    "pydantic>=2",
+    "tomli; python_version < '3.11'",
+    "tomlkit",
     "xraydb"
 ]
 dynamic = [
@@ -44,6 +47,8 @@ vxdm-macros = "vaxadium.cli_macros:main"
 vxdm-dls = "vaxadium.cli_dls:main"
 vxdm-run = "vaxadium.cli_vaxadium:main"
 vxdm-atom_density = "vaxadium.cli_density:main"
+vxdm-init = "vaxadium.cli_init:main"
+vxdm-schema = "vaxadium.cli_init:schema_main"
 
 [project.urls]
 Homepage = "https://github.com/DiamondLightSource/vaxadium"
@@ -66,6 +71,8 @@ testing = [
     "pytest",
     "pytest-cov",
     "pytest-mock",
+    "jsonschema",
+    "taplo",
 ]
 style = [
     "black",

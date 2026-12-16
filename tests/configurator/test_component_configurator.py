@@ -2,7 +2,7 @@ from vaxadium.configurator.component import ComponentConfigurator
 from vaxadium.configurator.dataset import DatasetConfigurator
 
 
-def test_beam_configurator_keys():
+def test_component_configurator_keys():
     c = ComponentConfigurator()
     desired_keys = {
         "name",
@@ -23,7 +23,7 @@ def test_beam_configurator_keys():
     assert desired_keys == set(c.model_dump().keys())
 
 
-def test_beam_configurator_default_values():
+def test_component_configurator_default_values():
     c = ComponentConfigurator()
     assert c.name is None
     assert c.description is None
@@ -32,9 +32,9 @@ def test_beam_configurator_default_values():
     assert c.density_units == "g / cm³"
     assert c.volume_fraction is None
     assert c.dimensions is None
-    assert c.dimensions_units is None
+    assert c.dimensions_units == "mm"
     assert c.shape is None
     assert c.beam is None
     assert c.detector is None
     assert c.dataset == DatasetConfigurator()
-    assert c.simulation is None
+    assert c.simulation == DatasetConfigurator()

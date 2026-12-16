@@ -1,17 +1,6 @@
 import numpy as np
 
 
-class CKEYS:
-    """The keys in the config json fed into vaxadium by the user/gda"""
-
-    BACKGROUND = "background"
-    SAMPLE = "sample"
-    SIMULATION = "sim"
-    DATACOLLECTION = "dc"
-    CONTAINERn = "container{}"
-    USER_CONFIG = "configuration"
-
-
 class CONFIGKEYS:
     """The keys within the aforementioned configuration block in the json"""
 

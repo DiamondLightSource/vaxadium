@@ -2,6 +2,7 @@ import numpy as np
 from pyFAI import units as pyFAIunits
 
 from vaxadium.checks import Checker
+from vaxadium.utils.compat import trapezoid
 
 
 def _datacheck(experiment):
@@ -19,12 +20,12 @@ def _datacheck(experiment):
             )
         )
     data.append(data.pop(0))  # now it's sample, containers... background
-    trap_integral = [np.trapz(x[1], x[0]) for x in data]  # the integral of the data
+    trap_integral = [trapezoid(x[1], x[0]) for x in data]  # the integral of the data
     difference_plots = [
         data[i][1] - data[i + 1][1] for i in range(len(data) - 1)
     ]  # the difference between them
     bkg_differences = [
-        np.trapz(data[i][1] - data[-1][1], data[0][0]) for i in range(len(data) - 1)
+        trapezoid(data[i][1] - data[-1][1], data[0][0]) for i in range(len(data) - 1)
     ]  # the difference the between the bkg them
     integral_diffs = [
         trap_integral[i] - trap_integral[i + 1] for i in range(len(data) - 1)

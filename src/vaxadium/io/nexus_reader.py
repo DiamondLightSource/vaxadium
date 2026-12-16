@@ -9,7 +9,12 @@ from pyFAI.detectors import Detector as PDetector
 
 from vaxadium.configuration import VaxadiumException
 from vaxadium.constants import KEYS
+from vaxadium.core.detector import vectors_from_pyfai
 from vaxadium.core.units import Q_
+from vaxadium.utils.sample import (
+    convert_formula_to_mass_fractions,
+    convert_mass_fractions_to_formula,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -282,14 +287,10 @@ class NexusReaderPyFAI(VanillaNexusReader):
         serializer.add_property(
             KEYS.DETECTOR_PYFAI_DIST, Q_(self.pyfai.get_dist(), "m")
         )
-        serializer.add_property(
-            KEYS.DETECTOR_UI, Q_(tuple(-self.pyfai.rotation_matrix()[0]))
-        )
-        serializer.add_property(
-            KEYS.DETECTOR_UK, Q_(tuple(-self.pyfai.rotation_matrix()[2]))
-        )
-        origin = np.array(self.pyfai.calc_pos_zyx(corners=True))
-        serializer.add_property(KEYS.DETECTOR_ORIGIN, Q_(origin[::-1, -1, -1, 2], "m"))
+        origin, ui, uk = vectors_from_pyfai(self.pyfai)
+        serializer.add_property(KEYS.DETECTOR_UI, Q_(tuple(ui)))
+        serializer.add_property(KEYS.DETECTOR_UK, Q_(tuple(uk)))
+        serializer.add_property(KEYS.DETECTOR_ORIGIN, Q_(origin, "m"))
 
 
 class NexusReaderSample(VanillaNexusReader):
@@ -303,7 +304,7 @@ class NexusReaderSample(VanillaNexusReader):
             if "sample{}_atoms".format(i) not in self.params.keys():
                 formula = self.params["sample{}_formula".format(i)]
                 logging.debug(formula)
-                atoms, mass_fractions = self._convert_formula_to_mass_fractions(formula)
+                atoms, mass_fractions = convert_formula_to_mass_fractions(formula)
                 self.params["sample{}_atoms".format(i)] = atoms
                 self.params["sample{}_mass_fractions".format(i)] = mass_fractions
             elif "sample{}_formula".format(i) not in self.params.keys():
@@ -316,7 +317,7 @@ class NexusReaderSample(VanillaNexusReader):
                     if type(mass_fractions) is not np.ndarray
                     else mass_fractions
                 )
-                formula = self._convert_mass_fractions_to_formula(atoms, mass_fractions)
+                formula = convert_mass_fractions_to_formula(atoms, mass_fractions)
                 self.params["sample{}_formula".format(i)] = "".join(formula)
 
 
