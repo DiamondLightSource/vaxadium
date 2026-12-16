@@ -1,6 +1,6 @@
 from pytest import approx
 
-from vaxadium.configurator.beam import BeamConfigurator
+from i15_1_processing_configuration.beam import BeamConfigurator
 
 
 def test_beam_configurator_keys():

@@ -1,110 +1,69 @@
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import ClassVar, FrozenSet, Optional
 
-from pydantic import Field
+from pydantic import Field, ValidationInfo, model_validator
 
-from vaxadium.configurator import schema, toml_io
-from vaxadium.configurator.base import BaseConfigurator, merge_override
-from vaxadium.configurator.beam import BeamConfigurator
-from vaxadium.configurator.component import ComponentConfigurator
-from vaxadium.configurator.dataset import DatasetConfigurator
-from vaxadium.configurator.detector import DetectorConfigurator
+from i15_1_processing_configuration import ExperimentConfiguration, toml_io
 from vaxadium.configurator.output import OutputConfigurator
 from vaxadium.configurator.settings import SettingsConfigurator
 
+#: The JSON schema file written next to configuration files for editors
+SCHEMA_FILENAME = "vaxadium.schema.json"
 
-class VxdmConfigurator(BaseConfigurator):
-    beam: BeamConfigurator = Field(
-        description="The beam used for every component unless overridden",
-        default_factory=BeamConfigurator,
-    )
-    detector: DetectorConfigurator = Field(
-        description="The detector used for every component unless overridden",
-        default_factory=DetectorConfigurator,
+VAXADIUM_HEADER = "vaxadium configuration file.\n" + toml_io.HEADER
+
+
+class VxdmConfigurator(ExperimentConfiguration):
+    """A vaxadium run: the experiment, plus vaxadium's settings and output.
+
+    The experiment (beam, detector, sample, containers, background) is either
+    given in this file, or read from a shared experiment file named by
+    ``experiment_file``. The experiment file is the one every processing
+    backend reads; this file then holds only what is specific to vaxadium.
+    """
+
+    TOML_HEADER: ClassVar[str] = VAXADIUM_HEADER
+
+    experiment_file: Optional[Path] = Field(
+        description=(
+            "An experiment file (beam, detector, sample, containers,"
+            " background) shared with other processing backends. If given,"
+            " those sections come from that file and must not also be given"
+            " here. Relative paths are relative to this file"
+        ),
+        default=None,
+        examples=["experiment.toml"],
     )
     settings: SettingsConfigurator = Field(
         description="Processing settings",
         default_factory=SettingsConfigurator,
-    )
-    sample: ComponentConfigurator = Field(
-        description="The sample",
-        default_factory=ComponentConfigurator,
-    )
-    containers: List[ComponentConfigurator] = Field(
-        description=(
-            "The containers, from innermost to outermost. Add one [[containers]]"
-            " table per container"
-        ),
-        default_factory=list,
-        examples=[
-            ComponentConfigurator(
-                name="silica capillary",
-                formula="SiO2",
-                density=2.2,
-                volume_fraction=1.0,
-                shape="cylinder",
-                dimensions=(0.78, 1.0, 40.0),
-                dataset=DatasetConfigurator(
-                    path="/path/to/capillary_data.nxs", key="/entry/data"
-                ),
-                simulation=DatasetConfigurator(path="/path/to/capillary_sim.nxs"),
-            )
-        ],
-    )
-    background: DatasetConfigurator = Field(
-        description="Where the background (empty instrument) data comes from",
-        default_factory=DatasetConfigurator,
     )
     output: OutputConfigurator = Field(
         description="Where the results are written",
         default_factory=OutputConfigurator,
     )
 
-    @property
-    def components(self) -> List[ComponentConfigurator]:
-        """The sample followed by the containers"""
-        return [self.sample, *self.containers]
-
-    def beam_for(self, component: ComponentConfigurator) -> BeamConfigurator:
-        """The top level beam with any overrides from ``component`` applied"""
-        return merge_override(self.beam, component.beam)
-
-    def detector_for(self, component: ComponentConfigurator) -> DetectorConfigurator:
-        """The top level detector with any overrides from ``component`` applied"""
-        return merge_override(self.detector, component.detector)
-
+    @model_validator(mode="before")
     @classmethod
-    def from_toml(cls, filepath: Union[str, Path]) -> "VxdmConfigurator":
-        """Read a configuration file. Relative paths in the file are taken as
-        relative to the directory containing the file."""
-        return toml_io.load(filepath, cls)
+    def _read_experiment_file(cls, data, info: ValidationInfo):
+        if not isinstance(data, dict) or data.get("experiment_file") is None:
+            return data
+        inline = sorted(cls.EXPERIMENT_FIELDS & data.keys())
+        if inline:
+            raise ValueError(
+                f"{', '.join(inline)} given here as well as in experiment_file:"
+                " give the experiment in one place only"
+            )
+        path = Path(data["experiment_file"]).expanduser()
+        base_dir = (info.context or {}).get("base_dir")
+        if not path.is_absolute() and base_dir is not None:
+            path = Path(base_dir) / path
+        experiment = ExperimentConfiguration.from_toml(path)
+        # only what the file sets, so per-component overrides stay partial
+        return {**experiment.model_dump(exclude_unset=True), **data}
 
-    @classmethod
-    def from_toml_string(
-        cls, text: str, base_dir: Optional[Union[str, Path]] = None
-    ) -> "VxdmConfigurator":
-        """Read a configuration from a TOML string. Relative paths are taken as
-        relative to ``base_dir`` if given, otherwise left as they are."""
-        return toml_io.loads(text, cls, base_dir=base_dir)
-
-    def to_toml(
-        self,
-        filepath: Optional[Union[str, Path]] = None,
-        overwrite: bool = False,
-        schema: Optional[str] = None,
-    ) -> str:
-        """Render this configuration as a documented TOML string, writing it to
-        ``filepath`` if one is given. ``schema`` is the path (relative to the
-        file) or url of a JSON schema for editors, see :meth:`json_schema`."""
-        if filepath is not None:
-            toml_io.dump(self, filepath, overwrite=overwrite, schema=schema)
-        return toml_io.dumps(self, schema=schema)
-
-    @classmethod
-    def json_schema(cls) -> dict:
-        """A JSON schema for configuration files, for editors to use"""
-        return schema.json_schema(cls)
-
-    @classmethod
-    def write_json_schema(cls, filepath: Union[str, Path]) -> Path:
-        return schema.write_json_schema(cls, filepath)
+    def _exclude(self) -> FrozenSet[str]:
+        # the experiment lives in its own file, so it is not written here
+        if self.experiment_file is not None:
+            return self.EXPERIMENT_FIELDS
+        return frozenset()

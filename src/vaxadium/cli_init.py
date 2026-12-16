@@ -4,8 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from vaxadium.configurator import VxdmConfigurator
-from vaxadium.configurator.schema import SCHEMA_FILENAME
+from vaxadium.configurator import SCHEMA_FILENAME, VxdmConfigurator
 
 
 def main(argv=None):

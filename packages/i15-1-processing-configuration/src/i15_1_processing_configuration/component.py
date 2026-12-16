@@ -2,10 +2,14 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import Field, NonNegativeFloat, PositiveFloat, model_validator
 
-from vaxadium.configurator.base import BaseConfigurator, DensityUnit, LengthUnit
-from vaxadium.configurator.beam import BeamConfigurator
-from vaxadium.configurator.dataset import DatasetConfigurator
-from vaxadium.configurator.detector import DetectorConfigurator
+from i15_1_processing_configuration.base import (
+    BaseConfigurator,
+    DensityUnit,
+    LengthUnit,
+)
+from i15_1_processing_configuration.beam import BeamConfigurator
+from i15_1_processing_configuration.dataset import DatasetConfigurator
+from i15_1_processing_configuration.detector import DetectorConfigurator
 
 
 class ComponentConfigurator(BaseConfigurator):

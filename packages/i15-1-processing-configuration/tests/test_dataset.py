@@ -1,4 +1,4 @@
-from vaxadium.configurator.dataset import DatasetConfigurator
+from i15_1_processing_configuration.dataset import DatasetConfigurator
 
 
 def test_dataset_configurator_keys():

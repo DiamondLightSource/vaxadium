@@ -34,7 +34,8 @@ dependencies = [
     "blosc",
     "pydantic>=2",
     "tomlkit",
-    "xraydb"
+    "xraydb",
+    "i15-1-processing-configuration",
 ]
 dynamic = [
     "version",
@@ -115,3 +116,11 @@ target-version = ["py312"]
 
 [tool.isort]
 profile = "black"
+# both packages in this repository (see [tool.uv.workspace])
+known_first_party = ["vaxadium", "i15_1_processing_configuration"]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+i15-1-processing-configuration = { workspace = true }

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.6.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "i15-1-processing-configuration"
+version = "0.1.0"
+description = "Experiment configuration shared by the I15-1 total scattering processing backends"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+authors = [
+  { name="Dean Keeble", email="dean.keeble@diamond.ac.uk" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "pint",
+    "pydantic>=2",
+    "tomlkit",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/i15_1_processing_configuration"]

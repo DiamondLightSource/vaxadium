@@ -3,7 +3,7 @@ from typing import List, Literal, Optional
 
 from pydantic import Field
 
-from vaxadium.configurator.base import BaseConfigurator
+from i15_1_processing_configuration.base import BaseConfigurator
 
 
 class DatasetConfigurator(BaseConfigurator):
