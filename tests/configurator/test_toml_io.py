@@ -212,4 +212,4 @@ def test_cli_init_refuses_to_overwrite(tmp_path, capsys):
     assert "--force" in capsys.readouterr().err
     assert f.read_text() == "precious"
     assert init_main([str(f), "--force"]) == 0
-    assert f.read_text().startswith("# vaxadium")
+    assert "# vaxadium configuration file." in f.read_text()

@@ -3,7 +3,7 @@ from typing import List, Optional, Union
 
 from pydantic import Field
 
-from vaxadium.configurator import toml_io
+from vaxadium.configurator import schema, toml_io
 from vaxadium.configurator.base import BaseConfigurator, merge_override
 from vaxadium.configurator.beam import BeamConfigurator
 from vaxadium.configurator.component import ComponentConfigurator
@@ -88,10 +88,23 @@ class VxdmConfigurator(BaseConfigurator):
         return toml_io.loads(text, cls, base_dir=base_dir)
 
     def to_toml(
-        self, filepath: Optional[Union[str, Path]] = None, overwrite: bool = False
+        self,
+        filepath: Optional[Union[str, Path]] = None,
+        overwrite: bool = False,
+        schema: Optional[str] = None,
     ) -> str:
         """Render this configuration as a documented TOML string, writing it to
-        ``filepath`` if one is given."""
+        ``filepath`` if one is given. ``schema`` is the path (relative to the
+        file) or url of a JSON schema for editors, see :meth:`json_schema`."""
         if filepath is not None:
-            toml_io.dump(self, filepath, overwrite=overwrite)
-        return toml_io.dumps(self)
+            toml_io.dump(self, filepath, overwrite=overwrite, schema=schema)
+        return toml_io.dumps(self, schema=schema)
+
+    @classmethod
+    def json_schema(cls) -> dict:
+        """A JSON schema for configuration files, for editors to use"""
+        return schema.json_schema(cls)
+
+    @classmethod
+    def write_json_schema(cls, filepath: Union[str, Path]) -> Path:
+        return schema.write_json_schema(cls, filepath)

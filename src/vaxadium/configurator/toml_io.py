@@ -56,9 +56,17 @@ def load(filepath: PathLike, model: Type[M]) -> M:
 # writing
 
 
-def dumps(model: BaseModel, header: Optional[str] = HEADER) -> str:
-    """Render ``model`` as a documented TOML string"""
+def dumps(
+    model: BaseModel, header: Optional[str] = HEADER, schema: Optional[str] = None
+) -> str:
+    """Render ``model`` as a documented TOML string.
+
+    ``schema`` is the path (relative to the file) or url of a JSON schema for
+    editors to use; it is written as a ``#:schema`` line at the top.
+    """
     lines: List[str] = []
+    if schema:
+        lines.append(f"#:schema {schema}")
     if header:
         lines += _comment(header)
     _render(model, "", lines)
@@ -70,12 +78,13 @@ def dump(
     filepath: PathLike,
     overwrite: bool = False,
     header: Optional[str] = HEADER,
+    schema: Optional[str] = None,
 ) -> Path:
     """Write ``model`` to a documented TOML file and return its path"""
     filepath = Path(filepath).expanduser()
     if filepath.exists() and not overwrite:
         raise FileExistsError(f"{filepath} already exists")
-    filepath.write_text(dumps(model, header=header), encoding="utf-8")
+    filepath.write_text(dumps(model, header=header, schema=schema), encoding="utf-8")
     return filepath
 
 
