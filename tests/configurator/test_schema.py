@@ -18,7 +18,10 @@ jsonschema = pytest.importorskip("jsonschema")
 # (toml, part of the error message)
 INVALID = {
     "unknown key": ("[detector]\nshapee = 'arc'\n", "'shapee' was unexpected"),
-    "unknown choice": ("[detector]\nshape = 'round'\n", "is not one of"),
+    "unknown choice": (
+        "[settings]\nform_factor_normalisation = 'sum'\n",
+        "is not one of",
+    ),
     "wrong type": ("[beam]\nenergy = 'high'\n", "is not of type 'number'"),
     "above maximum": ("[beam]\npolarization = 1.5\n", "greater than the maximum"),
     "not positive": ("[beam]\nenergy = -3.0\n", "less than or equal to the minimum"),

@@ -349,90 +349,6 @@ class NEWNXXPDFNEXUSKEYS(NexusKeyGroup):
     N_POINTS = lambda x: len(x["unique_keys"]) if type(x) is list else 1
 
 
-class NEWNXXPDFNEXUSKEYSARC(NexusKeyGroup):
-    # note if you inherit from one of the other classes ytou don't get those
-    # class varibales using vars()
-    PRIMARY_BEAM_ENERGY = NexKey("/entry/sample/beam/incident_energy", "keV")
-    PRIMARY_BEAM_EXTENT = NexKey("/entry/sample/beam/extent", "um")
-    DETECTOR_DISTANCE = NexKey("/entry/instrument/arc1AD/distance", "mm")
-    PIXEL_SIZE_FAST = NexKey(
-        "/entry/instrument/arc1AD/detector_module/fast_pixel_direction", "mm"
-    )
-    PIXEL_SIZE_SLOW = NexKey(
-        "/entry/instrument/arc1AD/detector_module/slow_pixel_direction", "mm"
-    )
-    PIXEL_NUMBERS = NexKey("/entry/instrument/arc1AD/detector_module/data_size")
-    DETECTOR_THICKNESS = NexKey("/entry/instrument/arc1AD/sensor_thickness", "mm")
-    DETECTOR_MATERIAL = NexKey("/entry/instrument/arc1AD/sensor_material")
-    DETECTOR_DENSITY = NexKey("/entry/instrument/arc1AD/sensor_density", "g / cm³")
-    DETECTOR_PONI_FILEPATH = NexKey("/entry/instrument/arc1AD/poni_file_path")
-
-    BACKGROUND_FILEPATH = NexKey("/entry/sample/containers/container_0/file_name")
-    BACKGROUND_DATA = NexKey(
-        "/entry/sample/containers/container_0/reference_measurement/arc1AD/data"
-    )
-
-    SAMPLE0_FORMULA = NexKey("/entry/sample/chemical_formula")
-    SAMPLE0_DENSITY = NexKey("/entry/sample/density", "g / cm³")
-    SAMPLE0_DESCRIPTION = NexKey("/entry/sample/description")
-    SAMPLE0_NAME = NexKey("/entry/sample/name")
-    SAMPLE0_VOLUME_FRACTION = NexKey("/entry/sample/volume_fraction")
-    SAMPLE0_DIMENSIONS = NexKey("/entry/sample/shape/size", "mm")
-
-    SAMPLE1_FORMULA = NexKey(
-        "/entry/sample/containers/container_1/chemical_formula", None, False
-    )
-    SAMPLE1_DENSITY = NexKey("/entry/sample/containers/container_1/density", "g / cm³")
-    SAMPLE1_DESCRIPTION = NexKey("/entry/sample/containers/container_1/description")
-    SAMPLE1_NAME = NexKey("/entry/sample/containers/container_1/name")
-    SAMPLE1_VOLUME_FRACTION = NexKey(
-        "/entry/sample/containers/container_1/packing_fraction"
-    )
-    SAMPLE1_DIMENSIONS = NexKey("/entry/sample/containers/container_1/shape/size", "mm")
-    SAMPLE1_FILEPATH = NexKey("/entry/sample/containers/container_1/file_name")
-    SAMPLE1_DATA = NexKey(
-        "/entry/sample/containers/container_1/reference_measurement/arc1AD/data",
-    )
-
-    SAMPLE2_FORMULA = NexKey(
-        "/entry/sample/containers/container_2/chemical_formula", None, False
-    )
-    SAMPLE2_DENSITY = NexKey("/entry/sample/containers/container_2/density", "g / cm³")
-    SAMPLE2_DESCRIPTION = NexKey("/entry/sample/containers/container_2/description")
-    SAMPLE2_NAME = NexKey("/entry/sample/containers/container_2/name")
-    SAMPLE2_VOLUME_FRACTION = NexKey(
-        "/entry/sample/containers/container_2/packing_fraction"
-    )
-    SAMPLE2_DIMENSIONS = NexKey("/entry/sample/containers/container_2/shape/size", "mm")
-    SAMPLE2_FILEPATH = NexKey("/entry/sample/containers/container_2/file_name")
-    SAMPLE2_DATA = NexKey(
-        "/entry/sample/containers/container_2/reference_measurement/arc1AD/data",
-    )
-
-    UNIQUE_KEYS = NexKey("/entry/diamond_scan/keys/uniqueKeys")
-    ATTENUATOR_TRANSMISSION = NexKey(
-        "/entry/instrument/experimental_hutch/f2/attenuator_transmission"
-    )
-
-    _DETECTOR_FOR_AXES = "/entry/arc1AD"
-    _DATA = "/entry/arc1AD/data/"
-
-    # remember lambdas resolve before additional functions so anything pyfai
-    # related cannot have a lambda
-    PRIMARY_BEAM_HALF_DIMENSIONS = lambda x: x["primary_beam_extent"] / 2
-    PIXEL_SIZES = lambda x: (x["pixel_size_slow"], x["pixel_size_fast"])
-    NUMBER_OF_SAMPLES = lambda x: len([k for k in x.keys() if "formula" in k])
-    PRIMARY_BEAM_WAVELENGTH = (
-        lambda x: PHYSICAL.SPEED_OF_LIGHT
-        * PHYSICAL.PLANCK_CONSTANT
-        / x["primary_beam_energy"]
-    )
-    PRIMARY_BEAM_DIRECTION = lambda x: [0, 0, 1]
-    PRIMARY_BEAM_ELLIPTICAL = lambda x: False
-
-    N_POINTS = lambda x: len(x["unique_keys"]) if type(x) is list else 1
-
-
 class NEWNXXPDFNEXUSKEYSBKG(NexusKeyGroup):
     DATA = NexKey("/entry/pe2AD/data")
     PRIMARY_BEAM_ENERGY = NexKey("/entry/sample/beam/incident_energy", "keV")
@@ -469,10 +385,6 @@ class NEWNXXPDFNEXUSKEYSBKG(NexusKeyGroup):
     )
     PRIMARY_BEAM_DIRECTION = lambda x: [0, 0, 1]
     PRIMARY_BEAM_ELLIPTICAL = lambda x: False
-
-
-class NEWNXXPDFNEXUSKEYSBKGARC(NEWNXXPDFNEXUSKEYSARC):
-    DATA = NexKey("/entry/pe2AD/data")
 
 
 class MASKKEYS(NexusKeyGroup):

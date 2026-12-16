@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Optional
 
 from pydantic import Field, PositiveFloat
 
@@ -51,9 +51,4 @@ class DetectorConfigurator(BaseConfigurator):
     )
     sensor_thickness_units: LengthUnit = Field(
         description="The units of the thickness", default="mm", examples=["mm", "um"]
-    )
-    shape: Literal["flat", "arc"] = Field(
-        description="The shape of the detector",
-        default="flat",
-        examples=["flat", "arc"],
     )

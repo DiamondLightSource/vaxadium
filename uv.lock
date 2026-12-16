@@ -2563,6 +2563,7 @@ name = "vaxadium"
 source = { editable = "." }
 dependencies = [
     { name = "blosc" },
+    { name = "h5py" },
     { name = "numpy" },
     { name = "pint" },
     { name = "pydantic" },
@@ -2598,6 +2599,7 @@ testing = [
 [package.metadata]
 requires-dist = [
     { name = "blosc" },
+    { name = "h5py" },
     { name = "numpy" },
     { name = "pint" },
     { name = "pydantic", specifier = ">=2" },

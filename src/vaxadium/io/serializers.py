@@ -3,19 +3,10 @@ import logging
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from pyFAI.detectors import Detector as PDetector
 
-from vaxadium import defaults
 from vaxadium.axes import Axis
 from vaxadium.constants import KEYS
 from vaxadium.core.detector import Detector
 from vaxadium.data_descriptors import DataCollection, Simulation
-from vaxadium.g4diffsim.macros import (
-    G4BeamMacro,
-    G4DetectorMacro,
-    G4MaterialsMacro,
-    G4PhysicsMacro,
-    G4SampleMacro,
-    G4WorldMacro,
-)
 from vaxadium.scaler import ScaledResultsCollection
 from vaxadium.transmission import Attenuator, Beam
 
@@ -128,76 +119,6 @@ class AttenuatorsSerializer(DummySerializer):
             Attenuator(params, i)
             for i in range(self._current_object[KEYS.SAMPLE_NUMBER])
         ]
-
-
-class Geant4MacrosSerializer(DummySerializer):
-    def get(self):
-        if self._current_object["from"] == "g4":
-            logger.warning("should not serialize Experiment from g4.nxs")
-        self.log_to("geant4 macro")
-        world = G4WorldMacro()
-        physics = G4PhysicsMacro()
-        materials = G4MaterialsMacro()
-        beam = G4BeamMacro()
-        samples = G4SampleMacro()
-        detector = G4DetectorMacro()
-        if self._current_object[KEYS.SAMPLE_NUMBER] < 1:
-            logger.error("serializable has no samples, macro files incomplete")
-            raise NotImplementedError
-        for i in range(self._current_object[KEYS.SAMPLE_NUMBER]):
-            sample_name = self._current_object[KEYS.SAMPLEn_NAME.format(i)].replace(
-                " ", "_"
-            ) + "_{}".format(i)
-            material_name = sample_name + "_material"
-            materials.addMaterial(
-                material_name,
-                self._current_object[KEYS.SAMPLEn_ATOMS.format(i)],
-                self._current_object[KEYS.SAMPLEn_DENSITY.format(i)]
-                .to("g / cm ** 3")
-                .magnitude
-                * self._current_object[KEYS.SAMPLEn_VOLUME_FRACTION.format(i)],
-                self._current_object[KEYS.SAMPLEn_MASS_FRACTIONS.format(i)],
-            )
-            # reverse the order from outer, inner, length to inner, outer, length
-            # and diameters to radii
-            wrong_dims = (
-                self._current_object[KEYS.SAMPLEn_DIMENSIONS.format(i)]
-                .to("mm")
-                .magnitude.tolist()
-            )
-            dims = [wrong_dims[1] / 2, wrong_dims[0] / 2, wrong_dims[2]]
-            samples.addSample(sample_name, dims, material_name)
-        pb_energy = self._current_object[KEYS.PRIMARY_BEAM_ENERGY].to("keV").magnitude
-        pb_half_x, pb_half_y = (
-            self._current_object[KEYS.PRIMARY_BEAM_HALF_DIMENSIONS].to("mm").magnitude
-        )
-        beam.addBeam(
-            2 * defaults.G4DIFFSIM.DET_EBINS,
-            2 * pb_energy,
-            pb_energy,
-            pb_half_x,
-            pb_half_y,
-        )
-        if self._current_object["detector_shape"] == "cylinder":
-            detector.addDiffractionDetectorCylinder(
-                defaults.G4DIFFSIM.ARC_RADIUS.to("cm").magnitude,
-                defaults.G4DIFFSIM.ARC_TWOTHETA.to("degrees").magnitude,
-                defaults.G4DIFFSIM.ARC_XPIXELS,
-                defaults.G4DIFFSIM.ARC_YPIXELS,
-                defaults.G4DIFFSIM.ARC_HALFWIDTH.to("mm").magnitude,
-                defaults.G4DIFFSIM.DET_EBINS,
-                defaults.G4DIFFSIM.DET_EMAX.to("keV").magnitude,
-            )
-        else:
-            detector.addDiffractionDetectorFlat(
-                defaults.G4DIFFSIM.DET_DIST.to("cm").magnitude,
-                defaults.G4DIFFSIM.DET_XPIXELS,
-                defaults.G4DIFFSIM.DET_YPIXELS,
-                defaults.G4DIFFSIM.DET_SIZE.to("cm").magnitude.tolist(),
-                defaults.G4DIFFSIM.DET_EBINS,
-                defaults.G4DIFFSIM.DET_EMAX.to("keV").magnitude,
-            )
-        return [world, beam, physics, materials, samples, detector]
 
 
 class SimulationSerializer(DummySerializer):

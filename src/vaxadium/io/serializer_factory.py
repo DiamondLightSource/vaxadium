@@ -5,7 +5,6 @@ from vaxadium.io.serializers import (
     DataCollectionsSerializer,
     DetectorSerializer,
     DummySerializer,
-    Geant4MacrosSerializer,
     PyFAISerializer,
     ScaledExperimentCollectionSerializer,
     SimulationSerializer,
@@ -38,7 +37,6 @@ class SERIALIZERS:
     DETECTOR = "detector"
     ATTENUATORS = "attenuators"
     DUMMY = "dummy"
-    G4DIFFSIM = "g4diffsim"
     EXPERIMENT = "experiment"
     SIMULATION = "simulation"
     PYFAI = "pyfai"
@@ -52,7 +50,6 @@ factory.register_format(SERIALIZERS.BEAM, BeamSerializer)
 factory.register_format(SERIALIZERS.DETECTOR, DetectorSerializer)
 factory.register_format(SERIALIZERS.ATTENUATORS, AttenuatorsSerializer)
 factory.register_format(SERIALIZERS.DUMMY, DummySerializer)
-factory.register_format(SERIALIZERS.G4DIFFSIM, Geant4MacrosSerializer)
 factory.register_format(SERIALIZERS.SIMULATION, SimulationSerializer)
 factory.register_format(SERIALIZERS.PYFAI, PyFAISerializer)
 factory.register_format(SERIALIZERS.DATACOLLECTIONS, DataCollectionsSerializer)
