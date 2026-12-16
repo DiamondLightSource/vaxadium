@@ -10,7 +10,7 @@ name = "vaxadium"
 description = "Processes total scattering data using Monte Carlo simulations"
 readme = "README.rst"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 authors = [
   { name="Dean Keeble", email="dean.keeble@diamond.ac.uk" },
 ]
@@ -18,10 +18,9 @@ keywords = [
     "vaxadium",
 ]
 classifiers = [
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "numpy",
@@ -32,9 +31,7 @@ dependencies = [
     "swmr_tools",
     # swmr_tools needs blosc but does not declare it
     "blosc",
-    "pre-commit",
     "pydantic>=2",
-    "tomli; python_version < '3.11'",
     "tomlkit",
     "xraydb"
 ]
@@ -75,6 +72,7 @@ testing = [
     "taplo",
 ]
 style = [
+    "pre-commit",
     "black",
     "isort",
     "flake8",
