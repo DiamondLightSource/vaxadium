@@ -1,20 +1,22 @@
-"""Console script for vaxadium."""
+"""Console script for running vaxadium at the beamline."""
 
 import argparse
-import logging
 import sys
-import traceback
+from pathlib import Path
 
-from vaxadium.configuration import VaxadiumException
+from vaxadium.cli_common import load_configuration, run_and_report
 from vaxadium.logging_setup import add_logging_handlers
-from vaxadium.runner import ExperimentRunner, get_config_from_file
 
 
-def main():
-    """Console script for vaxadium."""
+def main(argv=None):
+    """Console script for vaxadium at the beamline.
+
+    The configuration describes the experiment; the sample data and simulation
+    files given here replace those in the configuration.
+    """
     text = (
-        "collects a config, a nxs, and a simulation (for the sample) "
-        "and constructs the experiment runner"
+        "collects a configuration, a nxs, and a simulation (for the sample) "
+        "and runs vaxadium"
     )
 
     parser = argparse.ArgumentParser(description=text)
@@ -32,7 +34,7 @@ def main():
         type=str,
         required=True,
         dest="config",
-        help="filepath to config json file",
+        help="filepath to the TOML configuration file",
     )
     parser.add_argument(
         "-n",
@@ -40,7 +42,7 @@ def main():
         type=str,
         required=True,
         dest="nxs",
-        help="filepath to sample nxs files",
+        help="filepath to sample nxs file, replacing [sample.dataset] path",
     )
     parser.add_argument(
         "-s",
@@ -48,7 +50,7 @@ def main():
         type=str,
         required=True,
         dest="sim",
-        help="filepath to simulation nxs file",
+        help="filepath to simulation nxs file, replacing [sample.simulation] path",
     )
     parser.add_argument(
         "-d",
@@ -62,31 +64,18 @@ def main():
     parser.add_argument(
         "-l", "--log", type=str, required=True, dest="log", help="path for a log file"
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     add_logging_handlers(args.log)
-    config = get_config_from_file(args.config)
-    # now append the other arguments into the config dict
-    config["sample"] = {"dc": args.nxs, "sim": args.sim}
-    try:
-        runner = ExperimentRunner.from_configuration_dictionary(config)
-        runner.set_output_file(args.output)
-        runner.set_diagnostics_file(args.diagnostics)
-        results = runner.run()
-        runner.do_diagnostics_checks()
-        results._write()
-        results._close_nxs_file()
-    except VaxadiumException as e:
-        template = "A {0} occurred:\n{1!r}"
-        msg = template.format(type(e).__name__, e.args[0])
-        logging.error(msg)
+
+    cfg = load_configuration(args.config)
+    if cfg is None:
         return 1
-    except Exception as e:
-        template = "A {0} occurred:\n{1!r}"
-        msg = template.format(type(e).__name__, e.args)
-        logging.error(traceback.format_exc())
-        logging.error(e)
-        return 1
-    return 0
+    cfg.sample.dataset.path = Path(args.nxs)
+    cfg.sample.simulation.path = Path(args.sim)
+    cfg.output.filepath = Path(args.output)
+    if args.diagnostics is not None:
+        cfg.output.diagnostics_filepath = Path(args.diagnostics)
+    return run_and_report(cfg)
 
 
 if __name__ == "__main__":

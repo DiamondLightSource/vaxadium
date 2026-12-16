@@ -14,7 +14,10 @@ class DetectorConfigurator(BaseConfigurator):
         examples=["/path/to/calibration.poni"],
     )
     mask: Optional[DatasetConfigurator] = Field(
-        description="Where to find the pixel mask for this detector, if there is one",
+        description=(
+            "Where to find the pixel mask for this detector, if there is one."
+            " Non-zero pixels are masked. The key defaults to /entry/mask/mask"
+        ),
         default=None,
         examples=[
             DatasetConfigurator(path="/path/to/mask.nxs", key="/entry/mask/mask")

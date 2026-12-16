@@ -242,3 +242,174 @@ def outputter_without_txt():
 @pytest.fixture
 def outputter_with_txt():
     return Outputter(AXISKEYS.Q, "Å⁻¹", "sofq", True)
+
+
+##########################
+#  Experiment files      #
+##########################
+
+# square: TransmissionMap.upscale_maps only works for square detectors
+FRAME_SHAPE = (40, 40)
+PIXEL_SIZE = 2e-4  # m
+ENERGY_KEV = 76.69
+TEMPERATURES = [300.0, 350.0, 400.0]
+
+
+def _wavelength_m(energy_kev):
+    return 12.398419843320026 / energy_kev * 1e-10
+
+
+def write_poni(path, shape=FRAME_SHAPE, wavelength=_wavelength_m(ENERGY_KEV)):
+    from pyFAI.detectors import Detector as PDetector
+
+    ai = AzimuthalIntegrator(
+        dist=0.25,
+        poni1=0.004,
+        poni2=0.005,
+        rot1=0.01,
+        rot2=-0.02,
+        rot3=0.0,
+        wavelength=wavelength,
+        detector=PDetector(pixel1=PIXEL_SIZE, pixel2=PIXEL_SIZE, max_shape=shape),
+    )
+    ai.save(str(path))
+    return path
+
+
+def write_frames(path, frames, key="/entry/pe2AD/data", axes=None, unique_keys=None):
+    """frames has shape scan_shape + FRAME_SHAPE"""
+    import h5py
+
+    with h5py.File(path, "w", libver="latest") as f:
+        f[key] = frames
+        for axis_key, values in (axes or {}).items():
+            f[axis_key] = values
+        if unique_keys is not None:
+            scan_shape = frames.shape[:-2]
+            f[unique_keys] = np.arange(1, np.prod(scan_shape) + 1).reshape(
+                *scan_shape, 1, 1
+            )
+    return path
+
+
+def write_mask(path, mask, key="/entry/mask/mask"):
+    import h5py
+
+    with h5py.File(path, "w") as f:
+        f[key] = mask
+    return path
+
+
+def write_simulation(path, name, shape=FRAME_SHAPE, energy_kev=ENERGY_KEV, seed=0):
+    """A file in the layout g4diffsim writes (see constants.NEWG4NEXUSKEYS)"""
+    import h5py
+
+    rng = np.random.default_rng(seed)
+    n_energies = 4
+    with h5py.File(path, "w") as f:
+
+        def ds(key, value, units=None):
+            d = f.create_dataset(key, data=value)
+            if units:
+                d.attrs["units"] = units
+
+        inst = "/entry/diffraction/instrument"
+        ds(f"{inst}/energy", energy_kev / 1000, "MeV")
+        ds(f"{inst}/distance", 250.0, "mm")
+        ds(f"{inst}/beam_half_x", 350.0, "um")
+        ds(f"{inst}/beam_half_y", 50.0, "um")
+        ds(f"{inst}/number_of_photons", 1e9)
+        ds(f"{inst}/detector_half_x", shape[1] * PIXEL_SIZE / 2, "m")
+        ds(f"{inst}/detector_half_y", shape[0] * PIXEL_SIZE / 2, "m")
+        ds("/entry/diffraction/data/energy", np.linspace(20, 80, n_energies), "keV")
+        ds("/entry/diffraction/data/data", 1 + rng.random((n_energies, *shape)))
+        sample = "/entry/diffraction/sample/sample_0"
+        ds(f"{sample}/atoms", np.array([b"Si", b"O"]))
+        ds(f"{sample}/density", 2.2, "g/cm**3")
+        ds(f"{sample}/dimensions", [1.0, 0.78, 40.0], "mm")
+        ds(f"{sample}/mass_fractions", [0.4674, 0.5326])
+        ds(f"{sample}/material_name", b"silica")
+        ds(f"{sample}/name", name.encode())
+    return path
+
+
+@pytest.fixture
+def experiment_config(tmp_path):
+    """A complete VxdmConfigurator whose files all exist in tmp_path"""
+    from vaxadium.configurator import (
+        BeamConfigurator,
+        ComponentConfigurator,
+        DatasetConfigurator,
+        DetectorConfigurator,
+        OutputConfigurator,
+        SettingsConfigurator,
+        VxdmConfigurator,
+    )
+
+    rng = np.random.default_rng(1)
+    n = len(TEMPERATURES)
+    sample_data = write_frames(
+        tmp_path / "sample.nxs",
+        100 + rng.random((n, *FRAME_SHAPE)),
+        axes={"/entry/pe2AD/temperature": TEMPERATURES},
+        unique_keys="/entry/diamond_scan/keys/uniqueKeys",
+    )
+    container_data = write_frames(
+        tmp_path / "container.nxs", 10 + rng.random((1, *FRAME_SHAPE))
+    )
+    background_data = write_frames(
+        tmp_path / "background.nxs", 1 + rng.random((1, *FRAME_SHAPE))
+    )
+    mask = np.zeros(FRAME_SHAPE, dtype=np.uint8)
+    mask[:, :2] = 1
+    mask_file = write_mask(tmp_path / "mask.nxs", mask)
+
+    return VxdmConfigurator(
+        beam=BeamConfigurator(direction=(0, 0, 1), energy=ENERGY_KEV, size=(0.7, 0.1)),
+        detector=DetectorConfigurator(
+            poni_filepath=write_poni(tmp_path / "calibration.poni"),
+            mask=DatasetConfigurator(path=mask_file),
+            sensor_material="CdTe",
+            sensor_density=5.85,
+            sensor_thickness=1.0,
+        ),
+        settings=SettingsConfigurator(
+            transmission_map_pixels=4, transmission_map_voxels=8
+        ),
+        sample=ComponentConfigurator(
+            name="sample",
+            formula="SiO2",
+            density=2.2,
+            volume_fraction=0.6,
+            shape="cylinder",
+            dimensions=(0.0, 0.78, 40.0),
+            dataset=DatasetConfigurator(
+                path=sample_data,
+                key="/entry/pe2AD/data",
+                axes=["/entry/pe2AD/temperature"],
+            ),
+            simulation=DatasetConfigurator(
+                path=write_simulation(tmp_path / "sample_sim.nxs", "sample")
+            ),
+        ),
+        containers=[
+            ComponentConfigurator(
+                name="capillary",
+                formula="SiO2",
+                density=2.2,
+                volume_fraction=1.0,
+                shape="cylinder",
+                dimensions=(0.78, 1.0, 40.0),
+                dataset=DatasetConfigurator(
+                    path=container_data, key="/entry/pe2AD/data"
+                ),
+                simulation=DatasetConfigurator(
+                    path=write_simulation(
+                        tmp_path / "capillary_sim.nxs", "capillary", seed=2
+                    )
+                ),
+            )
+        ],
+        background=DatasetConfigurator(path=background_data, key="/entry/pe2AD/data"),
+        output=OutputConfigurator(filepath=tmp_path / "results.nxs"),
+    )

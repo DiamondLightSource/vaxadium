@@ -147,7 +147,7 @@ def _render(
         info, value = fields[name], dumped[name]
         if documented and info.description:
             lines += _comment(info.description)
-        if value is not None:
+        if value is not None and value != []:
             lines.append(f"{name} = {_fmt(value)}")
         elif documented:
             example = f" {_fmt(info.examples[0])}" if info.examples else ""

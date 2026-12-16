@@ -15,6 +15,7 @@ from vaxadium.physics import (
     krogh_moe_sum_from_formula,
     thomson_dscs,
 )
+from vaxadium.utils.compat import trapezoid
 
 logger = logging.getLogger(__name__)
 
@@ -446,7 +447,7 @@ def iterate(
     )
     #    qsq integral
     numerator = iterated_result[1]
-    qsq_integral = np.trapz(numerator * q**2, x=q)
+    qsq_integral = trapezoid(numerator * q**2, x=q)
 
     #    correct the previous scale factor
     gain = gain + 10 * (qsq_integral - k_m)

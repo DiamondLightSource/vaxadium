@@ -7,6 +7,8 @@ def test_dataset_configurator_keys():
         "source_type",
         "path",
         "key",
+        "axes",
+        "unique_keys",
     }
     assert desired_keys == set(c.model_dump().keys())
 
@@ -16,3 +18,5 @@ def test_dataset_configurator_default_values():
     assert c.source_type == "hdf5"
     assert c.path is None
     assert c.key is None
+    assert c.axes == []
+    assert c.unique_keys is None

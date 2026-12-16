@@ -4,22 +4,17 @@ import argparse
 import sys
 from pathlib import Path
 
+from vaxadium.cli_common import load_configuration, run_and_report
 from vaxadium.logging_setup import add_logging_handlers
-from vaxadium.runner import ExperimentRunner
 
 
-def main():
+def main(argv=None):
     """Console script for vaxadium."""
-    text = "collects a config and constructs the experiment runner"
-
-    parser = argparse.ArgumentParser(description=text)
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=str,
-        required=True,
-        dest="output_fp",
-        help="filepath to save data to",
+    parser = argparse.ArgumentParser(
+        description=(
+            "Run vaxadium on a configuration file. Use vxdm-init to write a"
+            " template configuration."
+        )
     )
     parser.add_argument(
         "-c",
@@ -27,25 +22,40 @@ def main():
         type=str,
         required=True,
         dest="config_fp",
-        help="filepath to config file (.toml or .json)",
+        help="filepath to the TOML configuration file",
     )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=str,
+        default=None,
+        dest="output_fp",
+        help="filepath to save data to, overriding [output] filepath",
+    )
+    parser.add_argument(
+        "-d",
+        "--diagnostics",
+        type=str,
+        default=None,
+        dest="diagnostics",
+        help=(
+            "filepath to save diagnostics to, overriding [output]"
+            " diagnostics_filepath"
+        ),
+    )
+    args = parser.parse_args(argv)
     add_logging_handlers()
-    args = parser.parse_args()
 
-    config_path = Path(args.config_fp)
-    if config_path.suffix == ".toml":
-        from vaxadium.configurator import VxdmConfigurator
-
-        configurator = VxdmConfigurator.from_toml(config_path)
-        runner = ExperimentRunner.from_configurator(configurator)
-    else:
-        runner = ExperimentRunner.from_json(args.config_fp)
-
-    runner.set_output_file(args.output_fp)
-    results = runner.run()
-    results._write()
-    results._close_nxs_file()
-    return 0
+    cfg = load_configuration(args.config_fp)
+    if cfg is None:
+        return 1
+    if args.output_fp is not None:
+        cfg.output.filepath = Path(args.output_fp)
+    if args.diagnostics is not None:
+        cfg.output.diagnostics_filepath = Path(args.diagnostics)
+    if cfg.output.filepath is None:
+        parser.error("no output file: give -o or set filepath in [output]")
+    return run_and_report(cfg)
 
 
 if __name__ == "__main__":

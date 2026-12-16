@@ -25,11 +25,12 @@ def test_xy_filepath_converter_type(outputter_with_txt):
     assert isinstance(output, Path)
 
 
-def test_get_filename(outputter_without_txt):
+def test_get_filename(outputter_without_txt, monkeypatch):
     def get_filepath(self):
         return "/this/is/a/new/path.nxs"
 
-    Outputter.filepath = property(get_filepath)
+    # monkeypatch so the property is restored for the other tests
+    monkeypatch.setattr(Outputter, "filepath", property(get_filepath))
     x = outputter_without_txt.filepath
     assert x == "/this/is/a/new/path.nxs"
 
