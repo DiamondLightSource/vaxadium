@@ -288,8 +288,8 @@ class NexusReaderPyFAI(VanillaNexusReader):
             KEYS.DETECTOR_PYFAI_DIST, Q_(self.pyfai.get_dist(), "m")
         )
         origin, ui, uk = vectors_from_pyfai(self.pyfai)
-        serializer.add_property(KEYS.DETECTOR_UI, Q_(tuple(ui)))
-        serializer.add_property(KEYS.DETECTOR_UK, Q_(tuple(uk)))
+        serializer.add_property(KEYS.DETECTOR_UI, ui)
+        serializer.add_property(KEYS.DETECTOR_UK, uk)
         serializer.add_property(KEYS.DETECTOR_ORIGIN, Q_(origin, "m"))
 
 
