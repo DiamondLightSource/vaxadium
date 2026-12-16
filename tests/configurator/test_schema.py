@@ -175,12 +175,37 @@ def test_taplo_accepts_the_template(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+# taplo words its messages differently from the jsonschema library
+TAPLO_MESSAGES = {
+    "unknown key": "'shapee' was unexpected",
+    "unknown choice": "is not one of",
+    "wrong type": 'is not of type "number"',
+    "above maximum": "greater than the maximum",
+    "not positive": "less than or equal to the minimum",
+    "unknown key in an override": "'energyy' was unexpected",
+    "unknown key in a container": "'nmae' was unexpected",
+    "short list": "has less than 3 items",
+    "list expected": 'is not of type "array"',
+}
+
+
+def test_every_invalid_case_has_a_taplo_message():
+    assert TAPLO_MESSAGES.keys() == INVALID.keys()
+
+
 @needs_taplo
-@pytest.mark.parametrize("toml, message", INVALID.values(), ids=INVALID.keys())
+@pytest.mark.parametrize(
+    "toml, message",
+    [(INVALID[k][0], TAPLO_MESSAGES[k]) for k in INVALID],
+    ids=INVALID.keys(),
+)
 def test_taplo_rejects(tmp_path, toml, message):
     VxdmConfigurator.write_json_schema(tmp_path / SCHEMA_FILENAME)
     config = tmp_path / "config.toml"
     config.write_text(f"#:schema ./{SCHEMA_FILENAME}\n{toml}")
     result = _taplo_lint(config)
-    assert result.returncode != 0
-    assert "schema validation failed" in result.stdout + result.stderr
+    output = result.stdout + result.stderr
+    assert result.returncode != 0, output
+    # check the diagnostic, not taplo's closing log line: that is not always
+    # captured before taplo exits (seen on the GitHub ubuntu runners)
+    assert message in output, output
