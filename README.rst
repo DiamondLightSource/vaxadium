@@ -22,6 +22,17 @@ Features
 
 * TODO
 
+Container image
+---------------
+
+Every push to ``main`` and every tag publishes
+``ghcr.io/diamondlightsource/vaxadium``. Tags get the tag name and ``latest``;
+``main`` gets ``sha-<commit>``. The image has no fixed entrypoint, so name the
+command::
+
+    docker run --rm -v "$PWD":/data -w /data ghcr.io/diamondlightsource/vaxadium:latest \
+        vxdm-run -c config.toml
+
 Credits
 -------
 
