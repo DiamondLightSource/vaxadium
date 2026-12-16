@@ -20,6 +20,8 @@ def test_settings_configurator():
         "rmax",
         "rstep",
         "form_factor_normalisation",
+        "transmission_map_pixels",
+        "transmission_map_voxels",
     }
 
     assert desired_keys == set(c.model_dump().keys())
@@ -41,3 +43,5 @@ def test_settings_configurator_default_values():
     assert c.rmax == pytest.approx(25.0)
     assert c.rstep == pytest.approx(0.025)
     assert c.form_factor_normalisation == "sum_of_squares"
+    assert c.transmission_map_pixels == 20
+    assert c.transmission_map_voxels == 64

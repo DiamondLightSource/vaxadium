@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import Field
 
@@ -7,7 +7,7 @@ from vaxadium.configurator.base import BaseConfigurator
 
 
 class DatasetConfigurator(BaseConfigurator):
-    source_type: str = Field(
+    source_type: Literal["hdf5"] = Field(
         description="The source type of the data", default="hdf5", examples=["hdf5"]
     )
     path: Optional[Path] = Field(

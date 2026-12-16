@@ -5,6 +5,7 @@ def test_detector_configurator_keys():
     c = DetectorConfigurator()
     desired_keys = {
         "poni_filepath",
+        "mask",
         "distance",
         "distance_units",
         "sensor_material",
@@ -21,6 +22,7 @@ def test_detector_configurator_keys():
 def test_detector_configurator_default_values():
     c = DetectorConfigurator()
     assert c.poni_filepath is None
+    assert c.mask is None
     assert c.distance is None
     assert c.distance_units == "mm"
     assert c.sensor_material is None

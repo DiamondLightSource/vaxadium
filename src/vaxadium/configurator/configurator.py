@@ -1,30 +1,60 @@
 from pathlib import Path
-from typing import Optional
+from typing import List
 
 import toml
 from pydantic import Field
 
-from vaxadium.configurator.base import BaseConfigurator
+from vaxadium.configurator.base import BaseConfigurator, merge_override
 from vaxadium.configurator.beam import BeamConfigurator
 from vaxadium.configurator.component import ComponentConfigurator
 from vaxadium.configurator.dataset import DatasetConfigurator
 from vaxadium.configurator.detector import DetectorConfigurator
+from vaxadium.configurator.output import OutputConfigurator
 from vaxadium.configurator.settings import SettingsConfigurator
 
 
 class VxdmConfigurator(BaseConfigurator):
-    beam: BeamConfigurator = BeamConfigurator()
-    detector: DetectorConfigurator = DetectorConfigurator()
-    settings: SettingsConfigurator = SettingsConfigurator()
-    background: Optional[DatasetConfigurator] = Field(
-        description="The background dataset",
-        default=None,
+    beam: BeamConfigurator = Field(
+        description="The beam used for every component unless overridden",
+        default_factory=BeamConfigurator,
     )
-    sample: ComponentConfigurator = ComponentConfigurator()
-    containers: list[ComponentConfigurator] = Field(
+    detector: DetectorConfigurator = Field(
+        description="The detector used for every component unless overridden",
+        default_factory=DetectorConfigurator,
+    )
+    settings: SettingsConfigurator = Field(
+        description="Processing settings",
+        default_factory=SettingsConfigurator,
+    )
+    sample: ComponentConfigurator = Field(
+        description="The sample",
+        default_factory=ComponentConfigurator,
+    )
+    containers: List[ComponentConfigurator] = Field(
         description="a list of containers from innermost to outermost (probably)",
         default_factory=list,
     )
+    background: DatasetConfigurator = Field(
+        description="Where the background (empty instrument) data comes from",
+        default_factory=DatasetConfigurator,
+    )
+    output: OutputConfigurator = Field(
+        description="Where the results are written",
+        default_factory=OutputConfigurator,
+    )
+
+    @property
+    def components(self) -> List[ComponentConfigurator]:
+        """The sample followed by the containers"""
+        return [self.sample, *self.containers]
+
+    def beam_for(self, component: ComponentConfigurator) -> BeamConfigurator:
+        """The top level beam with any overrides from ``component`` applied"""
+        return merge_override(self.beam, component.beam)
+
+    def detector_for(self, component: ComponentConfigurator) -> DetectorConfigurator:
+        """The top level detector with any overrides from ``component`` applied"""
+        return merge_override(self.detector, component.detector)
 
     @classmethod
     def from_toml(cls, path):
