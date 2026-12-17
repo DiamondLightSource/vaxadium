@@ -72,8 +72,9 @@ class ExperimentConfiguration(BaseConfigurator):
         description=(
             "For a series: which point of the (innermost) container's dataset"
             " is subtracted from each sample point, e.g. the nearest in"
-            " measured temperature. Add one [[container_points]] table per sample point."
-            " Empty: the container dataset (with its key) for every point"
+            " measured temperature. Add one [[container_points]] table per"
+            " sample point. Empty: the container dataset (with its key) for"
+            " every point"
         ),
         default_factory=list,
         examples=[
