@@ -6,6 +6,7 @@ from pydantic import Field
 from i15_1_processing_configuration import (
     BeamConfigurator,
     ComponentConfigurator,
+    ContainerPointConfigurator,
     DatasetConfigurator,
     ExperimentConfiguration,
 )
@@ -104,3 +105,52 @@ def test_experiment_strips_backend_settings(experiment):
 
 def test_paths_are_paths(experiment):
     assert isinstance(experiment.sample.dataset.path, Path)
+
+
+# --- container points (a temperature series)
+
+
+def _points(*labels):
+    return [
+        ContainerPointConfigurator(
+            sample=s, container=c, sample_temperature=t, container_temperature=t - 0.4
+        )
+        for s, c, t in labels
+    ]
+
+
+def test_container_points_round_trip(experiment, tmp_path):
+    experiment.container_points = _points(
+        ("point_01_50C", "point_01_50C", 50.2), ("point_02_100C", "point_03_100C", 99.9)
+    )
+    path = tmp_path / "experiment.toml"
+    experiment.to_toml(path)
+    assert "[[container_points]]" in path.read_text()
+    read = ExperimentConfiguration.from_toml(path)
+    point = read.container_point_for("point_02_100C")
+    assert point.container == "point_03_100C"
+    assert point.temperature_difference == pytest.approx(0.4)
+    assert read.container_point_for("point_09") is None
+
+
+def test_container_points_need_a_container(experiment):
+    data = experiment.model_dump(exclude={"containers"})
+    data["container_points"] = [p.model_dump() for p in _points(("a", "b", 20.0))]
+    with pytest.raises(ValueError, match="need a container"):
+        ExperimentConfiguration.model_validate(data)
+
+
+def test_a_sample_point_has_one_container_point(experiment):
+    data = experiment.model_dump()
+    data["container_points"] = [
+        p.model_dump() for p in _points(("a", "b", 20.0), ("a", "c", 21.0))
+    ]
+    with pytest.raises(ValueError, match="more than one container point"):
+        ExperimentConfiguration.model_validate(data)
+
+
+def test_temperature_difference_needs_both():
+    assert (
+        ContainerPointConfigurator(sample="a", container="b").temperature_difference
+        is None
+    )

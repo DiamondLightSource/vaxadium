@@ -386,22 +386,18 @@ class OneDRunner:
         components = labelled_components(cfg)
         self.has_container = len(components) == 2
         self.samples = read_patterns(cfg.sample.dataset, "sample")
-        self.container = (
-            self._single(
-                read_patterns(cfg.containers[0].dataset, "container"), "container"
-            )
-            if self.has_container
-            else None
-        )
+        # the container pattern subtracted from each sample point
+        self.container_for = self._containers(cfg) if self.has_container else {}
         self.background = self._single(
             read_patterns(cfg.background, "background"), "background"
         )
         for s in self.samples:
+            container = self.container_for.get(s.label)
             check_patterns(
                 s,
                 {
                     "background": self.background,
-                    **({"container": self.container} if self.container else {}),
+                    **({"container": container} if container else {}),
                 },
             )
 
@@ -417,6 +413,44 @@ class OneDRunner:
         self.sim_attenuators = simulated_attenuators(
             self.sample_sim, components, make_attenuator
         )
+
+    def _containers(self, cfg) -> Dict[str, ReducedPattern]:
+        """Each sample point's container pattern: its container point when the
+        experiment gives container points (a temperature series), else the container
+        dataset's single pattern for every point"""
+        patterns = read_patterns(cfg.containers[0].dataset, "container")
+        if not cfg.container_points:
+            container = self._single(patterns, "container")
+            return {s.label: container for s in self.samples}
+        by_label = {p.label: p for p in patterns}
+        result, problems = {}, []
+        for s in self.samples:
+            point = cfg.container_point_for(s.label)
+            if point is None:
+                problems.append(f"sample point {s.label!r} has no container point")
+            elif point.container not in by_label:
+                problems.append(
+                    f"{s.label!r} is given container point"
+                    f" {point.container!r}, which is not in"
+                    f" {cfg.containers[0].dataset.path} ({sorted(by_label)})"
+                )
+            else:
+                result[s.label] = by_label[point.container]
+                delta = point.temperature_difference
+                logger.info(
+                    f"{s.label}: container point {point.container}"
+                    + (
+                        f" (ΔT {delta:+.1f} {point.temperature_units})"
+                        if delta is not None
+                        else ""
+                    )
+                )
+        if problems:
+            lines = "\n".join(f"  - {p}" for p in problems)
+            raise OneDError(
+                f"the container points do not match the sample points:\n{lines}"
+            )
+        return result
 
     @staticmethod
     def _single(patterns, label):
@@ -443,7 +477,7 @@ class OneDRunner:
                 f" from the beam's {beam:.3f} keV"
             )
         patterns = [("sample", p) for p in self.samples] + [
-            ("container", self.container),
+            *(("container", c) for c in self.container_for.values()),
             ("background", self.background),
         ]
         for name, p in patterns:
@@ -490,7 +524,7 @@ class OneDRunner:
         for i, pattern in enumerate(self.samples):
             scaled = scale_pattern(
                 pattern,
-                self.container,
+                self.container_for.get(pattern.label),
                 self.background,
                 simulation,
                 data_t,

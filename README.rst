@@ -41,6 +41,17 @@ files::
     source_type = "reduced_pattern"
     path = "empty/reduced_pattern.h5"
 
+For a temperature series, each sample point can have its own empty-container
+point (e.g. the nearest in measured temperature), listed in
+``[[container_points]]``; without it, one container pattern is used for every
+point::
+
+    [[container_points]]
+    sample = "point_01_50C"
+    container = "point_01_50C"
+    sample_temperature = 50.2
+    container_temperature = 49.8
+
 No detector configuration is needed: the reduction applied the detector
 corrections, and the pattern records which (``applied``), so vaxadium does not
 repeat them. The simulation is treated the same way as the data: the same
