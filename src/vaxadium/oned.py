@@ -213,7 +213,13 @@ def data_treatment(pattern: ReducedPattern):
     response = None
     if eff is not None:
         response = efficiency_ratio(
-            eff.material, eff.density, eff.thickness, eff.energy, 1.0, eff.cross_section
+            eff.material,
+            eff.density,
+            eff.thickness,
+            eff.energy,
+            1.0,
+            eff.cross_section,
+            eff.threshold,
         )
     return pattern.applied.polarization_factor, response
 

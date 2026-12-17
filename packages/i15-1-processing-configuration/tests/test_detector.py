@@ -16,6 +16,8 @@ def test_detector_configurator_keys():
         "sensor_density_units",
         "sensor_thickness",
         "sensor_thickness_units",
+        "sensor_threshold",
+        "sensor_threshold_units",
     }
 
     assert desired_keys == set(c.model_dump().keys())

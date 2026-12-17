@@ -47,6 +47,7 @@ class Experiment:
         transmission_maps=None,
         mask=None,
         sim_attenuators=None,
+        sensor_threshold=None,
     ):
         """the zeroth component is the  innermost. therfore a sample with no container
         will be :
@@ -67,6 +68,8 @@ class Experiment:
         self.transmission_maps = transmission_maps
         # the simulations' own attenuators, at the simulated densities
         self.sim_attenuators = sim_attenuators
+        # the detector's lower energy threshold (keV), or None
+        self.sensor_threshold = sensor_threshold
         self.tmaps_exps = None
         self.shell_model = None
         self.experimental_result = None
@@ -233,6 +236,7 @@ class Experiment:
             polarization_factor,
             (sensor.material, sensor.density, sensor.thickness),
             cos_nodes(cos_alpha),
+            self.sensor_threshold,
         )
         self.shell_model.check_coverage(tth[self._unmasked], phi[self._unmasked])
         logger.info("simulation model prepared")

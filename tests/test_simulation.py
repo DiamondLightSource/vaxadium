@@ -166,3 +166,64 @@ def test_pixel_phi(chi, phi):
 def test_cos_nodes():
     assert list(cos_nodes(np.array([0.9, 1.0]), 3)) == pytest.approx([0.9, 0.95, 1.0])
     assert len(cos_nodes(np.full(5, 1.0))) == 1
+
+
+def _with_fluorescence(path, fluorescence):
+    """_sim's elastic pattern plus a line at ~31 keV (energy bin 15)"""
+    centres = lambda e: 0.5 * (e[:-1] + e[1:])  # noqa: E731
+    tth, _ = np.meshgrid(centres(TTH), centres(PHI), indexing="ij")
+    photons = 10**13
+    expected = 1e-3 * (1 + np.exp(-tth / 20)) * solid_angles(TTH, PHI, True) * photons
+    counts = np.zeros(tth.shape + (E.size - 1,))
+    counts[..., 38] = np.rint(expected)
+    counts[..., 15] = np.rint(fluorescence * expected)
+    write_shell_file(path, counts, TTH, PHI, E, fold=True, photons=photons)
+    return ShellSimulation.read(path)
+
+
+def test_photons_below_the_threshold_are_not_in_the_treated_simulation(tmp_path):
+    from i15_1_processing_configuration.reduced_pattern import (
+        AppliedCorrections,
+        DetectorEfficiency,
+        ReducedPattern,
+    )
+    from vaxadium.oned import data_treatment
+
+    with_line = _with_fluorescence(tmp_path / "a.nxs", 0.3)
+    without = _with_fluorescence(tmp_path / "b.nxs", 0.0)
+    pattern = ReducedPattern(
+        two_theta=np.array([1.0, 2.0]),
+        intensity=np.ones(2),
+        sigma=np.ones(2),
+        wavelength=0.16167,
+        applied=AppliedCorrections(
+            polarization_factor=0.95,
+            detector_efficiency=DetectorEfficiency(
+                *SENSOR[:1], 0.75, 5.85, 76.69, "total", 38.35
+            ),
+        ),
+    )
+    f, response = data_treatment(pattern)
+    np.testing.assert_allclose(
+        treated(with_line, f, response)[0], treated(without, f, response)[0]
+    )
+    # without a threshold the line would be counted
+    no_cut = DetectorEfficiency("CdTe", 0.75, 5.85, 76.69, "total")
+    pattern.applied.detector_efficiency = no_cut
+    f, response = data_treatment(pattern)
+    assert np.all(treated(with_line, f, response)[0] > treated(without, f, response)[0])
+
+
+def test_the_2d_model_drops_photons_below_the_threshold(tmp_path):
+    with_line = _with_fluorescence(tmp_path / "a.nxs", 0.3)
+    without = _with_fluorescence(tmp_path / "b.nxs", 0.0)
+
+    def model(sim):
+        return ShellModel(
+            sim, None, _attenuators(), _beam(), 4, 0.95, SENSOR, (1.0,), 38.35
+        )
+
+    tth, phi, cos = np.full(3, 31.0), np.array([10.0, 45.0, 80.0]), np.ones(3)
+    np.testing.assert_allclose(
+        model(with_line)(tth, phi, cos), model(without)(tth, phi, cos)
+    )

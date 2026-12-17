@@ -1,4 +1,4 @@
-# Reduced pattern contract (`i15-1-reduced-pattern` 1.0)
+# Reduced pattern contract (`i15-1-reduced-pattern` 1.1)
 
 The boundary between **reduction** (e.g. eiger-correction) and **PDF
 backends** (vaxadium, pdfgetx3, ...). A reduced pattern is a 1D intensity
@@ -18,7 +18,7 @@ has a `units` attribute.
 ```
 /<label>                                NXentry    @default = "pattern"
   definition         = "i15-1-reduced-pattern"
-  contract_version   = "1.0"
+  contract_version   = "1.1"
 
   /pattern                              NXdata     @signal = "intensity", @axes = ["two_theta"]
     two_theta    float64 [n]   @units = "deg"          bin centres
@@ -44,6 +44,9 @@ has a `units` attribute.
       density            float64   @units = "g/cm**3"
       energy             float64   @units = "keV"   the energy the efficiency was evaluated at
       cross_section      string    "total" | "photo"  (which attenuation coefficient)
+      threshold          float64   @units = "keV"   (1.1, optional) the detector's lower
+                                                    energy threshold: photons below it
+                                                    are not counted
 
   /provenance                           NXcollection   strings: producer, versions, source scans, ...
 
@@ -69,13 +72,16 @@ which depends on detector orientation) into these terms.
 - Treat a simulation the same way the data were treated. In particular,
   divide the simulation by the same polarisation factor, and weight its
   energies by R(E)/ε(E₀) using the `detector_efficiency` model, so that the
-  ratio is exactly 1 at the beam energy (vaxadium plan §2.4).
+  ratio is exactly 1 at the beam energy (vaxadium plan §2.4), and is 0 below
+  the `threshold`, where the detector counts nothing.
 - Average any simulation over the same wedge (`phi_max`, `side`).
 
 ## Versioning
 
 `contract_version` is `MAJOR.MINOR`; minor versions only add fields. Readers
 check `definition` and the major version.
+
+- **1.1:** `applied/detector_efficiency/threshold` (optional).
 
 ## Producers
 

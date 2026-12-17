@@ -21,7 +21,7 @@ import h5py
 import numpy as np
 
 DEFINITION = "i15-1-reduced-pattern"
-CONTRACT_VERSION = "1.0"
+CONTRACT_VERSION = "1.1"
 SIDES = ("up", "down", "both")
 
 # hc in keV Å
@@ -41,6 +41,8 @@ class DetectorEfficiency:
     density: float  # g/cm3
     energy: float  # keV
     cross_section: str = "total"  # "total" or "photo"
+    # the lower energy threshold (keV): photons below it are not counted
+    threshold: Optional[float] = None
 
 
 @dataclass
@@ -142,6 +144,8 @@ def write(path, patterns: List[ReducedPattern]) -> Path:
                 _ds(g, "density", eff.density, "g/cm**3")
                 _ds(g, "energy", eff.energy, "keV")
                 _str(g, "cross_section", eff.cross_section)
+                if eff.threshold is not None:
+                    _ds(g, "threshold", eff.threshold, "keV")
 
             prov = _group(e, "provenance", "NXcollection")
             for key, value in p.provenance.items():
@@ -190,6 +194,7 @@ def _read_entry(e, label, path) -> ReducedPattern:
             density=float(g["density"][()]),
             energy=float(g["energy"][()]),
             cross_section=_text(g["cross_section"][()]),
+            threshold=float(g["threshold"][()]) if "threshold" in g else None,
         )
     point = e.get("data_point")
     return ReducedPattern(

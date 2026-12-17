@@ -56,6 +56,28 @@ def test_round_trip(tmp_path):
     assert not (tmp_path / "p.nxs.tmp").exists()
 
 
+def test_the_threshold_round_trips_and_older_files_still_read(tmp_path):
+    efficiency = DetectorEfficiency("CdTe", 0.75, 5.85, 76.69, "total", 38.35)
+    p = _pattern(
+        applied=AppliedCorrections(
+            polarization_factor=0.95,
+            solid_angle=True,
+            monitor=True,
+            detector_efficiency=efficiency,
+        )
+    )
+    write(tmp_path / "p.nxs", [p])
+    (r,) = read(tmp_path / "p.nxs")
+    assert r.applied.detector_efficiency.threshold == pytest.approx(38.35)
+    # a 1.0 file has no threshold, and reads with None
+    write(tmp_path / "old.nxs", [_pattern()])
+    with h5py.File(tmp_path / "old.nxs", "r+") as f:
+        del f["entry/contract_version"]
+        f["entry/contract_version"] = "1.0"
+    (old,) = read(tmp_path / "old.nxs")
+    assert old.applied.detector_efficiency.threshold is None
+
+
 def test_multiple_points(tmp_path):
     points = [
         _pattern("point_01_50C", setpoint=(50.0, "degC"), measured=(49.8, "degC")),

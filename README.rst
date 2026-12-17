@@ -44,8 +44,9 @@ files::
 No detector configuration is needed: the reduction applied the detector
 corrections, and the pattern records which (``applied``), so vaxadium does not
 repeat them. The simulation is treated the same way as the data: the same
-polarisation factor, energies weighted by the sensor's R(E)/ε(E₀), and the
-same azimuthal wedge. Every sample pattern in the file is processed (e.g. a
+polarisation factor, energies weighted by the sensor's R(E)/ε(E₀) (and none
+counted below the detector's energy threshold, when the pattern records one),
+and the same azimuthal wedge. Every sample pattern in the file is processed (e.g. a
 temperature series). See ``vaxadium.oned`` and the reduced pattern contract
 (``packages/i15-1-processing-configuration/docs/reduced-pattern.md``).
 

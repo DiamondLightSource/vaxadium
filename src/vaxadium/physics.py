@@ -101,6 +101,7 @@ def efficiency_ratio(
     beam_energy_kev,
     cos_incidence=1.0,
     cross_section="total",
+    threshold_kev=None,
 ):
     """R(E)/ε(E₀) as a function of energy (keV), for weighting a simulation's
     energy bins (vaxadium plan §2.4).
@@ -111,13 +112,17 @@ def efficiency_ratio(
     footing as the data. With R the same Beer–Lambert model as ε (v1), the
     ratio is exactly 1 at E₀; only the energy dependence (e.g. Compton, at
     lower energy, is detected more efficiently) remains.
+
+    ``threshold_kev``, the detector's lower energy threshold: photons below
+    it are not counted at all, so R(E) = 0 there (a sharp cut; charge sharing
+    near the threshold is not modelled).
     """
     eps0 = detector_efficiency(
         material, density, thickness_mm, beam_energy_kev, cos_incidence, cross_section
     )
 
     def ratio(energy_kev):
-        return (
+        result = (
             detector_efficiency(
                 material,
                 density,
@@ -128,5 +133,8 @@ def efficiency_ratio(
             )
             / eps0
         )
+        if threshold_kev is not None:
+            result = np.where(np.asarray(energy_kev) < threshold_kev, 0.0, result)
+        return result
 
     return ratio

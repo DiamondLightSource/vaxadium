@@ -220,6 +220,7 @@ class ShellModel:
         polarization_factor: float,
         sensor: Optional[Tuple[str, float, float]],
         cos_nodes: Sequence[float],
+        threshold_kev: Optional[float] = None,
     ):
         if not sample_sim.fold:
             raise SimulationError(
@@ -246,7 +247,7 @@ class ShellModel:
             if sensor is not None:
                 material, density, thickness = sensor
                 response = efficiency_ratio(
-                    material, density, thickness, energy, c, "total"
+                    material, density, thickness, energy, c, "total", threshold_kev
                 )
             s = treated(sample_sim, polarization_factor, response)
             k = (

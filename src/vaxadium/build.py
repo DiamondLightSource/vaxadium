@@ -7,7 +7,7 @@ and simulations.
 """
 
 import logging
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pyFAI
@@ -152,6 +152,17 @@ def make_pyfai(detector_cfg, beam_cfg, shape: Tuple[int, int]):
             f" beam energy of {energy_kev(beam_cfg)} keV ({wavelength:.4e} m)"
         )
     return ai
+
+
+def sensor_threshold_kev(detector_cfg) -> Optional[float]:
+    """The detector's lower energy threshold in keV, or None"""
+    if detector_cfg.sensor_threshold is None:
+        return None
+    return (
+        Q_(detector_cfg.sensor_threshold, detector_cfg.sensor_threshold_units)
+        .to("keV")
+        .magnitude
+    )
 
 
 def sensor_params(detector_cfg) -> Dict[str, object]:
@@ -300,6 +311,7 @@ def build_experiment(cfg) -> Experiment:
         None,
         mask,
         sim_attenuators=sim_attenuators,
+        sensor_threshold=sensor_threshold_kev(cfg.detector_for(cfg.sample)),
     )
 
 
