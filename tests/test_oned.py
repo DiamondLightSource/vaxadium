@@ -447,3 +447,50 @@ def test_the_attenuation_and_packing_are_corrected_once(attenuation, packing):
     q = result.q_inst
     inside = (q > 2) & (q < 28)
     np.testing.assert_allclose(result.dscs[inside], i_true(q[inside]), atol=2e-3)
+
+
+# --- container points (a temperature series)
+
+
+def _two_containers(tmp_path):
+    """A container file with two points that differ"""
+    c = _data()[1]
+    write_patterns(
+        tmp_path / "container.nxs",
+        [_pattern("c_low", c), _pattern("c_high", 1.3 * c)],
+    )
+
+
+def test_each_sample_point_gets_its_own_container_point(tmp_path):
+    from i15_1_processing_configuration import ContainerPointConfigurator
+
+    cfg = _config(tmp_path, points=2)
+    _two_containers(tmp_path)
+    cfg.container_points = [
+        ContainerPointConfigurator(sample="point_00", container="c_high"),
+        ContainerPointConfigurator(sample="point_01", container="c_low"),
+    ]
+    results = _run(cfg)
+
+    # each point as if its container point were the only one
+    c = _data()[1]
+    for i, (label, values) in enumerate((("c_high", 1.3 * c), ("c_low", c))):
+        reference = _config(tmp_path, points=2)  # writes its own container file
+        write_patterns(tmp_path / "container.nxs", [_pattern(label, values)])
+        np.testing.assert_allclose(
+            results.results[i].dscs, _run(reference).results[i].dscs, rtol=1e-12
+        )
+
+
+def test_container_points_must_match_the_sample_points(tmp_path):
+    from i15_1_processing_configuration import ContainerPointConfigurator
+
+    cfg = _config(tmp_path, points=2)
+    _two_containers(tmp_path)
+    cfg.container_points = [
+        ContainerPointConfigurator(sample="point_00", container="c_missing")
+    ]
+    with pytest.raises(OneDError) as e:
+        OneDRunner(cfg, {})
+    assert "'point_01' has no container point" in str(e.value)
+    assert "c_missing" in str(e.value)

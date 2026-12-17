@@ -3,12 +3,13 @@
 from pathlib import Path
 from typing import ClassVar, FrozenSet, List, Optional, Union
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from i15_1_processing_configuration import schema, toml_io
 from i15_1_processing_configuration.base import BaseConfigurator, merge_override
 from i15_1_processing_configuration.beam import BeamConfigurator
 from i15_1_processing_configuration.component import ComponentConfigurator
+from i15_1_processing_configuration.container_point import ContainerPointConfigurator
 from i15_1_processing_configuration.dataset import DatasetConfigurator
 from i15_1_processing_configuration.detector import DetectorConfigurator
 
@@ -27,7 +28,7 @@ class ExperimentConfiguration(BaseConfigurator):
 
     #: The names of the fields that describe the experiment
     EXPERIMENT_FIELDS: ClassVar[FrozenSet[str]] = frozenset(
-        {"beam", "detector", "sample", "containers", "background"}
+        {"beam", "detector", "sample", "containers", "background", "container_points"}
     )
 
     beam: BeamConfigurator = Field(
@@ -67,6 +68,45 @@ class ExperimentConfiguration(BaseConfigurator):
         description="Where the background (empty instrument) data comes from",
         default_factory=DatasetConfigurator,
     )
+    container_points: List[ContainerPointConfigurator] = Field(
+        description=(
+            "For a series: which point of the (innermost) container's dataset"
+            " is subtracted from each sample point, e.g. the nearest in"
+            " measured temperature. Add one [[container_points]] table per sample point."
+            " Empty: the container dataset (with its key) for every point"
+        ),
+        default_factory=list,
+        examples=[
+            ContainerPointConfigurator(
+                sample="point_01_50C",
+                container="point_01_50C",
+                sample_temperature=50.2,
+                container_temperature=49.8,
+            )
+        ],
+    )
+
+    @model_validator(mode="after")
+    def _check_container_points(self):
+        if not self.container_points:
+            return self
+        if not self.containers:
+            raise ValueError("container_points need a container")
+        labels = [p.sample for p in self.container_points]
+        repeated = sorted({x for x in labels if labels.count(x) > 1})
+        if repeated:
+            raise ValueError(
+                f"sample points given more than one container point: {repeated}"
+            )
+        return self
+
+    def container_point_for(
+        self, sample_label: str
+    ) -> Optional[ContainerPointConfigurator]:
+        """The container point of a sample point, or None"""
+        return next(
+            (p for p in self.container_points if p.sample == sample_label), None
+        )
 
     @property
     def components(self) -> List[ComponentConfigurator]:
