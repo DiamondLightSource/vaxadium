@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import xraydb
 
 from vaxadium.constants import PHYSICAL
@@ -62,3 +63,70 @@ def polarization_correction(ai, factor, shape=None):
     direction). Dividing by this once converts to electron units.
     """
     return ai.polarization(shape=shape, factor=factor)
+
+
+def detector_efficiency(
+    material,
+    density,
+    thickness_mm,
+    energy_kev,
+    cos_incidence=1.0,
+    cross_section="total",
+):
+    """Fraction of photons stopped in a sensor: 1 − exp(−μ(E) t / cos α).
+
+    Beer–Lambert, as eiger-correction applies at the beam energy. ``density``
+    in g/cm³; ``cross_section`` is "total" or "photo" (xraydb's ``kind``), and
+    must match how the data were corrected. ``energy_kev`` and
+    ``cos_incidence`` broadcast against each other.
+    """
+    energy_ev = np.asarray(energy_kev, dtype=float) * 1000
+    mu = np.vectorize(
+        lambda e: (
+            xraydb.material_mu(material, e, density, kind=cross_section)
+            if e > 0
+            else np.inf
+        )  # zero energy: absorbed at once
+    )(
+        energy_ev
+    )  # 1/cm
+    path_cm = thickness_mm / 10 / np.asarray(cos_incidence, dtype=float)
+    return 1 - np.exp(-mu * path_cm)
+
+
+def efficiency_ratio(
+    material,
+    density,
+    thickness_mm,
+    beam_energy_kev,
+    cos_incidence=1.0,
+    cross_section="total",
+):
+    """R(E)/ε(E₀) as a function of energy (keV), for weighting a simulation's
+    energy bins (vaxadium plan §2.4).
+
+    The data were divided by the sensor efficiency at the beam energy E₀, as if
+    every photon had that energy. A photon of energy E is really counted with
+    probability R(E). Weighting the simulation by R(E)/ε(E₀) puts it on the same
+    footing as the data. With R the same Beer–Lambert model as ε (v1), the
+    ratio is exactly 1 at E₀; only the energy dependence (e.g. Compton, at
+    lower energy, is detected more efficiently) remains.
+    """
+    eps0 = detector_efficiency(
+        material, density, thickness_mm, beam_energy_kev, cos_incidence, cross_section
+    )
+
+    def ratio(energy_kev):
+        return (
+            detector_efficiency(
+                material,
+                density,
+                thickness_mm,
+                energy_kev,
+                cos_incidence,
+                cross_section,
+            )
+            / eps0
+        )
+
+    return ratio
