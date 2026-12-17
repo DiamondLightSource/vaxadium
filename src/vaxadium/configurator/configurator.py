@@ -6,6 +6,7 @@ from pydantic import Field, ValidationInfo, model_validator
 from i15_1_processing_configuration import ExperimentConfiguration, toml_io
 from vaxadium.configurator.output import OutputConfigurator
 from vaxadium.configurator.settings import SettingsConfigurator
+from vaxadium.configurator.simulation import SimulationConfigurator
 
 #: The JSON schema file written next to configuration files for editors
 SCHEMA_FILENAME = "vaxadium.schema.json"
@@ -37,6 +38,10 @@ class VxdmConfigurator(ExperimentConfiguration):
     settings: SettingsConfigurator = Field(
         description="Processing settings",
         default_factory=SettingsConfigurator,
+    )
+    simulation: SimulationConfigurator = Field(
+        description="How the g4diffsim macros written by vxdm-macros bin the shell",
+        default_factory=SimulationConfigurator,
     )
     output: OutputConfigurator = Field(
         description="Where the results are written",

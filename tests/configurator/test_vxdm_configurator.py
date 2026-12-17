@@ -17,6 +17,7 @@ def test_vxdm_configurator_keys():
         "beam",
         "detector",
         "settings",
+        "simulation",
         "sample",
         "containers",
         "background",

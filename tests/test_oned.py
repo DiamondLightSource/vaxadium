@@ -324,3 +324,35 @@ def test_incomplete_configuration_lists_problems(tmp_path):
     cfg.sample.simulation.path = None
     with pytest.raises(OneDError, match="sample.simulation.path is required"):
         OneDRunner(cfg, {})
+
+
+def test_a_simulation_polarisation_mismatch_is_refused(tmp_path):
+    cfg = _config(tmp_path)
+    cfg.beam.polarization = 0.9
+    with pytest.raises(OneDError, match="polarisation f = 0.95 but the beam's is 0.9"):
+        OneDRunner(cfg, {})
+
+
+def test_a_data_polarisation_mismatch_is_refused(tmp_path):
+    cfg = _config(tmp_path)
+    applied = AppliedCorrections(
+        polarization_factor=0.9,
+        solid_angle=True,
+        monitor=True,
+        detector_efficiency=APPLIED.detector_efficiency,
+    )
+    s, c, b = _data()
+    for name, values in (("sample", s), ("container", c), ("background", b)):
+        write_patterns(
+            tmp_path / f"{name}.nxs", [_pattern("entry", values, applied=applied)]
+        )
+    with pytest.raises(OneDError, match="sample data's correction has polarisation"):
+        OneDRunner(cfg, {})
+
+
+def test_a_container_simulation_energy_mismatch_is_refused(tmp_path):
+    cfg = _config(tmp_path)
+    with h5py.File(tmp_path / "container_sim.nxs", "r+") as f:
+        f["entry/instrument/beam/incident_energy"][()] = 65.6
+    with pytest.raises(OneDError, match="container simulation energy"):
+        OneDRunner(cfg, {})

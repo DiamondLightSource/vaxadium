@@ -47,13 +47,15 @@ class BeamConfigurator(BaseConfigurator):
     )
     polarization: float = Field(
         description=(
-            "The degree of polarization of the beam."
-            " A polarization of 1.0 is wholly polarized, 0 is unpolarised"
+            "The degree of linear polarization f of the beam (pyFAI's"
+            " polarisation factor), horizontal. 1.0 is wholly polarized, 0 is"
+            " unpolarised. An instrument property: the same f is used for the"
+            " data, the simulation and the processing"
         ),
-        default=0.9,
+        default=0.95,
         ge=0.0,
         le=1.0,
-        examples=[0.9, 0.0],
+        examples=[0.95, 0.0],
     )
 
     @field_validator("direction")
