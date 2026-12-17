@@ -210,6 +210,15 @@ def test_directions(tmp_path, fold, az):
 # --- detector response
 
 
+def test_nothing_is_counted_below_the_threshold():
+    plain = efficiency_ratio("CdTe", 5.85, 0.75, 76.69)
+    cut = efficiency_ratio("CdTe", 5.85, 0.75, 76.69, threshold_kev=38.35)
+    energies = np.array([20.0, 33.0, 38.0, 38.35, 50.0, 76.69])
+    np.testing.assert_array_equal(cut(energies)[:3], 0.0)
+    np.testing.assert_allclose(cut(energies)[3:], plain(energies)[3:])
+    assert float(cut(76.69)) == pytest.approx(1.0)
+
+
 def test_efficiency_ratio_is_one_at_the_beam_energy():
     ratio = efficiency_ratio("CdTe", 5.85, 1.0, 76.69)
     assert ratio(np.array([76.69]))[0] == pytest.approx(1.0)

@@ -6,6 +6,7 @@ from pydantic import Field, PositiveFloat
 from i15_1_processing_configuration.base import (
     BaseConfigurator,
     DensityUnit,
+    EnergyUnit,
     LengthUnit,
 )
 from i15_1_processing_configuration.dataset import DatasetConfigurator
@@ -55,4 +56,15 @@ class DetectorConfigurator(BaseConfigurator):
     )
     sensor_thickness_units: LengthUnit = Field(
         description="The units of the thickness", default="mm", examples=["mm", "um"]
+    )
+    sensor_threshold: Optional[PositiveFloat] = Field(
+        description=(
+            "The detector's lower energy threshold: photons below it are not"
+            " counted (an EIGER usually sets half the beam energy)"
+        ),
+        default=None,
+        examples=[38.35],
+    )
+    sensor_threshold_units: EnergyUnit = Field(
+        description="The units of the threshold", default="keV", examples=["keV"]
     )
