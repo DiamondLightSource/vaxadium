@@ -48,6 +48,29 @@ same azimuthal wedge. Every sample pattern in the file is processed (e.g. a
 temperature series). See ``vaxadium.oned`` and the reduced pattern contract
 (``packages/i15-1-processing-configuration/docs/reduced-pattern.md``).
 
+Diagnostics
+-----------
+
+vaxadium has no knobs to make a result look right (no container or background
+scale, no fudge factors). Instead the 1D path writes a report of what should
+not be trusted: ``output.diagnostics_filepath``, or ``<results>.diagnostics.json``
+next to the results. It holds every warning logged during the run, and these
+checks per sample point (level 0 fine, 1 look at this, 2 do not trust):
+
+- **negative intensity after subtraction**: points more than 3σ below zero
+  after the background and container subtractions (an over-subtraction);
+- **high-Q limit**: S(Q) − 1 over the top fifth of the Q range should average
+  to 0, checked before the top-hat, which would hide an offset;
+- **low-r D(r)**: below ``rmin``, D(r) should follow −4πρ₀r. Judged before the
+  top-hat, which forces the final D(r) there and so hides offsets and slowly
+  varying errors; the final departure is reported too;
+- **gain across a series**: points whose relative scale is fixed by I0 should
+  share a gain.
+
+The limits are fixed in ``vaxadium.checks.results``. The report never changes
+the result or stops the run; mismatched inputs (energy, polarisation, grids,
+corrections) are refused before processing instead.
+
 Simulation macros
 -----------------
 
