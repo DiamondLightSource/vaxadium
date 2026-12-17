@@ -743,6 +743,8 @@ name = "i15-1-processing-configuration"
 version = "0.1.0"
 source = { editable = "packages/i15-1-processing-configuration" }
 dependencies = [
+    { name = "h5py" },
+    { name = "numpy" },
     { name = "pint" },
     { name = "pydantic" },
     { name = "tomlkit" },
@@ -750,6 +752,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "h5py" },
+    { name = "numpy" },
     { name = "pint" },
     { name = "pydantic", specifier = ">=2" },
     { name = "tomlkit" },

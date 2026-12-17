@@ -18,6 +18,19 @@ for component in experiment.components:
     beam = experiment.beam_for(component)  # top-level beam + overrides
 ```
 
+It also defines the **reduced pattern contract** (`i15-1-reduced-pattern`):
+the 1D patterns that reduction software writes and PDF backends read, including
+which corrections were already applied. See
+[docs/reduced-pattern.md](docs/reduced-pattern.md) and
+`i15_1_processing_configuration.reduced_pattern`:
+
+```python
+from i15_1_processing_configuration.reduced_pattern import from_eiger_correction, read
+
+patterns = from_eiger_correction("pattern.h5")   # eiger-correction's current files
+patterns = read("pattern.nxs")                    # the contract itself
+```
+
 This package lives in the vaxadium repository as a uv workspace member for
 now. It has no dependency on vaxadium, so it can move to its own repository
 later.
