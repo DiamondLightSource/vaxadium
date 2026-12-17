@@ -7,8 +7,14 @@ from i15_1_processing_configuration.base import BaseConfigurator
 
 
 class DatasetConfigurator(BaseConfigurator):
-    source_type: Literal["hdf5"] = Field(
-        description="The source type of the data", default="hdf5", examples=["hdf5"]
+    source_type: Literal["hdf5", "reduced_pattern", "eiger_correction"] = Field(
+        description=(
+            "The source type of the data: 'hdf5' for detector images,"
+            " 'reduced_pattern' for 1D patterns in the reduced pattern contract,"
+            " or 'eiger_correction' for eiger-correction's pattern(s).h5"
+        ),
+        default="hdf5",
+        examples=["hdf5", "reduced_pattern", "eiger_correction"],
     )
     path: Optional[Path] = Field(
         description="Path to the source data",
@@ -17,8 +23,10 @@ class DatasetConfigurator(BaseConfigurator):
     )
     key: Optional[str] = Field(
         description=(
-            "location of the data within the source. The last two dimensions are"
-            " the detector image; any others are scan dimensions (frames)"
+            "location of the data within the source. For hdf5 the last two"
+            " dimensions are the detector image and any others are scan"
+            " dimensions (frames). For 1D patterns, an optional entry label"
+            " selecting one pattern (e.g. a container's temperature point)"
         ),
         default=None,
         examples=["/entry/pe2AD/data"],

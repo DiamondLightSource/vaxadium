@@ -190,10 +190,10 @@ class ShellSimulation:
             result = result / self.polarisation_factor(polarization_factor)
         return result
 
-    def wedge_average(self, values: np.ndarray, phi_max: float) -> np.ndarray:
-        """Solid-angle weighted mean of ``values`` [2θ, azimuthal] over the bins
-        within φ ≤ ``phi_max`` (deg), i.e. the wedge the data were integrated
-        over. Only whole bins are used; ``phi_max`` must fall on a bin edge."""
+    def in_wedge(self, phi_max: float) -> np.ndarray:
+        """Which azimuthal bins lie within φ ≤ ``phi_max`` (deg), the wedge the
+        data were integrated over. Only whole bins count; when folded,
+        ``phi_max`` must fall on a bin edge."""
         if self.fold:
             edges = self.azimuthal_edges
             if not np.any(np.isclose(edges, phi_max)):
@@ -202,11 +202,18 @@ class ShellSimulation:
                 )
             inside = edges[1:] <= phi_max + 1e-9
         else:
+            # a bin straddling 0 or ±180 has φ from 0 up to its larger edge
             lo, hi = self.azimuthal_edges[:-1], self.azimuthal_edges[1:]
             inside = np.maximum(_fold_phi(lo), _fold_phi(hi)) <= phi_max + 1e-9
-            # a bin straddling 0 or ±180 has φ from 0 up to its larger edge
         if not inside.any():
             raise ValueError(f"no azimuthal bins within phi_max {phi_max} deg")
+        return inside
+
+    def wedge_average(self, values: np.ndarray, phi_max: float) -> np.ndarray:
+        """Solid-angle weighted mean of ``values`` [2θ, azimuthal] over the bins
+        within φ ≤ ``phi_max`` (deg), i.e. the wedge the data were integrated
+        over (see :meth:`in_wedge`)."""
+        inside = self.in_wedge(phi_max)
         weights = self.solid_angle[:, inside]
         return (values[:, inside] * weights).sum(axis=1) / weights.sum(axis=1)
 
