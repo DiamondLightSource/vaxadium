@@ -21,8 +21,10 @@ Lab frame (shared with g4diffsim and the contract): +z beam, +y up, +x along
 the capillary (vaxadium's attenuators are cylinders along x).
 """
 
+import json
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -33,6 +35,7 @@ from i15_1_processing_configuration.reduced_pattern import (
     from_eiger_correction,
 )
 from i15_1_processing_configuration.reduced_pattern import read as read_contract
+from vaxadium import __version__
 from vaxadium.build import (
     _differs,
     energy_kev,
@@ -40,6 +43,7 @@ from vaxadium.build import (
     make_attenuator,
     make_beam,
 )
+from vaxadium.checks.results import WarningCollector, result_checks, summary_line
 from vaxadium.configuration import (
     CONFIGKEYS,
     FORMFACTORKEYS,
@@ -314,10 +318,20 @@ def scale_pattern(
     tth = sample.two_theta
     subcap = sample.intensity - background.intensity
     if container is not None:
-        subcap = subcap - data_t[(1, 0)] * (container.intensity - background.intensity)
+        t = data_t[(1, 0)]
+        subcap = subcap - t * (container.intensity - background.intensity)
         attenuation = data_t[(0, 0)] * data_t[(0, 1)]
+        # s − (1 − t)·b − t·c
+        variance = (
+            sample.sigma**2
+            + (1 - t) ** 2 * background.sigma**2
+            + t**2 * container.sigma**2
+        )
     else:
         attenuation = data_t[(0, 0)]
+        variance = sample.sigma**2 + background.sigma**2
+    # for the diagnostics, before anything is left out
+    subtracted = (sample.q, subcap.copy(), np.sqrt(variance))
 
     # the simulation in electron units per atom, as Experiment.do_interpolation
     material, density = sample_attenuator.material, sample_attenuator.density
@@ -385,6 +399,7 @@ def scale_pattern(
     g0 = g0_minus_one(material) if fsquared == FORMFACTORKEYS.SQUAREOFSUMS else 1
     result = ScaledResult(q, numerator / foq, rho / 1e30, g0)
     result.gain = gain
+    result.subtracted = subtracted
     return result
 
 
@@ -562,3 +577,58 @@ class OneDRunner:
             results.add_scaled_experiment(axis, scaled)
         self.simulation = simulation
         return results
+
+
+# ---------------------------------------------------------------- diagnostics
+
+#: Loggers whose warnings during a run go into the report
+_REPORTED_LOGGERS = ("vaxadium", "i15_1_processing_configuration")
+
+
+def report_path(cfg) -> Path:
+    """Where the diagnostics go: output.diagnostics_filepath, else next to the
+    results as <results>.diagnostics.json"""
+    if cfg.output.diagnostics_filepath is not None:
+        return Path(cfg.output.diagnostics_filepath)
+    return Path(cfg.output.filepath).with_suffix(".diagnostics.json")
+
+
+def run_with_report(cfg, configuration: dict):
+    """Run the 1D path and write its diagnostics report (decision 12): the
+    warnings logged during the run and the checks of every result. Problems
+    are reported, never tuned away; the report does not change the result."""
+    collector = WarningCollector()
+    loggers = [logging.getLogger(name) for name in _REPORTED_LOGGERS]
+    for lg in loggers:
+        lg.addHandler(collector)
+    try:
+        runner = OneDRunner(cfg, configuration)
+        results = runner.run()
+    finally:
+        for lg in loggers:
+            lg.removeHandler(collector)
+
+    rmin = runner.configuration[CONFIGKEYS.RMIN]
+    labels = [p.label for p in runner.samples]
+    checks = result_checks(results, rmin, labels)
+    entries = collector.entries() + checks
+    for e in checks:
+        if e["level"] > 0:
+            where = f" [{e['point']}]" if e["point"] is not None else ""
+            logger.warning(f"{e['header']}{where}: {e['text']}")
+    header = {
+        "level": -1,
+        "filepath": str(cfg.sample.dataset.path),
+        "vaxadium_version": __version__,
+        "counts": summary_line(entries),
+    }
+    path = report_path(cfg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps([header] + entries, indent=2, ensure_ascii=False))
+    counts = header["counts"]
+    logger.info(
+        f"diagnostics written to {path}: {counts['error']} errors,"
+        f" {counts['warning']} warnings, {counts['ok']} fine"
+    )
+    results.diagnostics = entries
+    return results
