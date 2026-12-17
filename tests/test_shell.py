@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import h5py
 import numpy as np
 import pytest
@@ -226,3 +228,39 @@ def test_oblique_incidence_increases_efficiency():
     oblique = detector_efficiency("CdTe", 5.85, 1.0, 76.69, cos_incidence=0.5)
     assert oblique > normal
     assert detector_efficiency("CdTe", 5.85, 1.0, 76.69, cross_section="photo") < normal
+
+
+# --- real files from g4diffsim's smoke test (tests/data/shell/README.md)
+
+REAL = Path(__file__).parent / "data" / "shell"
+
+
+def test_real_files_read_and_agree():
+    folded = ShellSimulation.read(REAL / "folded.nxs")
+    unfolded = ShellSimulation.read(REAL / "unfolded.nxs")
+    for sim in (folded, unfolded):
+        assert sim.format_version == "1.0"
+        assert sim.number_of_photons == 20000
+        assert sim.incident_energy == pytest.approx(76.69)
+        assert sim.polarization_degree == pytest.approx(0.95)
+        assert [(c.name, c.role) for c in sim.components] == [
+            ("Capillary", "container"),
+            ("Sample", "sample"),
+        ]
+        assert sim.sample.density == pytest.approx(2.36)
+        assert sim.diagnostics["unscattered"] == 10722
+    # solid angles cover exactly the scored part of the sphere
+    span = np.cos(np.radians(2)) - np.cos(np.radians(120))
+    assert folded.solid_angle.sum() == pytest.approx(4 * (np.pi / 4) * span)
+    assert unfolded.solid_angle.sum() == pytest.approx(2 * np.pi * span)
+    # same seed, same photons: unfolded = folded + what fell outside φ ≤ 45°
+    assert (
+        unfolded.counts.sum() == folded.counts.sum() + folded.diagnostics["outside_phi"]
+    )
+    # and the measured-wedge averages agree exactly
+    ratio = efficiency_ratio("CdTe", 5.85, 1.0, 76.69)
+    np.testing.assert_allclose(
+        folded.wedge_average(folded.intensity(response=ratio), 45.0),
+        unfolded.wedge_average(unfolded.intensity(response=ratio), 45.0),
+        rtol=1e-12,
+    )
