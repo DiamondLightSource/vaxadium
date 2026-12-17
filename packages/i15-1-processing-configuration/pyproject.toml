@@ -8,11 +8,12 @@ version = "0.1.0"
 description = "Experiment configuration shared by the I15-1 total scattering processing backends"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 authors = [
   { name="Dean Keeble", email="dean.keeble@diamond.ac.uk" },
 ]
 classifiers = [
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
