@@ -71,6 +71,8 @@ testing = [
     "pytest-mock",
     "jsonschema",
     "taplo",
+    # eiger-correction's sensor efficiency, for the agreement test only
+    "xraylib",
 ]
 style = [
     "pre-commit",
