@@ -426,11 +426,13 @@ def iterate(
         gain * 5 * experiment.sample.path_length_canon([0, 0, 100]) / 100
     )  # 5 makes the starting value 1e9
 
-    #    subtract the interpolated from the data
+    #    subtract the interpolated simulation from the data. The simulation
+    #    is already corrected for its own attenuation
+    #    (Experiment.do_simulation_container_subtraction), so only the data
+    #    are divided by the attenuation
     subtracted = (
-        (scaled_real - interpolated)
+        (scaled_real / sample_attenuation_correction - interpolated)
         / det_trans_corr
-        / sample_attenuation_correction
         / polarization
     )
 

@@ -370,9 +370,11 @@ def scale_pattern(
             f"qmax_inst ({q[-1]:.2f} Å⁻¹) is beyond the data, which end at"
             f" {q_hi:.2f} Å⁻¹: reduce qmax_inst"
         )
-    # (subcap / (gain·5·L) − sim) / attenuation: the 2D path's form
+    # subcap / (gain·5·L) / attenuation − sim. The simulation is already
+    # corrected for its own attenuation (simulation_curve), so it is not
+    # divided by the data's attenuation again
     a = _interp_q(q_data, subcap / (5 * length_m) / attenuation, q)
-    b = _interp_q(q_data, sim / attenuation, q)
+    b = _interp_q(q_data, sim, q)
     # below the lowest measured q (beamstop), zero, as the 2D path's empty bins
     below = q < q_lo
     if below.any():

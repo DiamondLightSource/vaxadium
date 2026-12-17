@@ -356,3 +356,83 @@ def test_a_container_simulation_energy_mismatch_is_refused(tmp_path):
         f["entry/instrument/beam/incident_energy"][()] = 65.6
     with pytest.raises(OneDError, match="container simulation energy"):
         OneDRunner(cfg, {})
+
+
+@pytest.mark.parametrize("attenuation", [1.0, 0.8, 0.5])
+def test_the_attenuation_is_corrected_once(attenuation):
+    """An attenuation-free simulation F(Q) and data A·F(Q)·(1 + i(Q)) give
+    back i(Q) whatever A: the simulation, already corrected for its own
+    attenuation, must not be divided by the data's attenuation as well"""
+    from scipy.interpolate import UnivariateSpline
+
+    from vaxadium.build import make_attenuator
+    from vaxadium.configuration import CONFIGKEYS, defaultconfig
+    from vaxadium.constants import PHYSICAL
+    from vaxadium.oned import SimulationCurve, scale_pattern
+    from vaxadium.physics import atom_number_density
+
+    wavelength = 12.398419843320026 / 76.69
+    to_q = lambda t: 4 * np.pi * np.sin(np.radians(t) / 2) / wavelength  # noqa
+    attenuator = make_attenuator(
+        ComponentConfigurator(
+            formula="SiO2",
+            density=2.2,
+            volume_fraction=1.0,
+            shape="cylinder",
+            dimensions=(0.0, 0.78, 40.0),
+        )
+    )
+    length = attenuator.path_length_canon([0, 0, 100]) / 100
+    rho = atom_number_density("SiO2", 2.2)
+    per_atom = length * rho * (PHYSICAL.ELECTRON_RADIUS**2).magnitude
+
+    def i_true(q):  # h(r) = −1 below 1.5 Å
+        q = np.where(q == 0, 1e-9, q)
+        return (
+            -4
+            * np.pi
+            * rho
+            / 1e30
+            * (np.sin(1.5 * q) - 1.5 * q * np.cos(1.5 * q))
+            / q**3
+        )
+
+    sim_tth = np.arange(0.25, 150.0, 0.5)
+    sim = per_atom * sum_of_f2(to_q(sim_tth), "SiO2", "sum_of_squares")
+    curve = SimulationCurve(
+        sim_tth, sim, sim * 0, UnivariateSpline(sim_tth, sim, s=0), (0.0, 150.0)
+    )
+    tth = np.arange(0.5, 150.0, 0.05)
+    q_data = to_q(tth)
+    measured = (
+        1e3
+        * attenuation
+        * per_atom
+        * sum_of_f2(q_data, "SiO2", "sum_of_squares")
+        * (1 + i_true(q_data))
+    )
+
+    def pattern(values):
+        return ReducedPattern(
+            two_theta=tth,
+            intensity=values,
+            sigma=np.full(tth.size, 1e-6),
+            wavelength=wavelength,
+            phi_max=15.0,
+            side="up",
+            label="x",
+        )
+
+    configuration = {**defaultconfig, CONFIGKEYS.QMAX_INST: 30.0, CONFIGKEYS.QMAX: 25.0}
+    result = scale_pattern(
+        pattern(measured),
+        None,
+        pattern(0 * measured),
+        curve,
+        {(0, 0): np.full(tth.size, attenuation)},
+        attenuator,
+        configuration,
+    )
+    q = result.q_inst
+    inside = (q > 2) & (q < 28)
+    np.testing.assert_allclose(result.dscs[inside], i_true(q[inside]), atol=2e-3)
