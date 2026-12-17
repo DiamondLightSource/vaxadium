@@ -1,3 +1,6 @@
+from pathlib import Path
+from typing import Optional
+
 from pydantic import Field, NonNegativeFloat, PositiveFloat, model_validator
 
 from i15_1_processing_configuration import BaseConfigurator
@@ -11,7 +14,21 @@ class SimulationConfigurator(BaseConfigurator):
     The binning is free to be generous: photons outside it are counted in the
     simulation's diagnostics, not simulated twice. The fit in 2θ is smooth, so
     coarse bins are enough.
+
+    ``directory`` says where the simulations are, by the same names as the
+    macros: ``<label>.nxs`` for ``<label>.mac``.
     """
+
+    directory: Optional[Path] = Field(
+        description=(
+            "Where the merged g4diffsim simulations are, one per macro written"
+            " by vxdm-macros: sample.nxs for sample.mac, container1.nxs for"
+            " container1.mac, and so on. Fills in every component's simulation"
+            " path that is not given. Relative paths are relative to this file"
+        ),
+        default=None,
+        examples=["simulations"],
+    )
 
     two_theta_min: NonNegativeFloat = Field(
         description="The lowest 2θ scored, in degrees",
