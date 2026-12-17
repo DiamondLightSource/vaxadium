@@ -22,6 +22,7 @@ def test_vxdm_configurator_keys():
         "containers",
         "background",
         "container_points",
+        "provenance",
         "output",
         "experiment_file",
     }

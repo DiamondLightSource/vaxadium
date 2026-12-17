@@ -1,7 +1,7 @@
 """The description of what was measured, shared by every processing backend."""
 
 from pathlib import Path
-from typing import ClassVar, FrozenSet, List, Optional, Union
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Union
 
 from pydantic import Field, model_validator
 
@@ -28,7 +28,15 @@ class ExperimentConfiguration(BaseConfigurator):
 
     #: The names of the fields that describe the experiment
     EXPERIMENT_FIELDS: ClassVar[FrozenSet[str]] = frozenset(
-        {"beam", "detector", "sample", "containers", "background", "container_points"}
+        {
+            "beam",
+            "detector",
+            "sample",
+            "containers",
+            "background",
+            "container_points",
+            "provenance",
+        }
     )
 
     beam: BeamConfigurator = Field(
@@ -85,6 +93,16 @@ class ExperimentConfiguration(BaseConfigurator):
                 container_temperature=49.8,
             )
         ],
+    )
+
+    provenance: Dict[str, str] = Field(
+        description=(
+            "Where this description came from: e.g. the resolver and its"
+            " version, the collection framework, the source scans, and any"
+            " default or override used"
+        ),
+        default_factory=dict,
+        examples=[{"resolver": "i15-1-processing-configuration 0.1.0"}],
     )
 
     @model_validator(mode="after")
