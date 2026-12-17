@@ -436,7 +436,7 @@ class OneDRunner:
             else None
         )
         self.sim_attenuators = self._simulated_attenuators(components)
-        self._check_energies()
+        self._check_beam()
 
     @staticmethod
     def _single(patterns, label):
@@ -480,16 +480,38 @@ class OneDRunner:
             result.append(copy)
         return result
 
-    def _check_energies(self):
-        beam = energy_kev(self.cfg.beam_for(self.cfg.sample))
-        for name, e in (
-            ("sample simulation", self.sample_sim.incident_energy),
-            ("sample data", self.samples[0].energy),
-        ):
+    def _check_beam(self):
+        """The simulations and the data must share the configured beam energy
+        and polarisation f: f is an instrument property, used once and
+        identically everywhere (decision 10), so a mismatch is an error."""
+        beam_cfg = self.cfg.beam_for(self.cfg.sample)
+        beam, f = energy_kev(beam_cfg), beam_cfg.polarization
+        sims = [("sample simulation", self.sample_sim)]
+        if self.container_sim is not None:
+            sims.append(("container simulation", self.container_sim))
+        energies = [(name, s.incident_energy) for name, s in sims]
+        energies.append(("sample data", self.samples[0].energy))
+        for name, e in energies:
             if _differs(e, beam):
                 raise OneDError(
                     f"the {name} energy {e:.3f} keV differs from the beam's"
                     f" {beam:.3f} keV"
+                )
+        factors = [(name, s.polarization_degree) for name, s in sims]
+        patterns = [("sample", p) for p in self.samples] + [
+            ("container", self.container),
+            ("background", self.background),
+        ]
+        factors += [
+            (f"{name} data's correction", p.applied.polarization_factor)
+            for name, p in patterns
+            if p is not None and p.applied.polarization_factor is not None
+        ]
+        for name, value in factors:
+            if abs(value - f) > 1e-6:
+                raise OneDError(
+                    f"the {name} has polarisation f = {value:g} but the beam's"
+                    f" is {f:g}; f must be the same everywhere"
                 )
 
     def run(self):

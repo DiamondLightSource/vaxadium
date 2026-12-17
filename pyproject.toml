@@ -46,6 +46,7 @@ vxdm-dls = "vaxadium.cli_dls:main"
 vxdm-run = "vaxadium.cli_vaxadium:main"
 vxdm-atom_density = "vaxadium.cli_density:main"
 vxdm-init = "vaxadium.cli_init:main"
+vxdm-macros = "vaxadium.cli_macros:main"
 vxdm-schema = "vaxadium.cli_init:schema_main"
 
 [project.urls]

@@ -48,6 +48,34 @@ same azimuthal wedge. Every sample pattern in the file is processed (e.g. a
 temperature series). See ``vaxadium.oned`` and the reduced pattern contract
 (``packages/i15-1-processing-configuration/docs/reduced-pattern.md``).
 
+Simulation macros
+-----------------
+
+The g4diffsim simulations are made from the same configuration, so the sample
+is described once::
+
+    vxdm-macros vaxadium.toml -o macros/
+
+writes ``sample.mac`` (the sample in its containers) and ``container1.mac``
+(the empty container; with more containers, ``container2.mac`` and so on, each
+holding that container and the ones outside it). The composition, density ×
+volume fraction, capillary geometry, beam energy and size, polarisation f and
+shell radius (``detector.distance``, or the poni file's distance) come from the
+experiment; the shell binning comes from the optional ``[simulation]`` section::
+
+    [simulation]
+    two_theta_min = 0.0     # deg
+    two_theta_max = 150.0
+    two_theta_step = 1.0
+    phi_max = 45.0          # must reach the data's wedge
+    phi_step = 5.0          # the data's phi_max must be a bin edge
+    fold = true
+    energy_step = 1.0       # keV, from 0 to just above the beam energy
+
+The number of photons and the seeds are given to g4diffsim's runner. When the
+data are processed, the simulations' energy and polarisation f must match the
+beam's, and the data's polarisation correction must use the same f.
+
 Container image
 ---------------
 

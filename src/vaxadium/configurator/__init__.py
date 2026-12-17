@@ -8,6 +8,7 @@ from i15_1_processing_configuration import (
 from vaxadium.configurator.configurator import SCHEMA_FILENAME, VxdmConfigurator
 from vaxadium.configurator.output import OutputConfigurator
 from vaxadium.configurator.settings import SettingsConfigurator
+from vaxadium.configurator.simulation import SimulationConfigurator
 
 __all__ = [
     "SCHEMA_FILENAME",
@@ -18,5 +19,6 @@ __all__ = [
     "ExperimentConfiguration",
     "OutputConfigurator",
     "SettingsConfigurator",
+    "SimulationConfigurator",
     "VxdmConfigurator",
 ]
