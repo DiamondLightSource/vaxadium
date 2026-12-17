@@ -30,10 +30,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 from scipy.interpolate import UnivariateSpline
 
-from i15_1_processing_configuration.reduced_pattern import (
-    ReducedPattern,
-    from_eiger_correction,
-)
+from i15_1_processing_configuration.reduced_pattern import ReducedPattern
 from i15_1_processing_configuration.reduced_pattern import read as read_contract
 from vaxadium import __version__
 from vaxadium.build import (
@@ -76,7 +73,7 @@ from vaxadium.utils.compat import trapezoid
 
 logger = logging.getLogger(__name__)
 
-PATTERN_SOURCES = ("reduced_pattern", "eiger_correction")
+PATTERN_SOURCES = ("reduced_pattern",)
 
 
 class OneDError(VaxadiumConfigurationError):
@@ -92,14 +89,10 @@ def is_oned(cfg) -> bool:
 
 
 def read_patterns(dataset_cfg, label: str) -> List[ReducedPattern]:
-    """The patterns a dataset refers to: the contract, or eiger-correction's
-    pattern(s).h5; ``key``, if given, selects one entry by its label."""
-    reader = {
-        "reduced_pattern": read_contract,
-        "eiger_correction": from_eiger_correction,
-    }[dataset_cfg.source_type]
+    """The patterns in a reduced pattern contract file; ``key``, if given,
+    selects one entry by its label."""
     try:
-        patterns = reader(dataset_cfg.path)
+        patterns = read_contract(dataset_cfg.path)
     except Exception as e:
         raise OneDError(
             f"could not read the {label} patterns from {dataset_cfg.path}: {e}"

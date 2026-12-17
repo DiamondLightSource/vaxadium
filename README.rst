@@ -18,13 +18,14 @@ Features
 Processing reduced 1D patterns
 ------------------------------
 
-When the data are already-reduced 1D patterns (for example from
-eiger-correction), set the datasets' ``source_type`` and point the simulations
-at g4diffsim scoring-shell files::
+When the data are already-reduced 1D patterns in the reduced pattern contract
+(for example eiger-correction's ``reduced_pattern.h5``, from 0.4.0), set the
+datasets' ``source_type`` and point the simulations at g4diffsim scoring-shell
+files::
 
     [sample.dataset]
-    source_type = "eiger_correction"   # or "reduced_pattern" for the contract
-    path = "pattern.h5"
+    source_type = "reduced_pattern"
+    path = "reduced_pattern.h5"
 
     [sample.simulation]
     path = "sample_shell.nxs"
@@ -32,13 +33,13 @@ at g4diffsim scoring-shell files::
     [[containers]]
     # ...
     [containers.dataset]
-    source_type = "eiger_correction"
-    path = "capillary_patterns.h5"
+    source_type = "reduced_pattern"
+    path = "capillary/reduced_pattern.h5"
     key = "point_02_100C"               # one entry of a multi-point file
 
     [background]
-    source_type = "eiger_correction"
-    path = "empty.h5"
+    source_type = "reduced_pattern"
+    path = "empty/reduced_pattern.h5"
 
 No detector configuration is needed: the reduction applied the detector
 corrections, and the pattern records which (``applied``), so vaxadium does not

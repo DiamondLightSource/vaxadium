@@ -6,13 +6,12 @@ measured *and which corrections were already applied*, so no backend applies
 one twice. The layout is ``i15-1-reduced-pattern`` 1.0, specified in
 ``docs/reduced-pattern.md`` in this package.
 
-Until eiger-correction writes this format itself, :func:`from_eiger_correction`
-reads its current ``pattern.h5`` / ``patterns.h5``.
+eiger-correction (0.4.0 and later) writes this format itself, as
+``reduced_pattern.h5``.
 
 Only numpy and h5py are needed.
 """
 
-import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -215,100 +214,6 @@ def _read_entry(e, label, path) -> ReducedPattern:
         setpoint=_valued(point, "setpoint"),
         measured=_valued(point, "measured"),
     )
-
-
-# ------------------------------------------- eiger-correction (pre-contract)
-
-
-def from_eiger_correction(path) -> List[ReducedPattern]:
-    """Read eiger-correction's ``pattern.h5`` (one pattern) or ``patterns.h5``
-    (one per data point; points skipped for lack of beam have no entry).
-
-    Uses the ``merged_2theta`` group, and maps ``physical_corrections`` to
-    ``applied``: pyFAI polarisation factor, absolute solid angle, I0 monitor,
-    and xraylib total-cross-section Beer–Lambert sensor efficiency at the beam
-    energy. The azimuthal wedge, a pyFAI χ range, must be centred on ±90°
-    (the vertical plane) to be expressed as φ_max.
-    """
-    path = Path(path)
-    with h5py.File(path, "r") as f:
-        if _attr(f, "schema") == "eiger_processed_v1" and "entry" in f:
-            entries = [("entry", f["entry"])]
-        else:
-            entries = [
-                (name, f[name])
-                for name in f
-                if name != "summary"
-                and _attr(f[name], "NX_class") == "NXentry"
-                and "merged_2theta" in f[name]
-            ]
-        if not entries:
-            raise PatternFormatError(f"{path}: not an eiger-correction pattern(s) file")
-        source = _attr(f, "source_scan") or ""
-        return [_from_eiger_entry(e, label, path, source) for label, e in entries]
-
-
-def _from_eiger_entry(e, label, path, source) -> ReducedPattern:
-    group = e["merged_2theta"]
-    if _attr(group, "unit") not in ("2th_deg", None):
-        raise PatternFormatError(
-            f"{path}:{label}: merged_2theta unit {_attr(group, 'unit')}"
-        )
-    phys = e["physical_corrections"].attrs
-    lo_hi = json.loads(_attr(e["calibration"], "azimuth_range_deg_json") or "null")
-    phi_max, side = _wedge_from_chi(lo_hi, path, label)
-    point = e.get("data_point")
-    measured = None
-    if point is not None and "measured_mean" in point:
-        measured = (
-            float(point["measured_mean"][()]),
-            _attr(point["measured_mean"], "units") or "",
-        )
-    return ReducedPattern(
-        two_theta=group["two_theta_deg"][()],
-        intensity=group["intensity"][()],
-        sigma=group["sigma"][()],
-        wavelength=float(phys["wavelength_m"]) * 1e10,
-        phi_max=phi_max,
-        side=side,
-        applied=AppliedCorrections(
-            polarization_factor=float(phys["polarization_factor"]),
-            solid_angle=bool(phys.get("absolute_solid_angle", True)),
-            monitor=True,  # eiger-correction always normalises by I0
-            detector_efficiency=DetectorEfficiency(
-                material=_text(phys["material"]),
-                thickness=float(phys["sensor_thickness_m"]) * 1000,
-                density=float(phys["density_g_cm3"]),
-                energy=float(phys["energy_kev"]),
-                cross_section="total",  # xraylib CS_Total_CP
-            ),
-        ),
-        provenance={
-            "producer": "eiger-correction",
-            "producer_format": "eiger_processed_v1",
-            "source": str(source),
-            "converted_from": str(path),
-        },
-        label=label,
-        setpoint=_valued(point, "setpoint"),
-        measured=measured,
-    )
-
-
-def _wedge_from_chi(lo_hi, path, label):
-    """pyFAI χ range (deg) -> (φ_max, side). None means every azimuth."""
-    if lo_hi is None:
-        return 90.0, "both"
-    lo, hi = (float(x) for x in lo_hi)
-    centre = 0.5 * (lo + hi)
-    if not np.isclose(abs(centre), 90.0, atol=1e-6):
-        raise PatternFormatError(
-            f"{path}:{label}: azimuth wedge χ {lo}–{hi}° is not centred on the "
-            "vertical plane (χ = ±90°), so it has no φ_max"
-        )
-    # The sign of χ = ±90° says up or down only for a given detector
-    # orientation; folded simulations treat both alike.
-    return 0.5 * (hi - lo), ("up" if centre > 0 else "down")
 
 
 # --------------------------------------------------------------------- helpers

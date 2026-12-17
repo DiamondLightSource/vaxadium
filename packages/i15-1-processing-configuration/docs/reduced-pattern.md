@@ -7,8 +7,7 @@ applied*. Backends read `applied/*` and skip anything already done, so no
 correction is applied twice.
 
 The Python reference implementation is
-`i15_1_processing_configuration.reduced_pattern` (`read`, `write`, and
-`from_eiger_correction` for eiger-correction's current files).
+`i15_1_processing_configuration.reduced_pattern` (`read` and `write`).
 
 ## Layout
 
@@ -78,20 +77,10 @@ which depends on detector orientation) into these terms.
 `contract_version` is `MAJOR.MINOR`; minor versions only add fields. Readers
 check `definition` and the major version.
 
-## eiger-correction's current files
+## Producers
 
-Until eiger-correction writes this format itself,
-`from_eiger_correction(path)` reads its `pattern.h5` (one pattern) and
-`patterns.h5` (one entry per processed data point; points skipped for lack of
-beam have no entry):
-
-| contract | from eiger-correction |
-|---|---|
-| `two_theta`, `intensity`, `sigma` | `entry/merged_2theta/{two_theta_deg, intensity, sigma}` |
-| `wavelength` | `physical_corrections@wavelength_m` |
-| `phi_max`, `side` | `calibration@azimuth_range_deg_json` (pyFAI χ): must be centred on ±90°; `null` (all azimuths) is the full ring |
-| `polarization_factor` | `physical_corrections@polarization_factor` |
-| `solid_angle` | `physical_corrections@absolute_solid_angle` |
-| `monitor` | always true (eiger-correction normalises by I0) |
-| `detector_efficiency` | `physical_corrections@{material, sensor_thickness_m, density_g_cm3, energy_kev}`, cross-section "total" (xraylib `CS_Total_CP`) |
-| `setpoint`, `measured` | `data_point/{setpoint, measured_mean}` |
+- **eiger-correction** (0.4.0 and later) writes `reduced_pattern.h5` next to
+  its own `pattern.h5` / `patterns.h5`, with the reference writer: one entry per
+  processed data point. Its χ wedge, which must be centred on the vertical
+  plane, becomes `phi_max` / `side`; its efficiency model is xraylib's total
+  cross-section (`cross_section = "total"`).
