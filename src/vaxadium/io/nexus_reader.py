@@ -4,8 +4,8 @@ from pathlib import Path
 
 import h5py
 import numpy as np
-from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from pyFAI.detectors import Detector as PDetector
+from pyFAI.integrator.azimuthal import AzimuthalIntegrator
 
 from vaxadium.configuration import VaxadiumException
 from vaxadium.constants import KEYS

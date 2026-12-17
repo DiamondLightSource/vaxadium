@@ -1,7 +1,7 @@
 import logging
 
-from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 from pyFAI.detectors import Detector as PDetector
+from pyFAI.integrator.azimuthal import AzimuthalIntegrator
 
 from vaxadium.axes import Axis
 from vaxadium.constants import KEYS

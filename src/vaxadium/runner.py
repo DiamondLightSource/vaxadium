@@ -9,6 +9,7 @@ from vaxadium.configuration import CONFIGKEYS, VaxadiumConfigurationError, defau
 from vaxadium.configurator import VxdmConfigurator
 from vaxadium.io.datasets import iterate_frames
 from vaxadium.io.outputs import default_outputs
+from vaxadium.oned import OneDRunner, is_oned
 from vaxadium.processors import FourierTransformer, TopHatter
 from vaxadium.scaler import ScaledResultsCollection, scale_experiment
 
@@ -195,6 +196,14 @@ def run_configuration(cfg):
     """Build, run and write the results for a configuration. Returns the results."""
     if cfg.output.filepath is None:
         raise VaxadiumConfigurationError("no output file has been given")
+    if is_oned(cfg):
+        # reduced 1D patterns: the 1D path (vaxadium.oned)
+        results = OneDRunner(cfg, build_configuration(cfg)).run()
+        results.write(
+            cfg.output.filepath,
+            outputs=[dataclasses.replace(o) for o in default_outputs],
+        )
+        return results
     runner = ExperimentRunner.from_configurator(cfg)
     results = runner.run()
     results._write()
