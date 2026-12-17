@@ -97,7 +97,16 @@ experiment; the shell binning comes from the optional ``[simulation]`` section::
     fold = true
     energy_step = 1.0       # keV, from 0 to just above the beam energy
 
-The number of photons and the seeds are given to g4diffsim's runner. When the
+The number of photons and the seeds are given to g4diffsim's runner. Merge each
+macro's batches into ``<label>.nxs`` in one directory and name it in
+``[simulation]``; every component without an explicit ``simulation.path`` then
+reads its own (``sample.nxs``, ``container1.nxs``, ...)::
+
+    [simulation]
+    directory = "simulations"   # relative to this file
+
+That keeps the simulations out of a shared ``experiment.toml``: they belong to
+vaxadium, not to the experiment. When the
 data are processed, the simulations' energy and polarisation f must match the
 beam's, and the data's polarisation correction must use the same f.
 

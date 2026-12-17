@@ -67,6 +67,20 @@ class VxdmConfigurator(ExperimentConfiguration):
         # only what the file sets, so per-component overrides stay partial
         return {**experiment.model_dump(exclude_unset=True), **data}
 
+    @model_validator(mode="after")
+    def _simulations_from_directory(self):
+        directory = self.simulation.directory
+        if directory is None:
+            return self
+        # the labels vxdm-macros names its macros by (build.labelled_components)
+        labelled = [("sample", self.sample)] + [
+            (f"container{i + 1}", c) for i, c in enumerate(self.containers)
+        ]
+        for label, component in labelled:
+            if component.simulation.path is None:
+                component.simulation.path = directory / f"{label}.nxs"
+        return self
+
     def _exclude(self) -> FrozenSet[str]:
         # the experiment lives in its own file, so it is not written here
         if self.experiment_file is not None:

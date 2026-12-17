@@ -100,3 +100,16 @@ def test_split_configuration_runs_like_a_combined_one(experiment_config, tmp_pat
     run_configuration(split)
     with h5py.File(split.output.filepath, "r") as f:
         assert "vaxadium" in f
+
+
+def test_simulations_come_from_the_simulation_directory(experiment_file, tmp_path):
+    config = tmp_path / "vaxadium.toml"
+    config.write_text(
+        'experiment_file = "experiment/experiment.toml"\n\n'
+        '[simulation]\ndirectory = "sims"\n'
+    )
+    cfg = VxdmConfigurator.from_toml(config)
+    # named as vxdm-macros names the macros, relative to this file
+    assert cfg.sample.simulation.path == tmp_path / "sims/sample.nxs"
+    # and not written into vaxadium.toml's experiment
+    assert "sims/sample.nxs" not in cfg.to_toml()
