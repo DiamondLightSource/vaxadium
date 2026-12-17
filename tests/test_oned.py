@@ -25,6 +25,7 @@ from vaxadium.core.form_factors import sum_of_f2
 from vaxadium.oned import OneDError, OneDRunner, is_oned
 from vaxadium.physics import krogh_moe_sum_from_formula
 from vaxadium.runner import run_configuration
+from vaxadium.simulation import SimulationError
 from vaxadium.utils.compat import trapezoid
 
 from .shell_files import solid_angles, write_shell_file
@@ -299,7 +300,7 @@ def test_qmax_inst_beyond_the_data_is_refused(tmp_path):
 def test_energy_mismatch_is_refused(tmp_path):
     cfg = _config(tmp_path)
     cfg.beam.energy = 65.6
-    with pytest.raises(OneDError, match="energy"):
+    with pytest.raises(SimulationError, match="energy"):
         OneDRunner(cfg, {})
 
 
@@ -329,7 +330,9 @@ def test_incomplete_configuration_lists_problems(tmp_path):
 def test_a_simulation_polarisation_mismatch_is_refused(tmp_path):
     cfg = _config(tmp_path)
     cfg.beam.polarization = 0.9
-    with pytest.raises(OneDError, match="polarisation f = 0.95 but the beam's is 0.9"):
+    with pytest.raises(
+        SimulationError, match="polarisation f = 0.95 but the beam's is 0.9"
+    ):
         OneDRunner(cfg, {})
 
 
@@ -354,15 +357,19 @@ def test_a_container_simulation_energy_mismatch_is_refused(tmp_path):
     cfg = _config(tmp_path)
     with h5py.File(tmp_path / "container_sim.nxs", "r+") as f:
         f["entry/instrument/beam/incident_energy"][()] = 65.6
-    with pytest.raises(OneDError, match="container simulation energy"):
+    with pytest.raises(SimulationError, match="container simulation energy"):
         OneDRunner(cfg, {})
 
 
-@pytest.mark.parametrize("attenuation", [1.0, 0.8, 0.5])
-def test_the_attenuation_is_corrected_once(attenuation):
+@pytest.mark.parametrize(
+    "attenuation, packing", [(1.0, 1.0), (0.8, 1.0), (0.5, 1.0), (0.8, 0.6)]
+)
+def test_the_attenuation_and_packing_are_corrected_once(attenuation, packing):
     """An attenuation-free simulation F(Q) and data A·F(Q)·(1 + i(Q)) give
     back i(Q) whatever A: the simulation, already corrected for its own
-    attenuation, must not be divided by the data's attenuation as well"""
+    attenuation, must not be divided by the data's attenuation as well.
+    A powder packed to a volume fraction is simulated at density × volume
+    fraction (vxdm-macros), so its simulation is per atom of that density."""
     from scipy.interpolate import UnivariateSpline
 
     from vaxadium.build import make_attenuator
@@ -373,18 +380,21 @@ def test_the_attenuation_is_corrected_once(attenuation):
 
     wavelength = 12.398419843320026 / 76.69
     to_q = lambda t: 4 * np.pi * np.sin(np.radians(t) / 2) / wavelength  # noqa
-    attenuator = make_attenuator(
-        ComponentConfigurator(
-            formula="SiO2",
-            density=2.2,
-            volume_fraction=1.0,
-            shape="cylinder",
-            dimensions=(0.0, 0.78, 40.0),
-        )
+    sample = ComponentConfigurator(
+        formula="SiO2",
+        density=2.2,
+        volume_fraction=packing,
+        shape="cylinder",
+        dimensions=(0.0, 0.78, 40.0),
+    )
+    attenuator = make_attenuator(sample)
+    simulated = make_attenuator(
+        sample.model_copy(update={"density": 2.2 * packing, "volume_fraction": 1.0})
     )
     length = attenuator.path_length_canon([0, 0, 100]) / 100
     rho = atom_number_density("SiO2", 2.2)
-    per_atom = length * rho * (PHYSICAL.ELECTRON_RADIUS**2).magnitude
+    # atoms in the beam per unit area, × r_e²: the simulation's and the data's
+    per_atom = length * packing * rho * (PHYSICAL.ELECTRON_RADIUS**2).magnitude
 
     def i_true(q):  # h(r) = −1 below 1.5 Å
         q = np.where(q == 0, 1e-9, q)
@@ -431,6 +441,7 @@ def test_the_attenuation_is_corrected_once(attenuation):
         curve,
         {(0, 0): np.full(tth.size, attenuation)},
         attenuator,
+        simulated,
         configuration,
     )
     q = result.q_inst

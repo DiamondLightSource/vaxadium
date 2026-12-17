@@ -17,12 +17,13 @@ from vaxadium.configurator import (
     BeamConfigurator,
     ComponentConfigurator,
     DatasetConfigurator,
-    DetectorConfigurator,
     VxdmConfigurator,
 )
-from vaxadium.constants import KEYS, NEWG4NEXUSKEYS
-from vaxadium.io.nexus_reader import NexusReaderPyFAI, NexusReaderPyFAISample
+from vaxadium.constants import KEYS
+from vaxadium.io.nexus_reader import NexusReaderPyFAI
 from vaxadium.io.serializers import DummySerializer
+from vaxadium.shell import ShellSimulation
+from vaxadium.simulation import SimulationError
 
 from .conftest import (
     ENERGY_KEV,
@@ -321,30 +322,27 @@ def test_mask_must_match_the_data(experiment_config, tmp_path):
         build_experiment(experiment_config)
 
 
-def test_simulations_get_the_real_sensor(experiment):
-    for simulation in experiment.simulations:
-        assert simulation.detector.material == "CdTe"
-        assert simulation.detector.thickness == pytest.approx(1.0)
-        assert simulation.detector.density == pytest.approx(5.85)
+def test_simulations_are_shells_with_their_own_attenuators(experiment):
+    assert all(isinstance(s, ShellSimulation) for s in experiment.simulations)
+    densities = [a.density for a in experiment.sim_attenuators]
+    assert densities == pytest.approx([2.2 * 0.6, 2.2])  # as simulated
+    assert [a.volume_fraction for a in experiment.sim_attenuators] == [1.0, 1.0]
 
 
-def test_simulation_sensor_follows_detector_overrides(experiment_config):
-    experiment_config.containers[0].detector = DetectorConfigurator(
-        sensor_material="Si", sensor_density=2.33
-    )
-    sample_sim, container_sim = build_experiment(experiment_config).simulations
-    assert sample_sim.detector.material == "CdTe"
-    assert container_sim.detector.material == "Si"
-    assert container_sim.detector.thickness == pytest.approx(1.0)  # inherited
-
-
-def test_simulation_energy_mismatch_warns(experiment_config, tmp_path, caplog):
+def test_a_simulation_energy_mismatch_is_refused(experiment_config, tmp_path):
     experiment_config.sample.simulation.path = write_simulation(
         tmp_path / "65kev.nxs", "sample", energy_kev=65.0
     )
-    with caplog.at_level(logging.WARNING):
+    with pytest.raises(SimulationError, match="sample simulation energy 65.000"):
         build_experiment(experiment_config)
-    assert "sample simulation" in caplog.text and "65.0 keV" in caplog.text
+
+
+def test_a_simulation_polarisation_mismatch_is_refused(experiment_config, tmp_path):
+    experiment_config.containers[0].simulation.path = write_simulation(
+        tmp_path / "f.nxs", "capillary", polarization=0.9, sample=False
+    )
+    with pytest.raises(SimulationError, match="container1 simulation has polarisation"):
+        build_experiment(experiment_config)
 
 
 def test_unreadable_simulation_is_reported(experiment_config, tmp_path):
@@ -353,14 +351,6 @@ def test_unreadable_simulation_is_reported(experiment_config, tmp_path):
         VaxadiumConfigurationError, match="could not read the container1 simulation"
     ):
         build_experiment(experiment_config)
-
-
-def test_simulation_reader_derives_the_formula(tmp_path):
-    """Regression: the helpers this needs were moved to utils.sample in 49cce07
-    but the reader still called them as methods"""
-    reader = NexusReaderPyFAISample(NEWG4NEXUSKEYS)
-    reader.read(write_simulation(tmp_path / "sim.nxs", "sample"))
-    assert reader.params["sample0_formula"].startswith("Si1.00000O")
 
 
 # the configuration dictionary

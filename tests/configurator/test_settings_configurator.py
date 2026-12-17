@@ -11,8 +11,6 @@ def test_settings_configurator():
         "qstep",
         "qmin",
         "qmax",
-        "gain",
-        "iterations",
         "lorch_width",
         "tophat_width",
         "rmin_ft",
@@ -33,8 +31,6 @@ def test_settings_configurator_default_values():
     assert c.qstep == pytest.approx(0.02)
     assert c.qmin == pytest.approx(0.0)
     assert c.qmax == pytest.approx(25.0)
-    assert c.gain == pytest.approx(1.0)
-    assert c.iterations == pytest.approx(10)
     assert c.lorch_width == pytest.approx(0.001)
     assert c.tophat_width == pytest.approx(4.0)
     assert c.rmin_ft == pytest.approx(0.025)

@@ -36,14 +36,6 @@ class SettingsConfigurator(BaseConfigurator):
         default=25.0,
         examples=[25.0],
     )
-    gain: PositiveFloat = Field(
-        description="The scale factor for this experiment", default=1.0, examples=[1.0]
-    )
-    iterations: PositiveInt = Field(
-        description="The number of iterations to use in refining the gain",
-        default=10,
-        examples=[10, 100],
-    )
     lorch_width: PositiveFloat = Field(
         description="The width of the Lorch function in Ångstroms",
         default=0.001,

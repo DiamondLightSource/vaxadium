@@ -88,7 +88,6 @@ def test_literal_fields_reject_other_values(model, field, value):
         (ComponentConfigurator, {"density": -2.0}),
         (DetectorConfigurator, {"distance": 0}),
         (SettingsConfigurator, {"qstep": 0}),
-        (SettingsConfigurator, {"iterations": 0}),
     ],
 )
 def test_out_of_range_values_are_rejected(model, kwargs):
@@ -199,7 +198,7 @@ def test_update_is_all_or_nothing():
     s = SettingsConfigurator()
     before = s.model_dump()
     with pytest.raises(ValidationError, match="cannot exceed qmax_inst"):
-        s.update(qmax=45.0, qmax_inst=40.0, iterations=50)
+        s.update(qmax=45.0, qmax_inst=40.0)
     assert s.model_dump() == before
     assert s.model_fields_set == set()
 

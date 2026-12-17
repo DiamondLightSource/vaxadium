@@ -72,7 +72,6 @@ def test_a_slow_background_is_caught_at_low_r_although_the_top_hat_removed_it():
     assert check["values"]["rms_departure"] < 0.1
 
 
-
 def test_no_r_below_rmin_is_reported():
     result, _ = _processed()
     assert low_r(result, 0.0)["level"] == 1

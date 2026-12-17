@@ -1,10 +1,9 @@
 import logging
 
 import numpy as np
-import xraydb
 
 from vaxadium.constants import DATAKEYS as DKEYS
-from vaxadium.g4diffsim.fitting import Extraction
+from vaxadium.physics import detector_efficiency
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +102,13 @@ class DataCollection(DataHolder):
         return self.pyfai.rArray()
 
     @property
+    def cos_incidence(self):
+        """The cosine of each pixel's angle of incidence on the sensor, at the
+        pixel centres, [rows, columns] like the data"""
+        d1, d2 = np.indices(self.pyfai.detector.shape)  # pyFAI pixel coordinates
+        return self.pyfai.cos_incidence(d1, d2)
+
+    @property
     def tth_chi_r(self):
         return (self.tth, self.chi, self.r)
 
@@ -111,35 +117,20 @@ class DataCollection(DataHolder):
         return self.calc_detector_transmission_correction().squeeze()
 
     def calc_detector_transmission_correction(self, energy=None, detector=None):
-        if energy is None:
-            energy = [self.beam.energy]
+        """The fraction of photons at the beam energy (or ``energy``, keV) that
+        pass through the sensor without being stopped, per pixel, at each
+        pixel's angle of incidence: exp(−μ t / cos α)
+        (:func:`vaxadium.physics.detector_efficiency`)"""
+        energy = self.beam.energy if energy is None else energy
         detector = detector or self.detector
-        # this method is a placeholder replacement for
-        # Detector.transmission_from_origin(76.69)
-        # which is sloooooooooooow #TODO tidy this up!
-        d1, d2 = (np.arange(d) for d in detector.n_pixels)
-        x, y = np.meshgrid(d1, d2)
-
         try:
-            material = detector.material
-            density = detector.density
+            material, density = detector.material, detector.density
         except AttributeError as e:
             logger.error("likely that no sensor properties set on detector" + str(e))
             raise
-        mu = np.zeros_like(energy)
-        for i, e in enumerate(energy):
-            try:
-                this_mu = xraydb.material_mu(material, e * 1000, density)
-            except ValueError:
-                this_mu = 1e6
-            mu[i] = this_mu
-
-        result = np.exp(
-            -mu[..., None, None]
-            * detector.thickness
-            / self.pyfai.cos_incidence(y, x)[None, ...]
+        return 1 - detector_efficiency(
+            material, density, detector.thickness, energy, self.cos_incidence
         )
-        return result
 
     def _already_preprocessed(self, label):
         if (
@@ -163,76 +154,6 @@ class DataCollection(DataHolder):
                 self._data[label] / self.beam.normalisation / self.solid_angle
             )
             self._current_data_label = LABELS.PREPROCESSED
-
-
-class Simulation(DataCollection):
-    """
-    The simulation needs to be able to do everything the satacollection can do
-    but also needs to manage the extraction process
-
-    A wrapper class for a geant4 simulation. Not the same as the nexus reader
-    which exclusievly reads the file and parses the info.
-    this is a higher level wrapper which acts as an inteface to the g4 reader,
-    but also handles the creation of a simulation which is not available.
-    also does the preprocees maths, the attenutaion correction, the interpolation, etc
-    A simulation has n components (ie g4 components) in it.
-    hmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
-
-    """
-
-    def __init__(
-        self,
-        data=None,
-        pyfai=None,
-        detector=None,
-        beam=None,
-        detector_energies=None,
-        number_of_photons=0,
-        name=None,
-    ):
-        super().__init__(data, pyfai, detector, beam, name)
-        self.detector_energies = detector_energies
-        self.number_of_photons = number_of_photons
-        self.extraction = None
-
-    def __eq__(self, other):
-        """
-        two simulations are equal if they have the same data,
-        number_of_photons, detector_energies, beam, detector, and pyfai.
-        """
-        if type(other) is type(self):
-            data = np.array_equal(self.data, other.data)
-            n_photons = self.number_of_photons == other.number_of_photons
-            det_energy = all(self.detector_energies == other.detector_energies)
-            beam = self.beam == other.beam
-            pyfai = str(self.pyfai) == str(other.pyfai)
-            bools = (data, n_photons, det_energy, beam, pyfai)
-            logger.debug("comparison of {} and {} --> {}".format(self, other, bools))
-            return all(bools)
-        else:
-            return False
-
-    @property
-    def detector_transmission(self):
-        return self.calc_detector_transmission_correction(self.detector_energies)
-
-    def preprocess(self, label=None):
-        if not self._already_preprocessed(label):
-            logger.info("Starting preprocessing of {}...".format(self.name))
-            label = label or self._current_data_label
-            self._data[LABELS.PREPROCESSED] = (
-                self._data[label]
-                * (1 - self.detector_transmission)
-                / self.solid_angle
-                / self.number_of_photons
-            ).sum(0)
-            self._current_data_label = LABELS.PREPROCESSED
-            logger.debug("simulation preprocessed")
-
-    def fit(self, function, p0):
-        """Creates an extraction object"""
-        logger.info("performing fit extraction")
-        self.extraction = Extraction.from_library()
 
 
 class Background:

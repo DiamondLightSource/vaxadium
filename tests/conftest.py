@@ -300,37 +300,68 @@ def write_mask(path, mask, key="/entry/mask/mask"):
     return path
 
 
-def write_simulation(path, name, shape=FRAME_SHAPE, energy_kev=ENERGY_KEV, seed=0):
-    """A file in the layout g4diffsim writes (see constants.NEWG4NEXUSKEYS)"""
-    import h5py
+SIM_TTH_EDGES = np.linspace(0.0, 4.0, 17)  # covers the fixture detector
+SIM_PHI_EDGES = np.arange(0.0, 91.0, 15.0)
+SIM_ENERGY_EDGES = np.arange(0.0, 81.0, 2.0)
+
+
+def write_simulation(
+    path, name, energy_kev=ENERGY_KEV, seed=0, polarization=0.95, sample=True
+):
+    """A g4diffsim-shell file (tests/shell_files.py) covering the fixture
+    detector: a smooth, mostly elastic pattern with Poisson noise. ``sample``
+    False leaves out the sample (an empty-container simulation)."""
+    from .shell_files import solid_angles, write_shell_file
 
     rng = np.random.default_rng(seed)
-    n_energies = 4
-    with h5py.File(path, "w") as f:
-
-        def ds(key, value, units=None):
-            d = f.create_dataset(key, data=value)
-            if units:
-                d.attrs["units"] = units
-
-        inst = "/entry/diffraction/instrument"
-        ds(f"{inst}/energy", energy_kev / 1000, "MeV")
-        ds(f"{inst}/distance", 250.0, "mm")
-        ds(f"{inst}/beam_half_x", 350.0, "um")
-        ds(f"{inst}/beam_half_y", 50.0, "um")
-        ds(f"{inst}/number_of_photons", 1e9)
-        ds(f"{inst}/detector_half_x", shape[1] * PIXEL_SIZE / 2, "m")
-        ds(f"{inst}/detector_half_y", shape[0] * PIXEL_SIZE / 2, "m")
-        ds("/entry/diffraction/data/energy", np.linspace(20, 80, n_energies), "keV")
-        ds("/entry/diffraction/data/data", 1 + rng.random((n_energies, *shape)))
-        sample = "/entry/diffraction/sample/sample_0"
-        ds(f"{sample}/atoms", np.array([b"Si", b"O"]))
-        ds(f"{sample}/density", 2.2, "g/cm**3")
-        ds(f"{sample}/dimensions", [1.0, 0.78, 40.0], "mm")
-        ds(f"{sample}/mass_fractions", [0.4674, 0.5326])
-        ds(f"{sample}/material_name", b"silica")
-        ds(f"{sample}/name", name.encode())
-    return path
+    centres = lambda e: 0.5 * (e[:-1] + e[1:])  # noqa: E731
+    tth, _ = np.meshgrid(centres(SIM_TTH_EDGES), centres(SIM_PHI_EDGES), indexing="ij")
+    photons = 10**9
+    expected = (
+        (1e-1 if sample else 2e-2)  # ∫ q² sim > |k_m| over the fixture q range
+        * (1 + 0.3 * np.exp(-tth))
+        * solid_angles(SIM_TTH_EDGES, SIM_PHI_EDGES, True)
+        * photons
+    )
+    counts = np.zeros(expected.shape + (SIM_ENERGY_EDGES.size - 1,))
+    elastic = int(energy_kev // 2)
+    counts[..., elastic] = rng.poisson(0.9 * expected)
+    counts[..., elastic - 5] = rng.poisson(0.1 * expected)  # inelastic
+    components = [
+        dict(
+            name="capillary",
+            role="container",
+            material="silica",
+            density=2.2,
+            atoms=["Si", "O"],
+            fractions=[0.4674, 0.5326],
+            dims=[0.39, 0.5, 20.0, 0.0, 6.283],
+        )
+    ]
+    if sample:
+        components.append(
+            dict(
+                name=name,
+                role="sample",
+                material="sample",
+                density=2.2 * 0.6,
+                atoms=["Si", "O"],
+                fractions=[0.4674, 0.5326],
+                dims=[0.0, 0.39, 20.0, 0.0, 6.283],
+            )
+        )
+    return write_shell_file(
+        path,
+        counts,
+        SIM_TTH_EDGES,
+        SIM_PHI_EDGES,
+        SIM_ENERGY_EDGES,
+        fold=True,
+        photons=photons,
+        energy_kev=energy_kev,
+        polarization=polarization,
+        components=components,
+    )
 
 
 @pytest.fixture
@@ -405,7 +436,10 @@ def experiment_config(tmp_path):
                 ),
                 simulation=DatasetConfigurator(
                     path=write_simulation(
-                        tmp_path / "capillary_sim.nxs", "capillary", seed=2
+                        tmp_path / "capillary_sim.nxs",
+                        "capillary",
+                        seed=2,
+                        sample=False,
                     )
                 ),
             )

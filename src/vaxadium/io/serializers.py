@@ -6,7 +6,7 @@ from pyFAI.integrator.azimuthal import AzimuthalIntegrator
 from vaxadium.axes import Axis
 from vaxadium.constants import KEYS
 from vaxadium.core.detector import Detector
-from vaxadium.data_descriptors import DataCollection, Simulation
+from vaxadium.data_descriptors import DataCollection
 from vaxadium.scaler import ScaledResultsCollection
 from vaxadium.transmission import Attenuator, Beam
 
@@ -119,22 +119,6 @@ class AttenuatorsSerializer(DummySerializer):
             Attenuator(params, i)
             for i in range(self._current_object[KEYS.SAMPLE_NUMBER])
         ]
-
-
-class SimulationSerializer(DummySerializer):
-    def get(self):
-        self.log_to("simulation")
-        data = self._current_object[KEYS.DATA]
-        pyfai = PyFAISerializer.get(self)
-        detector = DetectorSerializer.get(self)
-        beam = BeamSerializer.get(self)
-        detector_energies = self._current_object[KEYS.DETECTOR_ENERGY_BINS].magnitude
-        number_of_photons = self._current_object[KEYS.PRIMARY_PHOTONS]
-        name = self._current_object[KEYS.SAMPLEn_NAME.format(0)]
-        simulation = Simulation(
-            data, pyfai, detector, beam, detector_energies, number_of_photons, name
-        )
-        return simulation
 
 
 class DataCollectionsSerializer(DummySerializer):

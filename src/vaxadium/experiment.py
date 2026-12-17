@@ -1,16 +1,21 @@
 import logging
 import time
-from copy import deepcopy
 
 import numpy as np
 from pyFAI import units as pyFAIunits
+from scipy.interpolate import RectBivariateSpline
 
 from vaxadium.configuration import CONFIGKEYS
 from vaxadium.constants import PHYSICAL
 from vaxadium.core.axis_generators import get_ai_params
-from vaxadium.g4diffsim import fitting
 from vaxadium.physics import atom_number_density
-from vaxadium.transmission.transmission_map import TransmissionMap
+from vaxadium.simulation import (
+    ShellModel,
+    cos_nodes,
+    pairs_for,
+    pixel_phi,
+    transmission_maps,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +46,7 @@ class Experiment:
         background,
         transmission_maps=None,
         mask=None,
+        sim_attenuators=None,
     ):
         """the zeroth component is the  innermost. therfore a sample with no container
         will be :
@@ -59,12 +65,12 @@ class Experiment:
             # calculate the transmission maps
             pass
         self.transmission_maps = transmission_maps
-        self.tmaps_sims = None
+        # the simulations' own attenuators, at the simulated densities
+        self.sim_attenuators = sim_attenuators
         self.tmaps_exps = None
-        self.simulated_result = None
+        self.shell_model = None
         self.experimental_result = None
-        self._gain = 0  # these are just stored for the checker
-        self._delta = 0  # these are just stored for the checker
+        self._gain = 0  # the last gain, for reference
         self.mask = mask
         logging.info("Experiment object created")
 
@@ -117,22 +123,37 @@ class Experiment:
     def all_data_collections(self):
         return [self.background] + self.data_collections
 
-    @staticmethod
-    def _map_transmission(sims_or_dcs, components, n_pixels, n_voxels, falsify=False):
-        tmaps_obj = TransmissionMap(
-            {"n_pixels": [n_pixels, n_pixels], "n_voxels": n_voxels}
-        )
-        t = sims_or_dcs[0]
-        [component.add_beam(t.beam) for component in components]
-        if not falsify:
-            maps = tmaps_obj.calculate(components, t.beam, t.detector).transpose(
-                (0, 1, 3, 2)
+    def _data_transmission(self, n_pixels, n_voxels):
+        """Transmission maps for the data, [scatterer, attenuator, rows, cols]:
+        calculated on a coarse grid of pixels, in each pixel's direction (from
+        pyFAI, as the simulation's are from the shell), and interpolated to
+        every pixel. Pairs that are not needed are 1."""
+        ai = self.dc.pyfai
+        shape = ai.detector.shape
+        coarse = [
+            (np.arange(n) + 0.5) * size / n - 0.5
+            for n, size in zip(
+                (min(n_pixels, shape[0]), min(n_pixels, shape[1])), shape
             )
-        else:
-            a = np.ones((2, 2))
-            b = np.ones(t.detector.n_pixels)
-            maps = a[..., None, None] * b[None, None, ...]
-        return maps
+        ]
+        d1, d2 = np.meshgrid(*coarse, indexing="ij")
+        z, y, x = ai.calc_pos_zyx(d1=d1, d2=d2, corners=False)
+        directions = np.stack((x, y, z), axis=-1)
+        directions /= np.linalg.norm(directions, axis=-1, keepdims=True)
+        n = len(self.components)
+        maps = transmission_maps(
+            self.components, self.dc.beam, directions, pairs_for(n > 1), n_voxels
+        )
+        rows, cols = (np.arange(m) for m in shape)
+        result = np.ones((n, n) + tuple(shape))
+        for (i, j), coarse_map in maps.items():
+            kx, ky = (min(3, len(c) - 1) for c in coarse)
+            if kx == 0 or ky == 0:
+                result[i, j] = coarse_map.mean()
+                continue
+            spline = RectBivariateSpline(*coarse, coarse_map, kx=kx, ky=ky)
+            result[i, j] = spline(rows, cols)
+        return result
 
     @property
     def sample(self):
@@ -142,35 +163,16 @@ class Experiment:
     def dc(self):
         return self.data_collections[0]
 
-    def calc_transmission_maps(self, n_pixels=50, n_voxels=64, falsify=False):
+    def calc_transmission_maps(self, n_pixels=50, n_voxels=64):
         t0 = time.time()
-        fake_bodge_components = deepcopy(self.components)
-        fake_bodge_components[0].volume_fraction = 1
-        self.tmaps_sims = self._map_transmission(
-            self.simulations,
-            fake_bodge_components,
-            n_pixels,
-            n_voxels,
-            falsify,
-        )
-        self.tmaps_exps = self._map_transmission(
-            self.data_collections,
-            self.components,
-            n_pixels,
-            n_voxels,
-            falsify,
-        )
+        self.tmaps_exps = self._data_transmission(n_pixels, n_voxels)
         proc_time = (time.time() - t0) * 1000
-        proc = "falsified" if falsify else "calculated"
-        logger.info("Transmission maps {} in {:6.4f} ms".format(proc, proc_time))
+        logger.info("Transmission maps calculated in {:6.1f} ms".format(proc_time))
 
     @staticmethod
     def _do_preprocess(list_of_things_to_preprocess):
         for thing in list_of_things_to_preprocess:
             thing.preprocess()
-
-    def do_simulation_preprocess(self):
-        self._do_preprocess(self.simulations)
 
     def do_experimental_preprocess(self):
         raise DeprecationWarning
@@ -200,13 +202,6 @@ class Experiment:
             else:
                 return thing
 
-    def do_simulation_container_subtraction(self, force=False):
-        if self.simulated_result is None or force:
-            self.simulated_result = self._subtract_containers(
-                self.simulations, self.tmaps_sims, True
-            )
-            logger.info("simulation container subtraction complete")
-
     def do_experimental_container_subtraction(self):
         raise NotImplementedError
         self.experimental_result = self._subtract_containers(
@@ -214,28 +209,60 @@ class Experiment:
         )
         logger.info("experimental container subtraction complete")
 
-    def do_simulation_extraction(self, function="standard_bounded"):
-        self.extractor = fitting.Extraction.from_library(function)
-        self.extractor.fit(self.simulations[0].tth_chi_r, self.simulated_result)
-        logger.debug("Simulation extraction complete. " + str(self.extractor))
+    def pixel_angles(self):
+        """2θ (deg), φ out of the vertical plane (deg) and the cosine of the
+        angle of incidence on the sensor, for every pixel of the sample's
+        detector"""
+        dc = self.dc
+        tth = np.degrees(dc.tth)
+        phi = pixel_phi(dc.chi)
+        return tth, phi, dc.cos_incidence
+
+    def prepare_simulation(self, polarization_factor, n_voxels=64):
+        """The simulated sample scattering as a smooth function of each
+        pixel's 2θ, φ and angle of incidence (:class:`ShellModel`)"""
+        tth, phi, cos_alpha = self.pixel_angles()
+        sensor = self.dc.detector
+        container = self.simulations[1] if len(self.simulations) > 1 else None
+        self.shell_model = ShellModel(
+            self.simulations[0],
+            container,
+            self.sim_attenuators,
+            self.dc.beam,
+            n_voxels,
+            polarization_factor,
+            (sensor.material, sensor.density, sensor.thickness),
+            cos_nodes(cos_alpha),
+        )
+        self.shell_model.check_coverage(tth[self._unmasked], phi[self._unmasked])
+        logger.info("simulation model prepared")
+
+    @property
+    def _unmasked(self):
+        if self.mask is None:
+            return np.ones(self.detector_shape, bool)
+        return self.mask == 0
 
     def do_interpolation(self):
-        tth_chi_r = self.data_collections[0].tth_chi_r
-        interpolated = self.extractor.interpolate(tth_chi_r)
-        # apply the scaling to put into differential scattering cross section
+        """The simulated sample scattering at every pixel, in electron units
+        per atom (the data's units after the gain), without attenuation and
+        with the data's ε(E₀) and polarisation already divided out"""
+        tth, phi, cos_alpha = self.pixel_angles()
+        unmasked = self._unmasked
+        interpolated = np.zeros(tth.shape)
+        interpolated[unmasked] = self.shell_model(
+            tth[unmasked], phi[unmasked], cos_alpha[unmasked]
+        )
+        # per atom of the sample as simulated: density × volume fraction
         sample = self.components[0]
-        sample_length_m = sample.path_length_canon([0, 0, 100]) / 100  # returns cm
-        sample_rho = atom_number_density(sample.material, sample.density)
+        sample_length_m = sample.path_length_canon([0, 0, 100]) / 100  # cm -> m
+        simulated_density = self.sim_attenuators[0].density
+        sample_rho = atom_number_density(sample.material, simulated_density)
         scaled = (
             interpolated
             / sample_length_m
             / sample_rho
             / (PHYSICAL.ELECTRON_RADIUS**2).magnitude
-        )
-        logger.debug(
-            "interpolating and scaling to length = {}, rho = {}".format(
-                sample_length_m, sample_rho
-            )
         )
         return scaled.reshape(self.detector_shape)
 
