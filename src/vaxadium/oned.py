@@ -61,6 +61,17 @@ from vaxadium.physics import (
 )
 from vaxadium.scaler import ScaledResult
 from vaxadium.shell import ShellSimulation
+from vaxadium.simulation import (
+    check_simulations,
+    corrected,
+    pairs_for,
+    same_grid,
+    simulated_attenuators,
+    simulation_maps,
+    smooth,
+    transmission_maps,
+    treated,
+)
 from vaxadium.utils.compat import trapezoid
 
 logger = logging.getLogger(__name__)
@@ -138,25 +149,6 @@ def check_complete(cfg) -> List[str]:
 # --------------------------------------------------------- transmission maps
 
 
-def transmission_maps(attenuators, beam, directions, pairs, n_voxels):
-    """Mean transmission for scatterer i through attenuator j, for each
-    (i, j) in ``pairs``, at each unit direction in ``directions`` [..., 3]."""
-    for a in attenuators:
-        a.add_beam(beam)
-    maps = {}
-    flat = directions.reshape(-1, 3)
-    for i, j in pairs:
-        scatterer = attenuators[i].get_scatterer(n_voxels)
-        values = np.array(
-            [
-                scatterer.calculate_mean_transmission(attenuators[j], beam, d)
-                for d in flat
-            ]
-        )
-        maps[(i, j)] = values.reshape(directions.shape[:-1])
-    return maps
-
-
 # --------------------------------------------------------------- simulation
 
 
@@ -185,26 +177,6 @@ class SimulationCurve:
         return self.spline(two_theta)
 
 
-def _treated(sim: ShellSimulation, pattern: ReducedPattern):
-    """Intensity and variance per (2θ, azimuthal) bin, treated as the data
-    were: R(E)/ε(E₀) per energy, divided by the data's polarisation factor."""
-    response = None
-    eff = pattern.applied.detector_efficiency
-    if eff is not None:
-        response = efficiency_ratio(
-            eff.material, eff.density, eff.thickness, eff.energy, 1.0, eff.cross_section
-        )
-    f = pattern.applied.polarization_factor
-    norm = sim.number_of_photons * sim.solid_angle[:, :, None]
-    weights = np.ones(sim.energy.size) if response is None else response(sim.energy)
-    intensity = (sim.counts / norm * weights).sum(axis=2)
-    variance = (sim.counts / norm**2 * weights**2).sum(axis=2)  # Poisson
-    if f is not None:
-        p = sim.polarisation_factor(f)
-        intensity, variance = intensity / p, variance / p**2
-    return intensity, variance
-
-
 def simulation_curve(
     sample_sim: ShellSimulation,
     container_sim: Optional[ShellSimulation],
@@ -214,26 +186,20 @@ def simulation_curve(
     n_voxels: int,
 ) -> SimulationCurve:
     """The sample's simulated scattering, container subtracted and corrected
-    for the sample's attenuation per bin, averaged over the data's wedge and
-    smoothed in 2θ."""
-    phi_max = pattern.phi_max
-    cols = sample_sim.in_wedge(phi_max)
-    directions = sample_sim.directions()[:, cols]
-    pairs = [(0, 0), (0, 1), (1, 0)] if container_sim is not None else [(0, 0)]
-    t = transmission_maps(sim_attenuators, beam, directions, pairs, n_voxels)
-
-    i_s, v_s = (x[:, cols] for x in _treated(sample_sim, pattern))
+    for the sample's attenuation per bin (:mod:`vaxadium.simulation`),
+    averaged over the data's wedge and smoothed in 2θ."""
+    cols = sample_sim.in_wedge(pattern.phi_max)
+    maps = simulation_maps(sample_sim, sim_attenuators, beam, n_voxels, cols)
+    f, response = data_treatment(pattern)
+    s = [x[:, cols] for x in treated(sample_sim, f, response)]
+    c = None
     if container_sim is not None:
-        _same_grid(sample_sim, container_sim)
-        i_c, v_c = (x[:, cols] for x in _treated(container_sim, pattern))
-        att = t[(0, 0)] * t[(0, 1)]
-        corrected = (i_s - t[(1, 0)] * i_c) / att
-        variance = (v_s + t[(1, 0)] ** 2 * v_c) / att**2
-    else:
-        corrected, variance = i_s / t[(0, 0)], v_s / t[(0, 0)] ** 2
+        same_grid(sample_sim, container_sim)
+        c = [x[:, cols] for x in treated(container_sim, f, response)]
+    corrected_i, variance = corrected(s, c, maps)
 
     w = sample_sim.solid_angle[:, cols]
-    intensity = (corrected * w).sum(1) / w.sum(1)
+    intensity = (corrected_i * w).sum(1) / w.sum(1)
     sigma = np.sqrt((variance * w**2).sum(1)) / w.sum(1)
     edges = (
         float(sample_sim.two_theta_edges[0]),
@@ -243,31 +209,20 @@ def simulation_curve(
         sample_sim.two_theta,
         intensity,
         sigma,
-        _smooth(sample_sim.two_theta, intensity, sigma),
+        smooth(sample_sim.two_theta, intensity, sigma),
         edges,
     )
 
 
-def _smooth(x, y, sigma) -> UnivariateSpline:
-    """A cubic smoothing spline with chi² ≈ number of points: the simulation's
-    shape without its Monte Carlo noise. Empty bins get the largest σ."""
-    ok = np.isfinite(y) & np.isfinite(sigma)
-    if ok.sum() < 8:
-        raise OneDError("too few simulated 2θ bins with counts to fit")
-    s = np.where(
-        sigma[ok] > 0, sigma[ok], np.max(sigma[ok][sigma[ok] > 0], initial=1.0)
-    )
-    return UnivariateSpline(x[ok], y[ok], w=1 / s, k=3, s=ok.sum())
-
-
-def _same_grid(a: ShellSimulation, b: ShellSimulation):
-    for name in ("two_theta_edges", "azimuthal_edges", "energy_edges"):
-        if not np.allclose(getattr(a, name), getattr(b, name)):
-            raise OneDError(
-                f"the sample and container simulations have different {name}"
-            )
-    if a.fold != b.fold:
-        raise OneDError("one simulation is folded and the other is not")
+def data_treatment(pattern: ReducedPattern):
+    """The polarisation f and the R(E)/ε(E₀) weighting the data were given"""
+    eff = pattern.applied.detector_efficiency
+    response = None
+    if eff is not None:
+        response = efficiency_ratio(
+            eff.material, eff.density, eff.thickness, eff.energy, 1.0, eff.cross_section
+        )
+    return pattern.applied.polarization_factor, response
 
 
 # --------------------------------------------------------------------- data
@@ -311,10 +266,16 @@ def scale_pattern(
     simulation: SimulationCurve,
     data_t: Dict[Tuple[int, int], np.ndarray],
     sample_attenuator,
+    simulated_attenuator,
     configuration: dict,
 ) -> ScaledResult:
     """One sample pattern to a ScaledResult on the processing q grid, with the
-    same normalisation as the 2D path (scaler.scale_experiment)."""
+    same normalisation as the 2D path (scaler.scale_experiment).
+
+    ``sample_attenuator`` is the sample as configured (its density is ρ₀ for
+    the normalisation and the Fourier transform); ``simulated_attenuator`` the
+    sample as simulated, at density × volume fraction, the atoms per volume
+    the simulation is divided by to put it per atom."""
     tth = sample.two_theta
     subcap = sample.intensity - background.intensity
     if container is not None:
@@ -337,6 +298,7 @@ def scale_pattern(
     material, density = sample_attenuator.material, sample_attenuator.density
     length_m = sample_attenuator.path_length_canon([0, 0, 100]) / 100
     rho = atom_number_density(material, density)
+    rho_simulated = atom_number_density(material, simulated_attenuator.density)
     valid = np.isfinite(subcap)
     # data outside the simulated 2θ range cannot be processed: below it they
     # count as missing (zero, like behind the beamstop), above it as no data
@@ -354,7 +316,7 @@ def scale_pattern(
     sim[valid] = (
         simulation(tth[valid])
         / length_m
-        / rho
+        / rho_simulated
         / (PHYSICAL.ELECTRON_RADIUS**2).magnitude
     )
 
@@ -452,8 +414,10 @@ class OneDRunner:
             if self.has_container
             else None
         )
-        self.sim_attenuators = self._simulated_attenuators(components)
         self._check_beam()
+        self.sim_attenuators = simulated_attenuators(
+            self.sample_sim, components, make_attenuator
+        )
 
     @staticmethod
     def _single(patterns, label):
@@ -464,71 +428,31 @@ class OneDRunner:
             )
         return patterns[0]
 
-    def _simulated_attenuators(self, components):
-        """Attenuators with the densities that were actually simulated (from the
-        sample simulation's components), so the simulation's attenuation is
-        corrected for what was simulated."""
-        by_role = {c.role: c for c in self.sample_sim.components}
-        result = []
-        for (label, component), attenuator in zip(components, self.attenuators):
-            role = "sample" if label == "sample" else "container"
-            simulated = by_role.get(role)
-            if simulated is None:
-                raise OneDError(
-                    f"the sample simulation has no component with role {role!r}"
-                )
-            expected = attenuator.density * attenuator.volume_fraction
-            if _differs(simulated.density, expected):
-                logger.warning(
-                    f"the {role} was simulated at {simulated.density:.4g} g/cm³ but the"
-                    f" configuration gives {expected:.4g} g/cm³"
-                    " (density × volume fraction);"
-                    " the simulation's attenuation uses the simulated density"
-                )
-            copy = make_attenuator(
-                component.model_copy(
-                    update={
-                        "density": simulated.density,
-                        "density_units": "g / cm³",
-                        "volume_fraction": 1.0,
-                    }
-                )
-            )
-            result.append(copy)
-        return result
-
     def _check_beam(self):
         """The simulations and the data must share the configured beam energy
         and polarisation f: f is an instrument property, used once and
         identically everywhere (decision 10), so a mismatch is an error."""
         beam_cfg = self.cfg.beam_for(self.cfg.sample)
         beam, f = energy_kev(beam_cfg), beam_cfg.polarization
-        sims = [("sample simulation", self.sample_sim)]
+        sims = {"sample simulation": self.sample_sim}
         if self.container_sim is not None:
-            sims.append(("container simulation", self.container_sim))
-        energies = [(name, s.incident_energy) for name, s in sims]
-        energies.append(("sample data", self.samples[0].energy))
-        for name, e in energies:
-            if _differs(e, beam):
-                raise OneDError(
-                    f"the {name} energy {e:.3f} keV differs from the beam's"
-                    f" {beam:.3f} keV"
-                )
-        factors = [(name, s.polarization_degree) for name, s in sims]
+            sims["container simulation"] = self.container_sim
+        check_simulations(sims, beam, f)
+        if _differs(self.samples[0].energy, beam):
+            raise OneDError(
+                f"the sample data energy {self.samples[0].energy:.3f} keV differs"
+                f" from the beam's {beam:.3f} keV"
+            )
         patterns = [("sample", p) for p in self.samples] + [
             ("container", self.container),
             ("background", self.background),
         ]
-        factors += [
-            (f"{name} data's correction", p.applied.polarization_factor)
-            for name, p in patterns
-            if p is not None and p.applied.polarization_factor is not None
-        ]
-        for name, value in factors:
-            if abs(value - f) > 1e-6:
+        for name, p in patterns:
+            value = None if p is None else p.applied.polarization_factor
+            if value is not None and abs(value - f) > 1e-6:
                 raise OneDError(
-                    f"the {name} has polarisation f = {value:g} but the beam's"
-                    f" is {f:g}; f must be the same everywhere"
+                    f"the {name} data's correction has polarisation f = {value:g}"
+                    f" but the beam's is {f:g}; f must be the same everywhere"
                 )
 
     def run(self):
@@ -547,9 +471,12 @@ class OneDRunner:
         # data attenuation: the same maps, averaged over the wedge, at the data's 2θ
         cols = self.sample_sim.in_wedge(first.phi_max)
         directions = self.sample_sim.directions()[:, cols]
-        pairs = [(0, 0), (0, 1), (1, 0)] if self.has_container else [(0, 0)]
         maps = transmission_maps(
-            self.attenuators, self.beam, directions, pairs, self.n_voxels
+            self.attenuators,
+            self.beam,
+            directions,
+            pairs_for(self.has_container),
+            self.n_voxels,
         )
         w = self.sample_sim.solid_angle[:, cols]
         data_t = {
@@ -569,6 +496,7 @@ class OneDRunner:
                 simulation,
                 data_t,
                 self.attenuators[0],
+                self.sim_attenuators[0],
                 self.configuration,
             )
             for proc in procs:

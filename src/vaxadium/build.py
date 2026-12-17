@@ -14,14 +14,14 @@ import pyFAI
 from pyFAI.detectors import Detector as PDetector
 
 from vaxadium.configuration import CONFIGKEYS, VaxadiumConfigurationError, defaultconfig
-from vaxadium.constants import KEYS, NEWG4NEXUSKEYS, PHYSICAL
+from vaxadium.constants import KEYS, PHYSICAL
 from vaxadium.core.detector import Detector, vectors_from_pyfai
 from vaxadium.core.units import Q_
 from vaxadium.data_descriptors import DataCollection
 from vaxadium.experiment import Experiment
 from vaxadium.io import datasets
-from vaxadium.io.nexus_reader import NexusReaderPyFAISample
-from vaxadium.io.serializer_factory import SERIALIZERS, nexus_serializer
+from vaxadium.shell import ShellSimulation
+from vaxadium.simulation import check_simulations, simulated_attenuators
 from vaxadium.transmission import Attenuator, Beam
 
 logger = logging.getLogger(__name__)
@@ -214,24 +214,15 @@ def make_attenuator(component) -> Attenuator:
     )
 
 
-def read_simulation(simulation_cfg, detector_cfg, beam_cfg, label: str):
-    """Read a g4diffsim simulation and give it the sensor of the real detector"""
+def read_simulation(simulation_cfg, label: str) -> ShellSimulation:
+    """Read a g4diffsim scoring-shell simulation"""
     path = simulation_cfg.path
     try:
-        reader = NexusReaderPyFAISample(NEWG4NEXUSKEYS)
-        reader.read(path)
-        simulation = nexus_serializer.serialize(reader, SERIALIZERS.SIMULATION)
+        return ShellSimulation.read(path)
     except Exception as e:
         raise VaxadiumConfigurationError(
             f"could not read the {label} simulation from {path}: {e}"
         ) from e
-    simulation.detector.apply_params(sensor_params(detector_cfg))
-    if _differs(simulation.beam.energy, energy_kev(beam_cfg)):
-        logger.warning(
-            f"the {label} simulation in {path} was run at {simulation.beam.energy} keV"
-            f" but the beam energy is {energy_kev(beam_cfg)} keV"
-        )
-    return simulation
 
 
 def _data_collection(data, detector_cfg, beam_cfg, shape, name) -> DataCollection:
@@ -263,7 +254,8 @@ def build_experiment(cfg) -> Experiment:
 
     shape = datasets.frame_shape(cfg.sample.dataset)
     components, data_collections, simulations = [], [], []
-    for label, component in labelled_components(cfg):
+    labelled = labelled_components(cfg)
+    for label, component in labelled:
         beam_cfg = cfg.beam_for(component)
         detector_cfg = cfg.detector_for(component)
         data = None
@@ -273,9 +265,7 @@ def build_experiment(cfg) -> Experiment:
             _data_collection(data, detector_cfg, beam_cfg, shape, label)
         )
         components.append(make_attenuator(component))
-        simulations.append(
-            read_simulation(component.simulation, detector_cfg, beam_cfg, label)
-        )
+        simulations.append(read_simulation(component.simulation, label))
 
     background = _data_collection(
         _read_static_frame(cfg.background, shape, "background"),
@@ -295,7 +285,22 @@ def build_experiment(cfg) -> Experiment:
                 f" {tuple(shape)}"
             )
 
-    return Experiment(components, data_collections, simulations, background, None, mask)
+    beam_cfg = cfg.beam_for(cfg.sample)
+    check_simulations(
+        {f"{label} simulation": sim for (label, _), sim in zip(labelled, simulations)},
+        energy_kev(beam_cfg),
+        beam_cfg.polarization,
+    )
+    sim_attenuators = simulated_attenuators(simulations[0], labelled, make_attenuator)
+    return Experiment(
+        components,
+        data_collections,
+        simulations,
+        background,
+        None,
+        mask,
+        sim_attenuators=sim_attenuators,
+    )
 
 
 def build_configuration(cfg) -> dict:

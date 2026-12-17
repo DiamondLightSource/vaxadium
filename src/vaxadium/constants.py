@@ -10,7 +10,7 @@ defined by the relevant nexus file definitions.
 
 from dataclasses import dataclass
 
-from vaxadium.core.units import Q_, QA_
+from vaxadium.core.units import Q_
 
 
 # Physical Constants
@@ -195,76 +195,6 @@ class NEWNEXUSKEYS(NexusKeyGroup):
     CONTAINER0_CHEMICAL_FORMULA = NexKey(
         "/entry/sample/containers/container_0/chemical_formula"
     )
-
-
-class NEWG4NEXUSKEYS(NexusKeyGroup):
-    PRIMARY_BEAM_ENERGY = NexKey("/entry/diffraction/instrument/energy", "MeV")
-    DETECTOR_DISTANCE = NexKey("/entry/diffraction/instrument/distance", "mm")
-    PRIMARY_BEAM_HALF_X = NexKey("/entry/diffraction/instrument/beam_half_x", "um")
-    PRIMARY_BEAM_HALF_Y = NexKey("/entry/diffraction/instrument/beam_half_y", "um")
-    PRIMARY_PHOTONS = NexKey("/entry/diffraction/instrument/number_of_photons")
-    DETECTOR_HALF_X = NexKey("/entry/diffraction/instrument/detector_half_x", "m")
-    DETECTOR_HALF_Y = NexKey("/entry/diffraction/instrument/detector_half_y", "m")
-    DETECTOR_ENERGY_BINS = NexKey("/entry/diffraction/data/energy", "keV")
-    DATA = NexKey("/entry/diffraction/data/data")
-
-    SAMPLE0_ATOMS = NexKey("/entry/diffraction/sample/sample_0/atoms")
-    SAMPLE0_DENSITY = NexKey("/entry/diffraction/sample/sample_0/density", "g / cm³")
-    SAMPLE0_DIMENSIONS = NexKey("/entry/diffraction/sample/sample_0/dimensions", "mm")
-    SAMPLE0_MASS_FRACTIONS = NexKey("/entry/diffraction/sample/sample_0/mass_fractions")
-    SAMPLE0_MATERIAL_NAME = NexKey("/entry/diffraction/sample/sample_0/material_name")
-    SAMPLE0_NAME = NexKey("/entry/diffraction/sample/sample_0/name")
-
-    SAMPLE1_ATOMS = NexKey("/entry/diffraction/sample/sample_1/atoms", None, False)
-    SAMPLE1_DENSITY = NexKey(
-        "/entry/diffraction/sample/sample_1/density", "g / cm³", False
-    )
-    SAMPLE1_DIMENSIONS = NexKey(
-        "/entry/diffraction/sample/sample_1/dimensions", "mm", False
-    )
-    SAMPLE1_MASS_FRACTIONS = NexKey(
-        "/entry/diffraction/sample/sample_1/mass_fractions", None, False
-    )
-    SAMPLE1_MATERIAL_NAME = NexKey(
-        "/entry/diffraction/sample/sample_1/material_name", None, False
-    )
-    SAMPLE1_NAME = NexKey("/entry/diffraction/sample/sample_1/name", None, False)
-
-    SAMPLE2_ATOMS = NexKey("/entry/diffraction/sample/sample_2/atoms", None, False)
-    SAMPLE2_DENSITY = NexKey(
-        "/entry/diffraction/sample/sample_2/density", "g / cm³", False
-    )
-    SAMPLE2_DIMENSIONS = NexKey(
-        "/entry/diffraction/sample/sample_2/dimensions", "mm", False
-    )
-    SAMPLE2_MASS_FRACTIONS = NexKey(
-        "/entry/diffraction/sample/sample_2/mass_fractions", None, False
-    )
-    SAMPLE2_MATERIAL_NAME = NexKey(
-        "/entry/diffraction/sample/sample_2/material_name", None, False
-    )
-    SAMPLE2_NAME = NexKey("/entry/diffraction/sample/sample_2/name", None, False)
-
-    PRIMARY_BEAM_WAVELENGTH = (
-        lambda x: PHYSICAL.SPEED_OF_LIGHT
-        * PHYSICAL.PLANCK_CONSTANT
-        / x["primary_beam_energy"]
-    )
-    PRIMARY_BEAM_DIRECTION = lambda x: [0, 0, 1]
-    PRIMARY_BEAM_ELLIPTICAL = lambda x: False
-    NUMBER_OF_SAMPLES = lambda x: len([k for k in x.keys() if "mass_fractions" in k])
-    PRIMARY_BEAM_HALF_DIMENSIONS = lambda x: (
-        x["primary_beam_half_x"],
-        x["primary_beam_half_y"],
-    )
-    PRIMARY_BEAM_HALF_DIMENSIONS = lambda x: QA_(
-        [x["primary_beam_half_x"], x["primary_beam_half_y"]], "mm"
-    )
-    PIXEL_SIZES = lambda x: (
-        2 * x["detector_half_x"] / x["data"].shape[2],
-        2 * x["detector_half_y"] / x["data"].shape[1],
-    )
-    PIXEL_NUMBERS = lambda x: x["data"].shape[1:]
 
 
 class NEWNXXPDFNEXUSKEYS(NexusKeyGroup):

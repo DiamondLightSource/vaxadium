@@ -13,7 +13,6 @@ def test_SERIALIZERS_lookup():
         "ATTENUATORS",
         "DUMMY",
         "EXPERIMENT",
-        "SIMULATION",
         "PYFAI",
         "DATACOLLECTIONS",
         "BACKGROUND",

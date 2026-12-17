@@ -4,7 +4,6 @@ from pathlib import Path
 
 import h5py
 import numpy as np
-from pyFAI.detectors import Detector as PDetector
 from pyFAI.integrator.azimuthal import AzimuthalIntegrator
 
 from vaxadium.configuration import VaxadiumException
@@ -225,46 +224,9 @@ class NexusReaderPyFAI(VanillaNexusReader):
                     raise KeyError("no poni filepath found in file")
                 self.pyfai.load(poni_fp)
             except KeyError as ke:
-                try:
-                    logging.info(
-                        "attempting to construct poni from metadata since {}".format(ke)
-                    )
-                    # take a guess from the parameters
-                    data_shape = self.params[KEYS.DATA].shape[-2:]
-                    pixel_x = (
-                        2
-                        * self.params[KEYS.DETECTOR_HALF_X].to("m").magnitude
-                        / data_shape[1]
-                    )
-                    pixel_y = (
-                        2
-                        * self.params[KEYS.DETECTOR_HALF_Y].to("m").magnitude
-                        / data_shape[0]
-                    )
-                    logger.debug("pixel_x: {}; pixel_y:{}".format(pixel_x, pixel_y))
-                    self.pyfai.detector = PDetector(
-                        pixel1=pixel_x, pixel2=pixel_y, max_shape=data_shape
-                    )
-                    self.pyfai.set_dist(
-                        self.params[KEYS.DETECTOR_DISTANCE].to("m").magnitude
-                    )
-                    self.pyfai.set_poni1(
-                        self.params[KEYS.DETECTOR_HALF_X].to("m").magnitude
-                    )
-                    self.pyfai.set_poni2(
-                        self.params[KEYS.DETECTOR_HALF_Y].to("m").magnitude
-                    )
-                    self.pyfai.set_wavelength(
-                        self.params[KEYS.PRIMARY_BEAM_WAVELENGTH].to("m").magnitude
-                    )
-                except Exception as e:
-                    logging.exception(e)
-                    raise InsufficientPyfaiException(
-                        (
-                            "No poni file and no compatible detector configuration "
-                            "found in {}".format(self.filename)
-                        )
-                    )
+                raise InsufficientPyfaiException(
+                    f"no poni file found in {self.filename}: {ke}"
+                ) from ke
         else:
             self.pyfai.load(filepath)
 
@@ -374,7 +336,3 @@ class NexusReaderIterable(VanillaNexusReader):
             "axis name/s: {}, axis value = {}".format(axis_names[0], axis_value[frame])
         )
         return axis_names, axis_value[0][frame], data
-
-
-class NexusReaderPyFAISample(NexusReaderPyFAI, NexusReaderSample, NexusReaderIterable):
-    pass

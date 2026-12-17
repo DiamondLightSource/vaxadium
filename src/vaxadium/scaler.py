@@ -204,10 +204,8 @@ def scale_experiment(experiment, configuration):
     # we check that here before proceeding.
     if experiment.tmaps_exps is None:
         raise illDefinedExperimentException("no tmaps_exps on experiment")
-    if experiment.extractor is None:
-        raise illDefinedExperimentException("no extractor object on experiment")
-    # if experiment.extractor.r_squared is None:
-    #    raise illDefinedExperimentException('no successful extractor on experiment')
+    if experiment.shell_model is None:
+        raise illDefinedExperimentException("no simulation model on experiment")
 
     # check there are no borked keys in configuration
     allowed_keys = [b for a, b in vars(CONFIGKEYS).items() if not a.startswith("__")]
@@ -283,69 +281,27 @@ def scale_experiment(experiment, configuration):
     k_m = krogh_moe_sum_from_formula(
         experiment.sample.density, experiment.sample.material
     )
-    initial_gain = configuration[CONFIGKEYS.GAIN]
-    gain = initial_gain
-    logger.info("starting refinement of the gain. g0 = {}".format(initial_gain))
-
-    for ranges in [
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-        0.000001,
-    ]:
-        potential_gains = [gain * (1 - ranges), gain * (1 + ranges)]
-        gain_calculator = two_point_iteration(
-            experiment,
-            potential_gains,
-            q,
-            interpolated,
-            det_trans_corr,
-            sample_attenuation_correction,
-            polarization,
-            k_m,
-            configuration,
-            ai_npts,
-            ai_range,
+    data_q, sim_q = integrated_terms(
+        experiment,
+        q,
+        interpolated,
+        det_trans_corr,
+        sample_attenuation_correction,
+        polarization,
+        ai_npts,
+        ai_range,
+    )
+    # Krogh-Moe: ∫ (data/gain − sim) q² dq = k_m, linear in 1/gain
+    big_a = trapezoid(data_q * q**2, x=q)
+    big_b = trapezoid(sim_q * q**2, x=q)
+    gain = big_a / (k_m + big_b)
+    if not np.isfinite(gain) or gain <= 0:
+        raise illDefinedExperimentException(
+            f"the Krogh-Moe normalisation gives a non-physical gain ({gain})"
         )
-        gain = gain_calculator(k_m)
-
-    # ITERATE
-    qsq = result = None
-    for i in range(1, configuration[CONFIGKEYS.ITERATIONS] + 1):
-        gain, result, qsq = iterate(
-            i,
-            experiment,
-            gain,
-            q,
-            interpolated,
-            det_trans_corr,
-            sample_attenuation_correction,
-            polarization,
-            k_m,
-            configuration,
-            ai_npts,
-            ai_range,
-        )
-        logger.info(
-            (
-                "fine iteration of gain. gain = "
-                "{:14.3f}, Q·S(Q) = {:10.8f}, k_m = {:10.8f}; Δ = {: 10.8f}".format(
-                    gain, qsq, k_m, qsq - k_m
-                )
-            )
-        )
-
-    logger.info("Iteration Complete. gain = {}".format(gain))
+    result = data_q / gain - sim_q
+    logger.info(f"gain {gain:.6g} (k_m {k_m:.6g})")
     experiment._gain = gain
-    experiment._delta = qsq - k_m
 
     logger.info("Normalising to {}".format(configuration[CONFIGKEYS.FSQUARED]))
     foq = sum_of_f2(q, experiment.sample.material, configuration[CONFIGKEYS.FSQUARED])
@@ -357,107 +313,40 @@ def scale_experiment(experiment, configuration):
         else 1
     )
     scaled = ScaledResult.from_experiment(q, scaled_result, experiment, g0_minus_1)
-
+    scaled.gain = gain
     return scaled
 
 
-def two_point_iteration(
+def integrated_terms(
     experiment,
-    gains,
     q,
     interpolated,
     det_trans_corr,
     sample_attenuation_correction,
     polarization,
-    k_m,
-    configuration,
     pyfai_inst_npts,
     pyfai_inst_range,
 ):
-    results = []
-    for i, point in enumerate(gains):
-        _, _, qsq = iterate(
-            i,
-            experiment,
-            point,
-            q,
-            interpolated,
-            det_trans_corr,
-            sample_attenuation_correction,
-            polarization,
-            k_m,
-            configuration,
+    """The data and the simulation, each integrated to 1D in q.
+
+    The data per pixel are divided by 5·L (5 makes the gains ~1e9 as before),
+    the attenuation, the sensor efficiency at the beam energy and the
+    polarisation, exactly once each; the simulation is already without them
+    (Experiment.do_interpolation). integrate1d is linear, so the result is
+    data_q / gain − sim_q for any gain: the same form as the 1D path."""
+    length_m = experiment.sample.path_length_canon([0, 0, 100]) / 100
+    data = experiment.dc._data[DKEYS.SUBCAP] / (5 * length_m)
+    data = data / sample_attenuation_correction / det_trans_corr / polarization
+
+    def integrate(values):
+        return experiment.dc.pyfai.integrate1d(
+            np.asarray(values).squeeze(),
             pyfai_inst_npts,
-            pyfai_inst_range,
-        )
-        results.append(qsq)
+            correctSolidAngle=False,
+            unit=pyFAIunits.Q_A,
+            radial_range=pyfai_inst_range,
+            polarization_factor=None,  # already divided out above
+            mask=experiment.mask,
+        )[1]
 
-    dx = gains[1] - gains[0]
-    dy = results[1] - results[0]
-
-    def gain_calculator(qsq):
-        result = ((qsq - results[0]) * dx / dy) + gains[0]
-        logger.info(
-            "calculating new gain of {} for qsq of {} (dx:{}; dy:{})".format(
-                result, qsq, dx, dy
-            )
-        )
-        return result
-
-    return gain_calculator
-
-
-def iterate(
-    i,
-    experiment,
-    gain,
-    q,
-    interpolated,
-    det_trans_corr,
-    sample_attenuation_correction,
-    polarization,
-    k_m,
-    configuration,
-    pyfai_inst_npts,
-    pyfai_inst_range,
-):
-    #    scale the subcap
-    scaled_real = experiment.dc._data[DKEYS.SUBCAP] / (
-        gain * 5 * experiment.sample.path_length_canon([0, 0, 100]) / 100
-    )  # 5 makes the starting value 1e9
-
-    #    subtract the interpolated simulation from the data. The simulation
-    #    is already corrected for its own attenuation
-    #    (Experiment.do_simulation_container_subtraction), so only the data
-    #    are divided by the attenuation
-    subtracted = (
-        (scaled_real / sample_attenuation_correction - interpolated)
-        / det_trans_corr
-        / polarization
-    )
-
-    experiment.dc._data["test"] = (
-        scaled_real / det_trans_corr / sample_attenuation_correction
-    )
-    experiment.dc._data["test2"] = (
-        interpolated / det_trans_corr / sample_attenuation_correction
-    )
-
-    #    integrate to 1d
-    iterated_result = experiment.dc.pyfai.integrate1d(
-        subtracted.squeeze(),
-        pyfai_inst_npts,
-        correctSolidAngle=False,
-        unit=pyFAIunits.Q_A,
-        radial_range=pyfai_inst_range,
-        polarization_factor=None,  # already divided out above
-        mask=experiment.mask,
-    )
-    #    qsq integral
-    numerator = iterated_result[1]
-    qsq_integral = trapezoid(numerator * q**2, x=q)
-
-    #    correct the previous scale factor
-    gain = gain + 10 * (qsq_integral - k_m)
-
-    return gain, numerator, qsq_integral
+    return integrate(data), integrate(interpolated)

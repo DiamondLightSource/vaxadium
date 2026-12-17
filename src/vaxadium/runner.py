@@ -120,25 +120,18 @@ class ExperimentRunner:
             logger.info(line)
 
     def prepare_to_run(self, force=False):
-        """
-        prepare to call run. This mostly involves getting the extracted numbers,
-        calculating the tmaps, etc every axtion of this function is checked by an
-        assert in the scale_experimebnt fuicntions (it should not be, obvs)
-
-        recall that the thing you want to fit is the sample sim, having been
-        correcrted for detector effects and photoins and solid angle, having had the
-        equivalent capillary sim subtracted from it. should perhaps
-        also correct the simulation for self-attenuation before extraction...
-        #TODO think about this!
-        """
+        """Prepare to call run: the transmission maps of the data, and the
+        simulated sample scattering as a function of each pixel's 2θ, φ and
+        angle of incidence (:class:`vaxadium.simulation.ShellModel`)."""
         self.experiment.calc_transmission_maps(
             n_pixels=self.n_pixels_for_tmaps,
             n_voxels=self.n_voxels_for_tmaps,
-            falsify=False,
         )
-        self.experiment.do_simulation_preprocess()
-        self.experiment.do_simulation_container_subtraction(force=force)
-        self.experiment.do_simulation_extraction()
+        if self.experiment.shell_model is None or force:
+            self.experiment.prepare_simulation(
+                self.configuration[CONFIGKEYS.POLARIZATION],
+                n_voxels=self.n_voxels_for_tmaps,
+            )
         self.experiment.do_background_preprocess()
         new_qmax_inst = self.experiment.validate_qmax_inst_against_mask(
             self.configuration

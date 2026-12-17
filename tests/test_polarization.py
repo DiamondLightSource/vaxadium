@@ -9,10 +9,9 @@ import numpy as np
 import pytest
 from pyFAI.integrator.azimuthal import AzimuthalIntegrator
 
-from vaxadium.configuration import CONFIGKEYS
 from vaxadium.constants import DATAKEYS as DKEYS
 from vaxadium.physics import polarization_correction
-from vaxadium.scaler import iterate
+from vaxadium.scaler import integrated_terms
 
 SHAPE = (60, 80)  # deliberately non-square
 
@@ -66,7 +65,7 @@ def test_fully_polarised_limit_is_the_old_thomson_term(integrator):
 class _Sample:
     @staticmethod
     def path_length_canon(_direction):
-        return 100.0  # makes the gain divisor gain * 5 * 1
+        return 100.0  # cm: L = 1 m
 
 
 class _DataCollection:
@@ -83,7 +82,7 @@ class _Experiment:
 
 
 @pytest.mark.parametrize("factor", [0.5, 0.95])
-def test_iterate_divides_polarisation_out_exactly_once(integrator, factor):
+def test_the_data_have_polarisation_divided_out_exactly_once(integrator, factor):
     """An isotropic signal scattered by a polarised beam must come back flat."""
     polarization = polarization_correction(integrator, factor, SHAPE)
     level = 3.0
@@ -94,20 +93,17 @@ def test_iterate_divides_polarisation_out_exactly_once(integrator, factor):
     radial_range = (6.5, 37.0)
     q = np.linspace(*radial_range, npts)
 
-    _, numerator, _ = iterate(
-        1,
+    numerator, _ = integrated_terms(
         experiment,
-        0.2,  # gain * 5 * path/100 == 1, so the data are not rescaled
         q,
         np.zeros(SHAPE),  # no simulated component to subtract
-        ones,  # detector transmission correction
-        ones,  # sample attenuation correction
+        ones,  # detector efficiency
+        ones,  # sample attenuation
         polarization,
-        0.0,
-        {CONFIGKEYS.POLARIZATION: factor},
         npts,
         radial_range,
     )
+    numerator = numerator * 5  # integrated_terms divides by 5·L, L = 1 m
 
     populated = np.isfinite(numerator) & (numerator != 0)
     assert populated.sum() > npts // 2

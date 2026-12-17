@@ -99,6 +99,12 @@ The number of photons and the seeds are given to g4diffsim's runner. When the
 data are processed, the simulations' energy and polarisation f must match the
 beam's, and the data's polarisation correction must use the same f.
 
+Both paths use the same shell simulations (``vaxadium.simulation``). The 1D
+path averages them over the data's wedge. The 2D path (2D frames) looks every
+pixel up by its 2θ, its φ out of the vertical plane and its angle of incidence
+on the sensor, so the simulation must be folded and cover every unmasked
+pixel: for a flat panel with the beam at a corner, set ``phi_max = 90``.
+
 Container image
 ---------------
 
