@@ -1,5 +1,3 @@
-import json
-
 import h5py
 import numpy as np
 import pytest
@@ -9,7 +7,6 @@ from i15_1_processing_configuration.reduced_pattern import (
     DetectorEfficiency,
     PatternFormatError,
     ReducedPattern,
-    from_eiger_correction,
     read,
     write,
 )
@@ -113,104 +110,3 @@ def test_other_files_refused(tmp_path):
         f.create_group("entry").attrs["NX_class"] = "NXentry"
     with pytest.raises(PatternFormatError):
         read(tmp_path / "x.nxs")
-
-
-# --- eiger-correction's current files
-
-
-def _eiger_entry(e, chi_range, temperature=None):
-    g = e.create_group("merged_2theta")
-    g.attrs["unit"] = "2th_deg"
-    intensity = np.linspace(5, 3, TTH.size)
-    intensity[:4] = np.nan
-    g.create_dataset("two_theta_deg", data=TTH)
-    g.create_dataset("intensity", data=intensity)
-    g.create_dataset("sigma", data=np.sqrt(np.abs(intensity)) / 100)
-    q = e.create_group("merged_q")
-    q.attrs["unit"] = "q_A^-1"
-    cal = e.create_group("calibration")
-    cal.attrs["azimuth_range_deg_json"] = json.dumps(chi_range)
-    phys = e.create_group("physical_corrections")
-    for name, value in {
-        "polarization_factor": 0.95,
-        "density_g_cm3": 6.2,
-        "energy_kev": 76.69,
-        "sensor_thickness_m": 0.001,
-        "material": "CdTe",
-        "orientation": 3,
-        "wavelength_m": 1.6167e-11,
-        "absolute_solid_angle": True,
-    }.items():
-        phys.attrs[name] = value
-    if temperature is not None:
-        point = e.create_group("data_point")
-        point.attrs["NX_class"] = "NXcollection"
-        sp = point.create_dataset("setpoint", data=temperature)
-        sp.attrs["units"] = "degC"
-        m = point.create_dataset("measured_mean", data=temperature + 0.4)
-        m.attrs["units"] = "degC"
-
-
-def test_eiger_single_pattern(tmp_path):
-    path = tmp_path / "pattern.h5"
-    with h5py.File(path, "w") as f:
-        f.attrs["schema"] = "eiger_processed_v1"
-        f.attrs["source_scan"] = "/dls/i15-1/data/2026/cm1/i15-1-100.nxs"
-        _eiger_entry(f.create_group("entry"), [67.5, 112.5])
-    (p,) = from_eiger_correction(path)
-    assert p.wavelength == pytest.approx(0.16167)
-    assert (p.phi_max, p.side) == (22.5, "up")
-    assert p.applied.polarization_factor == pytest.approx(0.95)
-    assert p.applied.solid_angle and p.applied.monitor
-    assert p.applied.detector_efficiency == DetectorEfficiency(
-        "CdTe", 1.0, 6.2, 76.69, "total"
-    )
-    assert p.provenance["producer"] == "eiger-correction"
-    assert p.provenance["source"].endswith("i15-1-100.nxs")
-    assert np.isnan(p.intensity[:4]).all() and p.valid.sum() == TTH.size - 4
-    # and it can be written as the contract
-    write(tmp_path / "contract.nxs", [p])
-    assert read(tmp_path / "contract.nxs")[0].applied == p.applied
-
-
-def test_eiger_multi_point(tmp_path):
-    path = tmp_path / "patterns.h5"
-    with h5py.File(path, "w") as f:
-        f.attrs["default"] = "summary"
-        f.create_group("summary").attrs["NX_class"] = "NXentry"
-        for label, t in (("point_01_50C", 50.0), ("point_03_150C", 150.0)):
-            e = f.create_group(label)
-            e.attrs["NX_class"] = "NXentry"
-            _eiger_entry(e, [67.5, 112.5], temperature=t)
-        # point_02 had no beam: no entry
-    points = from_eiger_correction(path)
-    assert [p.label for p in points] == ["point_01_50C", "point_03_150C"]
-    assert points[1].setpoint == (150.0, "degC")
-    assert points[1].measured == (pytest.approx(150.4), "degC")
-
-
-@pytest.mark.parametrize(
-    "chi, expected",
-    [
-        ([67.5, 112.5], (22.5, "up")),
-        ([-112.5, -67.5], (22.5, "down")),
-        ([45.0, 135.0], (45.0, "up")),
-        (None, (90.0, "both")),
-    ],
-)
-def test_eiger_wedge_conversion(tmp_path, chi, expected):
-    path = tmp_path / "pattern.h5"
-    with h5py.File(path, "w") as f:
-        f.attrs["schema"] = "eiger_processed_v1"
-        _eiger_entry(f.create_group("entry"), chi)
-    (p,) = from_eiger_correction(path)
-    assert (p.phi_max, p.side) == expected
-
-
-def test_eiger_off_vertical_wedge_refused(tmp_path):
-    path = tmp_path / "pattern.h5"
-    with h5py.File(path, "w") as f:
-        f.attrs["schema"] = "eiger_processed_v1"
-        _eiger_entry(f.create_group("entry"), [-22.5, 22.5])
-    with pytest.raises(PatternFormatError, match="not centred on the vertical"):
-        from_eiger_correction(path)

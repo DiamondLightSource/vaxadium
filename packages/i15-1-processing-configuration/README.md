@@ -25,10 +25,9 @@ which corrections were already applied. See
 `i15_1_processing_configuration.reduced_pattern`:
 
 ```python
-from i15_1_processing_configuration.reduced_pattern import from_eiger_correction, read
+from i15_1_processing_configuration.reduced_pattern import read, write
 
-patterns = from_eiger_correction("pattern.h5")   # eiger-correction's current files
-patterns = read("pattern.nxs")                    # the contract itself
+patterns = read("reduced_pattern.h5")   # e.g. from eiger-correction 0.4.0 or later
 ```
 
 This package lives in the vaxadium repository as a uv workspace member for
