@@ -1,0 +1,39 @@
+# The I15-1 capillary catalogue: the code recorded with each sample
+# (plan_metadata/sample_info/data/capillary, ulims schema
+# samples/i15-1/powder) -> what the container is.
+#
+# The number in a code is the outer diameter in mm. Dimensions in mm,
+# densities in g/cm^3. Length 40 mm for all (it hardly matters).
+# Source: I15-1 (2026-12-17). Densities and the Kapton formula are standard
+# values: Schott Duran 2.23, fused quartz 2.20, Kapton HN (PMDA-ODA
+# polyimide, C22H10N2O5) 1.42.
+
+[bs]
+material = "borosilicate glass (Schott Duran)"
+formula = "Si0.798B0.221Al0.023Na0.066K0.006O2"
+density = 2.23
+
+[fq]
+material = "fused quartz"
+formula = "SiO2"
+density = 2.20
+
+[pi]
+material = "polyimide (Kapton)"
+formula = "C22H10N2O5"
+density = 1.42
+
+# code = [inner diameter, outer diameter, length]
+[sizes]
+"bs1.0" = [0.78, 1.0, 40.0]
+"bs1.5" = [1.17, 1.5, 40.0]
+"bs2.0" = [1.56, 2.0, 40.0]
+"fq0.4" = [0.3, 0.4, 40.0]
+"fq1.0" = [0.8, 1.0, 40.0]
+"fq1.5" = [1.3, 1.5, 40.0]
+"fq2.0" = [1.8, 2.0, 40.0]
+"fq2.5" = [2.3, 2.5, 40.0]
+"fq3.17" = [2.9, 3.17, 40.0]
+"pi1.0" = [0.95, 1.0, 40.0]   # wall 0.025 mm
+"pi1.5" = [1.45, 1.5, 40.0]
+"pi2.0" = [1.95, 2.0, 40.0]

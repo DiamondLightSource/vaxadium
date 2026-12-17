@@ -26,5 +26,8 @@ dependencies = [
     "tomlkit",
 ]
 
+[project.scripts]
+i15-1-resolve-experiment = "i15_1_processing_configuration.resolve.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/i15_1_processing_configuration"]

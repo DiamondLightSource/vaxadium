@@ -30,6 +30,39 @@ from i15_1_processing_configuration.reduced_pattern import read, write
 patterns = read("reduced_pattern.h5")   # e.g. from eiger-correction 0.4.0 or later
 ```
 
+## Describing a scan's experiment: `i15-1-resolve-experiment`
+
+The resolver is the one place that reads collection metadata (decision 14).
+It writes `experiment.toml` from an I15-1 scan collected with bluesky, plus
+the reduced pattern files of the scan and its auxiliary scans:
+
+```
+i15-1-resolve-experiment /dls/i15-1/data/2026/cm44163-4/i15-1-100243.nxs -o experiment.toml
+i15-1-resolve-experiment SCAN.nxs --capillary bs1.0 --set sample.formula=La2CuO4
+```
+
+- **Sample:** composition, density, packing fraction and capillary code from
+  `entry/plan_metadata/sample_info`.
+- **Container:** the capillary catalogue (`resolve/capillaries.toml`: code →
+  material, formula, density, inner/outer diameter). The sample fills its bore.
+- **Data:** each scan's `processed/<scan>/reduced_pattern.h5`, for the sample,
+  its Empty Capillary scan (container) and its Air scan (background).
+- **Beam and detector:**
+  - energy, polarisation and sensor model are taken from the sample's
+    reduced pattern, i.e. what the data were corrected with;
+  - the distance comes from the goniometer calibration;
+  - the beam size is a default, 1.0 × 0.25 mm (vaxadium issue #61).
+- **Temperature series:** `container_points` are chosen by nearest measured
+  temperature, with a warning above 5 degrees.
+- **Overrides:** `--set KEY=VALUE` in the experiment's layout, and
+  `--capillary`. Overrides win over the metadata.
+- **Provenance:** recorded in the file's `provenance`, including any defaults,
+  overrides and warnings.
+- **Missing input:** whatever is still missing is listed, all at once. Nothing
+  is guessed.
+
+Only bluesky-written scans are supported so far (GDA: open decision 7).
+
 This package lives in the vaxadium repository as a uv workspace member for
 now. It has no dependency on vaxadium, so it can move to its own repository
 later.

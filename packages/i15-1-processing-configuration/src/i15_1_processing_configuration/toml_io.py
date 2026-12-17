@@ -107,6 +107,11 @@ def _comment(text: str) -> List[str]:
 def _fmt(value) -> str:
     if isinstance(value, tuple):
         value = list(value)
+    if isinstance(value, dict):
+        # inline, so a mapping field can sit among the other keys
+        table = tomlkit.inline_table()
+        table.update(value)
+        return table.as_string()
     return tomlkit.item(value).as_string()
 
 
