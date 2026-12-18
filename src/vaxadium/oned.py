@@ -35,6 +35,7 @@ from i15_1_processing_configuration.reduced_pattern import read as read_contract
 from vaxadium import __version__
 from vaxadium.build import (
     _differs,
+    counting_settings,
     energy_kev,
     labelled_components,
     make_attenuator,
@@ -177,13 +178,14 @@ def simulation_curve(
     beam,
     pattern: ReducedPattern,
     n_voxels: int,
+    counting: Optional[dict] = None,
 ) -> SimulationCurve:
     """The sample's simulated scattering, container subtracted and corrected
     for the sample's attenuation per bin (:mod:`vaxadium.simulation`),
     averaged over the data's wedge and smoothed in 2θ."""
     cols = sample_sim.in_wedge(pattern.phi_max)
     maps = simulation_maps(sample_sim, sim_attenuators, beam, n_voxels, cols)
-    f, response = data_treatment(pattern)
+    f, response = data_treatment(pattern, counting)
     s = [x[:, cols] for x in treated(sample_sim, f, response)]
     c = None
     if container_sim is not None:
@@ -207,10 +209,16 @@ def simulation_curve(
     )
 
 
-def data_treatment(pattern: ReducedPattern):
-    """The polarisation f and the R(E)/ε(E₀) weighting the data were given"""
+def data_treatment(pattern: ReducedPattern, counting: Optional[dict] = None):
+    """The polarisation f and the R(E)/ε(E₀) weighting the data were given
+    (``counting``: the counting response's pixel settings, R(E) v2)"""
     eff = pattern.applied.detector_efficiency
     response = None
+    if counting is not None and (eff is None or eff.threshold is None):
+        logger.warning(
+            "the data record no detector threshold, so the counting response"
+            " cannot be used: photons are counted whenever stopped (v1)"
+        )
     if eff is not None:
         response = efficiency_ratio(
             eff.material,
@@ -220,6 +228,7 @@ def data_treatment(pattern: ReducedPattern):
             1.0,
             eff.cross_section,
             eff.threshold,
+            counting if eff.threshold is not None else None,
         )
     return pattern.applied.polarization_factor, response
 
@@ -500,6 +509,7 @@ class OneDRunner:
             self.beam,
             first,
             self.n_voxels,
+            counting_settings(self.cfg.detector_for(self.cfg.sample)),
         )
         # data attenuation: the same maps, averaged over the wedge, at the data's 2θ
         cols = self.sample_sim.in_wedge(first.phi_max)

@@ -165,6 +165,43 @@ def sensor_threshold_kev(detector_cfg) -> Optional[float]:
     )
 
 
+def counting_settings(detector_cfg) -> Optional[Dict[str, float]]:
+    """The pixel settings of the counting response (R(E) v2,
+    :class:`vaxadium.counting.CountingModel`), or None for v1 (absorption
+    only): v1 when chosen, or when the detector threshold is unknown"""
+    if detector_cfg.response != "counting":
+        return None
+    if detector_cfg.sensor_threshold is None:
+        logger.warning(
+            "the detector threshold is unknown, so the counting response cannot"
+            " be used: photons are counted whenever stopped (v1)"
+        )
+        return None
+    settings = {
+        "pixel_size_um": Q_(detector_cfg.pixel_size, detector_cfg.pixel_size_units)
+        .to("um")
+        .magnitude,
+        "charge_cloud_um": Q_(
+            detector_cfg.charge_cloud, detector_cfg.charge_cloud_units
+        )
+        .to("um")
+        .magnitude,
+        "threshold_noise_kev": Q_(
+            detector_cfg.threshold_noise, detector_cfg.threshold_noise_units
+        )
+        .to("keV")
+        .magnitude,
+    }
+    logger.info(
+        "detector counting response: %.0f µm pixels, %.1f µm charge cloud (an"
+        " assumption until calibrated), %.1f keV threshold noise",
+        settings["pixel_size_um"],
+        settings["charge_cloud_um"],
+        settings["threshold_noise_kev"],
+    )
+    return settings
+
+
 def sensor_params(detector_cfg) -> Dict[str, object]:
     return {
         KEYS.DETECTOR_MATERIAL: str(detector_cfg.sensor_material),
@@ -312,6 +349,7 @@ def build_experiment(cfg) -> Experiment:
         mask,
         sim_attenuators=sim_attenuators,
         sensor_threshold=sensor_threshold_kev(cfg.detector_for(cfg.sample)),
+        counting=counting_settings(cfg.detector_for(cfg.sample)),
     )
 
 
