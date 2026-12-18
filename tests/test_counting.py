@@ -171,3 +171,13 @@ def test_2d_model_counts_a_line_above_the_threshold_less(tmp_path):
     v1, v2 = line_part(None), line_part(FAST)
     assert np.all(v1 > 0)
     assert np.all(v2 < 0.6 * v1)
+
+
+@pytest.mark.parametrize("energy, dectris", [(40.0, 70), (60.0, 73), (100.0, 43)])
+def test_default_charge_cloud_reproduces_dectris_quantum_efficiency(energy, dectris):
+    """The EIGER2 CdTe's quantum efficiency with the threshold at half the
+    energy (Donath et al., J. Synchrotron Rad. 30, 723 (2023), Fig. 3, read to
+    about ±2%) from the default 8 µm charge cloud"""
+    model = CountingModel("CdTe", 5.85, 0.75, energy / 2, photons=20000)
+    nodes, values = model.table(1.0, top_kev=energy + 1)
+    assert 100 * np.interp(energy, nodes, values) == pytest.approx(dectris, abs=3)

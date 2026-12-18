@@ -43,7 +43,7 @@ def test_detector_configurator_default_values():
     assert c.sensor_thickness_units == "mm"
     assert c.response == "counting"
     assert (c.pixel_size, c.pixel_size_units) == (75.0, "um")
-    assert (c.charge_cloud, c.charge_cloud_units) == (10.0, "um")
+    assert (c.charge_cloud, c.charge_cloud_units) == (8.0, "um")
     assert (c.threshold_noise, c.threshold_noise_units) == (1.0, "keV")
 
 

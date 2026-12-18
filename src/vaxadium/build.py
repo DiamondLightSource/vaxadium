@@ -193,8 +193,8 @@ def counting_settings(detector_cfg) -> Optional[Dict[str, float]]:
         .magnitude,
     }
     logger.info(
-        "detector counting response: %.0f µm pixels, %.1f µm charge cloud (an"
-        " assumption until calibrated), %.1f keV threshold noise",
+        "detector counting response: %.0f µm pixels, %.1f µm charge cloud (not"
+        " yet measured at I15-1), %.1f keV threshold noise",
         settings["pixel_size_um"],
         settings["charge_cloud_um"],
         settings["threshold_noise_kev"],
