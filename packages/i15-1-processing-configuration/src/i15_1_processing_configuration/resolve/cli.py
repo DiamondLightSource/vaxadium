@@ -49,8 +49,9 @@ def main(argv=None):
         "--scans",
         action="store_true",
         help="instead, list the scans to reduce first (sample, empty capillary,"
-        " air) as JSON: role, scan, filenumber, reduced_pattern and whether it"
-        " exists (reduced)",
+        " air) as JSON: scans (role, scan, filenumber, reduced_pattern and"
+        " whether it exists: reduced) and problems (what will stop the"
+        " experiment being resolved, e.g. no air scan recorded)",
     )
     parser.add_argument("--force", action="store_true", help="overwrite the output")
     parser.add_argument("--capillary", help="the capillary code, instead of the scan's")
@@ -94,7 +95,8 @@ def main(argv=None):
 
 def _list_scans(args) -> int:
     try:
-        text = json.dumps([s.to_dict() for s in scans(args.scan)], indent=2)
+        found = scans(args.scan)
+        text = json.dumps(found.to_dict(), indent=2)
         if args.output is None:
             print(text)
         else:
@@ -103,6 +105,8 @@ def _list_scans(args) -> int:
     except (ValueError, OSError) as e:
         print(f"i15-1-resolve-experiment: {e}", file=sys.stderr)
         return 1
+    for problem in found.problems:
+        print(f"warning: {problem}", file=sys.stderr)
     return 0
 
 

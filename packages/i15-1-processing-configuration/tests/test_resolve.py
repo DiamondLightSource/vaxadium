@@ -53,7 +53,7 @@ def _pattern(label, measured=None):
 
 def _reduce(visit, scan, patterns):
     """What i15-1-eiger-self-correction links for a scan"""
-    path = visit / "processed" / scan / "reduced_pattern.h5"
+    path = visit / "processed" / scan / "self-correction" / "reduced_pattern.h5"
     path.parent.mkdir(parents=True, exist_ok=True)
     write(path, patterns)
     return path
@@ -84,14 +84,17 @@ def test_a_single_point_scan(visit):
     assert (capillary.formula, capillary.density) == ("SiO2", pytest.approx(2.2))
     assert capillary.dimensions == pytest.approx([1.3, 1.5, 40.0])
     assert capillary.volume_fraction == 1.0
+
     # the data
-    processed = visit / "processed"
-    assert e.sample.dataset.path == processed / SAMPLE / "reduced_pattern.h5"
+    def pattern(scan):  # the run's file (no links here, so the same path)
+        return (visit / "processed" / scan / "self-correction").resolve() / (
+            "reduced_pattern.h5"
+        )
+
+    assert e.sample.dataset.path == pattern(SAMPLE)
     assert e.sample.dataset.source_type == "reduced_pattern"
-    assert capillary.dataset.path == (
-        processed / EMPTY_CAPILLARY / "reduced_pattern.h5"
-    )
-    assert e.background.path == processed / AIR / "reduced_pattern.h5"
+    assert capillary.dataset.path == pattern(EMPTY_CAPILLARY)
+    assert e.background.path == pattern(AIR)
     # beam and detector as the data were corrected
     assert e.beam.energy == pytest.approx(76.69)
     assert e.beam.polarization == pytest.approx(0.95)
@@ -146,7 +149,7 @@ def test_everything_missing_is_listed_at_once(visit):
         "capillary is not recorded",
         "'Empty Capillary'",
         "'Air'",
-        f"{BARE}/reduced_pattern.h5 does not exist",
+        f"{BARE}/self-correction/reduced_pattern.h5 does not exist",
     ):
         assert missing in text
 
@@ -238,47 +241,78 @@ def test_cli_writes_experiment_toml(visit, capsys):
 def test_scans_to_reduce_need_no_reduced_patterns(tmp_path):
     shutil.copy(DATA / f"{SAMPLE}.nxs", tmp_path)
     found = scans(tmp_path / f"{SAMPLE}.nxs")
-    assert [(s.role, s.scan.stem, s.filenumber) for s in found] == [
+    assert found.problems == []
+    assert [(s.role, s.scan.stem, s.filenumber) for s in found.scans] == [
         ("sample", SAMPLE, 100243),
         ("container", EMPTY_CAPILLARY, 100221),
         ("background", AIR, 100219),
     ]
-    for s in found:
-        assert s.reduced_pattern == (
-            tmp_path / "processed" / s.scan.stem / "reduced_pattern.h5"
+    for s in found.scans:
+        assert (
+            s.reduced_pattern
+            == (tmp_path / "processed" / s.scan.stem / "self-correction")
+            / "reduced_pattern.h5"
         )
         assert not s.reduced
     _reduce(tmp_path, AIR, [_pattern("entry")])
-    assert [s.reduced for s in scans(tmp_path / f"{SAMPLE}.nxs")] == [
+    assert [s.reduced for s in scans(tmp_path / f"{SAMPLE}.nxs").scans] == [
         False,
         False,
         True,
     ]
 
 
-def test_scans_without_auxiliary_scans_are_refused(visit):
-    with pytest.raises(ResolverError) as e:
-        scans(visit / f"{BARE}.nxs")
-    assert "'Empty Capillary'" in str(e.value) and "'Air'" in str(e.value)
+def test_scans_lists_what_it_can_and_the_problems(visit, tmp_path):
+    # no auxiliary scans recorded: the sample can still be reduced
+    found = scans(visit / f"{BARE}.nxs")
+    assert [s.role for s in found.scans] == ["sample"]
+    assert any("'Empty Capillary'" in p for p in found.problems)
+    assert any("'Air'" in p for p in found.problems)
+    # not written by bluesky: likewise
+    with h5py.File(tmp_path / "i15-1-7.nxs", "w") as f:
+        f["entry/title"] = "a GDA scan"
+    found = scans(tmp_path / "i15-1-7.nxs")
+    assert [(s.role, s.filenumber) for s in found.scans] == [("sample", 7)]
+    assert "not written by bluesky" in found.problems[0]
+
+
+def test_the_experiment_records_the_run_not_the_latest_link(visit):
+    """i15-1-eiger-self-correction links processed/<scan>/self-correction/
+    reduced_pattern.h5 to its run directory: the experiment names the run"""
+    _reduce(visit, EMPTY_CAPILLARY, [_pattern("entry")])
+    link = visit / "processed" / SAMPLE / "self-correction" / "reduced_pattern.h5"
+    run = visit / "processed" / "workflows" / SAMPLE / "run-1" / "self-correction"
+    run.mkdir(parents=True)
+    link.rename(run / "reduced_pattern.h5")
+    link.symlink_to(run / "reduced_pattern.h5")
+    e = resolve(visit / f"{SAMPLE}.nxs").experiment
+    assert e.sample.dataset.path == (run / "reduced_pattern.h5").resolve()
 
 
 def test_cli_lists_scans_as_json(visit, capsys):
     assert main([str(visit / f"{SAMPLE}.nxs"), "--scans"]) == 0
     listed = json.loads(capsys.readouterr().out)
-    assert [s["role"] for s in listed] == ["sample", "container", "background"]
-    assert listed[0] == {
+    assert listed["problems"] == []
+    assert [s["role"] for s in listed["scans"]] == ["sample", "container", "background"]
+    assert listed["scans"][0] == {
         "role": "sample",
         "scan": str(visit / f"{SAMPLE}.nxs"),
         "filenumber": 100243,
-        "reduced_pattern": str(visit / "processed" / SAMPLE / "reduced_pattern.h5"),
+        "reduced_pattern": str(
+            visit / "processed" / SAMPLE / "self-correction" / "reduced_pattern.h5"
+        ),
         "reduced": True,
     }
-    assert [s["reduced"] for s in listed] == [True, False, True]
+    assert [s["reduced"] for s in listed["scans"]] == [True, False, True]
     out = visit / "scans.json"
     args = [str(visit / f"{SAMPLE}.nxs"), "--scans", "-o", str(out)]
     assert main(args) == 0
     assert json.loads(out.read_text()) == listed
     assert main(args) == 1  # will not overwrite
     assert main(args + ["--force"]) == 0
-    assert main([str(visit / f"{BARE}.nxs"), "--scans"]) == 1
-    assert "'Air'" in capsys.readouterr().err
+    # problems are listed and warned about, not a failure
+    assert main([str(visit / f"{BARE}.nxs"), "--scans"]) == 0
+    captured = capsys.readouterr()
+    assert [s["role"] for s in json.loads(captured.out)["scans"]] == ["sample"]
+    assert "warning: no 'Air'" in captured.err
+    assert main([str(visit / "missing.nxs"), "--scans"]) == 1
