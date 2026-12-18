@@ -220,6 +220,7 @@ def write_macros(cfg, directory, overwrite: bool = False) -> Dict[str, Path]:
     """Write ``<label>.mac`` for every component into ``directory``. Nothing is
     written unless every macro can be."""
     directory = Path(directory)
+    check_wedges(cfg)
     texts = {label: shell_macro(cfg, label) for label in macro_labels(cfg)}
     paths = {label: directory / f"{label}.mac" for label in texts}
     existing = [str(p) for p in paths.values() if p.exists()]
@@ -229,6 +230,42 @@ def write_macros(cfg, directory, overwrite: bool = False) -> Dict[str, Path]:
     for label, path in paths.items():
         path.write_text(texts[label])
     return paths
+
+
+def check_wedges(cfg) -> None:
+    """The data's azimuthal wedges must fall on the simulation's φ bin edges
+    (and within its φ range), or processing fails after the simulations have
+    run: checked here, before simulating, for every reduced pattern dataset
+    that can be read"""
+    from i15_1_processing_configuration.reduced_pattern import read
+
+    sim = cfg.simulation
+    datasets = [("sample", cfg.sample.dataset)]
+    datasets += [(f"containers.{i}", c.dataset) for i, c in enumerate(cfg.containers)]
+    datasets.append(("background", cfg.background))
+    wedges = set()
+    for _, d in datasets:
+        if d is None or d.source_type != "reduced_pattern" or not Path(d.path).exists():
+            continue
+        wedges |= {p.phi_max for p in read(d.path)}
+    problems = []
+    for phi_max in sorted(wedges):
+        if phi_max > sim.phi_max + 1e-9:
+            problems.append(
+                f"the data's wedge (phi_max {phi_max:g}°) is beyond the simulated"
+                f" φ range (simulation.phi_max {sim.phi_max:g}°)"
+            )
+        elif (
+            sim.fold
+            and abs(phi_max / sim.phi_step - round(phi_max / sim.phi_step)) > 1e-6
+        ):
+            problems.append(
+                f"the data's wedge (phi_max {phi_max:g}°) is not a φ bin edge of"
+                f" the simulation (simulation.phi_step {sim.phi_step:g}°): choose"
+                f" a phi_step that divides {phi_max:g}"
+            )
+    if problems:
+        raise MacroError("; ".join(problems))
 
 
 def mass_fractions(formula: str) -> Dict[str, float]:

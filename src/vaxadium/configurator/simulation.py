@@ -61,10 +61,12 @@ class SimulationConfigurator(BaseConfigurator):
     )
     phi_step: PositiveFloat = Field(
         description=(
-            "The φ bin width, in degrees (the azimuth bin width if not folded)"
+            "The φ bin width, in degrees (the azimuth bin width if not folded)."
+            " The data's phi_max must be a multiple of it: the default suits"
+            " eiger-correction's ±22.5° wedge"
         ),
-        default=5.0,
-        examples=[5.0, 15.0],
+        default=2.5,
+        examples=[2.5, 7.5],
     )
     fold: bool = Field(
         description=(

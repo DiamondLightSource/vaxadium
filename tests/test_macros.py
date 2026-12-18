@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 from pyFAI.integrator.azimuthal import AzimuthalIntegrator
 
@@ -280,9 +281,11 @@ DATA = Path(__file__).parent / "data" / "macros"
 
 @pytest.mark.parametrize("label", ["sample", "container1"])
 def test_g4diffsim_builds_what_the_configuration_describes(label):
-    """Real g4diffsim runs of the generated macros (tests/data/macros)"""
+    """Real g4diffsim runs of the generated macros (tests/data/macros), made
+    with 5° φ bins"""
     cfg = _config()
     cfg.containers = cfg.containers[:1]
+    cfg.simulation.phi_step = 5.0
     sim = ShellSimulation.read(DATA / f"{label}.nxs")
 
     def commands(text):
@@ -310,3 +313,39 @@ def test_g4diffsim_builds_what_the_configuration_describes(label):
         assert dict(zip(c.atoms, c.mass_fractions))[element] == pytest.approx(
             fraction, abs=1e-4
         )
+
+
+def _with_data_wedge(tmp_path, phi_max, **simulation):
+    """A configuration whose sample data are a reduced pattern with the given
+    wedge"""
+    from i15_1_processing_configuration import DatasetConfigurator
+    from i15_1_processing_configuration.reduced_pattern import ReducedPattern, write
+
+    path = tmp_path / "sample.h5"
+    tth = np.linspace(1.0, 50.0, 10)
+    write(
+        path,
+        [ReducedPattern(tth, np.ones(10), np.ones(10), 0.16167, phi_max=phi_max)],
+    )
+    cfg = _config()
+    cfg.sample.dataset = DatasetConfigurator(source_type="reduced_pattern", path=path)
+    for key, value in simulation.items():
+        setattr(cfg.simulation, key, value)
+    return cfg
+
+
+def test_the_default_phi_bins_suit_eiger_corrections_wedge(tmp_path):
+    write_macros(_with_data_wedge(tmp_path, 22.5), tmp_path / "macros")
+
+
+def test_a_wedge_between_phi_bin_edges_is_refused_before_simulating(tmp_path):
+    cfg = _with_data_wedge(tmp_path, 22.5, phi_step=5.0)
+    with pytest.raises(MacroError, match=r"phi_max 22.5°\) is not a φ bin edge"):
+        write_macros(cfg, tmp_path / "macros")
+    assert not (tmp_path / "macros").exists()
+
+
+def test_a_wedge_beyond_the_simulated_phi_range_is_refused(tmp_path):
+    cfg = _with_data_wedge(tmp_path, 60.0)
+    with pytest.raises(MacroError, match="beyond the simulated φ range"):
+        write_macros(cfg, tmp_path / "macros")
