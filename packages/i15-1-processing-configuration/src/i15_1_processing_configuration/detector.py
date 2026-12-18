@@ -90,11 +90,14 @@ class DetectorConfigurator(BaseConfigurator):
     charge_cloud: NonNegativeFloat = Field(
         description=(
             "The Gaussian width (σ) of the charge cloud a photon makes in the"
-            " sensor, electron ranges included, for the counting response. Not"
-            " yet calibrated for the I15-1 EIGER: 10 µm is an assumption"
+            " sensor, electron ranges included, for the counting response. The"
+            " default, 8 µm, reproduces DECTRIS's quantum efficiency of the"
+            " EIGER2 CdTe (750 µm, threshold at half the energy; Donath et al.,"
+            " J. Synchrotron Rad. 30, 723 (2023), Fig. 3) to about 1% from 40 to"
+            " 100 keV. Not yet measured at I15-1"
         ),
-        default=10.0,
-        examples=[10.0],
+        default=8.0,
+        examples=[8.0],
     )
     charge_cloud_units: LengthUnit = Field(
         description="The units of the charge cloud width",

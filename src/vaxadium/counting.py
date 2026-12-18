@@ -53,7 +53,7 @@ class CountingModel:
     thickness_mm: float
     threshold_kev: float
     pixel_size_um: float = 75.0
-    charge_cloud_um: float = 10.0  # Gaussian σ
+    charge_cloud_um: float = 8.0  # Gaussian σ (see the detector schema)
     threshold_noise_kev: float = 1.0  # rms
     photons: int = 50_000
     seed: int = 1
