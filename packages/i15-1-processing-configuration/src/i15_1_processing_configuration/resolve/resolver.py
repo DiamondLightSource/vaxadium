@@ -49,6 +49,29 @@ def default_pattern_path(scan: Path) -> Path:
     return scan.parent / "processed" / scan.stem / "reduced_pattern.h5"
 
 
+@dataclass
+class ScanToReduce:
+    """A scan whose reduced pattern the experiment needs"""
+
+    role: str  # "sample", "container" or "background"
+    scan: Path
+    filenumber: int
+    reduced_pattern: Path
+
+    @property
+    def reduced(self) -> bool:
+        return self.reduced_pattern.exists()
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "role": self.role,
+            "scan": str(self.scan),
+            "filenumber": self.filenumber,
+            "reduced_pattern": str(self.reduced_pattern),
+            "reduced": self.reduced,
+        }
+
+
 class ResolverError(ValueError):
     """The experiment cannot be resolved; ``problems`` lists every reason."""
 
@@ -199,7 +222,46 @@ def resolve(
     return Resolution(ExperimentConfiguration.model_validate(experiment), warnings)
 
 
+def scans(
+    scan, *, pattern_path: Callable[[Path], Path] = default_pattern_path
+) -> List[ScanToReduce]:
+    """The scans whose reduced patterns :func:`resolve` will read: the sample,
+    its empty capillary and its air scan, in that order, with where each
+    reduced pattern belongs and whether it is there yet.
+
+    Only the scan's metadata is read, so this can run before any reduction
+    (reduce these, then resolve). A missing auxiliary scan, or a scan whose
+    name has no number, is a :class:`ResolverError`.
+    """
+    scan = Path(scan)
+    meta = bluesky.read_scan(scan)
+    problems: List[str] = []
+    found = [("sample", scan)]
+    for role, kind in (("container", EMPTY_CAPILLARY), ("background", AIR)):
+        aux = meta.auxiliary.get(kind)
+        if aux is None:
+            problems.append(f"no {kind!r} scan is recorded with the sample")
+        else:
+            found.append((role, aux.path))
+    result = []
+    for role, path in found:
+        number = _filenumber(path)
+        if number is None:
+            problems.append(f"the {role} scan {path} has no scan number in its name")
+            continue
+        result.append(ScanToReduce(role, path, number, pattern_path(path)))
+    if problems:
+        raise ResolverError(scan, problems)
+    return result
+
+
 # ---------------------------------------------------------------- pieces
+
+
+def _filenumber(path: Path) -> Optional[int]:
+    """The scan number in a scan's name, e.g. 100243 for i15-1-100243.nxs"""
+    match = re.search(r"(\d+)$", path.stem)
+    return int(match.group(1)) if match else None
 
 
 def _patterns(path: Optional[Path], label: str, problems: List[str]):

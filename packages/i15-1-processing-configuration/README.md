@@ -61,6 +61,17 @@ i15-1-resolve-experiment SCAN.nxs --capillary bs1.0 --set sample.formula=La2CuO4
 - **Missing input:** whatever is still missing is listed, all at once. Nothing
   is guessed.
 
+Resolving needs those reduced patterns, so a workflow first asks which scans
+to reduce. `--scans` reads only the scan's metadata and prints them as JSON:
+the sample, its Empty Capillary scan and its Air scan, in that order. Each
+entry gives the scan's `role`, path, `filenumber`, where its `reduced_pattern`
+belongs and whether it is there yet (`reduced`):
+
+```
+i15-1-resolve-experiment SCAN.nxs --scans            # to stdout
+i15-1-resolve-experiment SCAN.nxs --scans -o scans.json
+```
+
 Only bluesky-written scans are supported so far (GDA: open decision 7).
 
 This package lives in the vaxadium repository as a uv workspace member for

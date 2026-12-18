@@ -6,8 +6,10 @@ from i15_1_processing_configuration.resolve.resolver import (
     DEFAULT_BEAM_SIZE,
     Resolution,
     ResolverError,
+    ScanToReduce,
     default_pattern_path,
     resolve,
+    scans,
 )
 
 __all__ = [
@@ -15,7 +17,9 @@ __all__ = [
     "Capillary",
     "Resolution",
     "ResolverError",
+    "ScanToReduce",
     "catalogue",
     "default_pattern_path",
     "resolve",
+    "scans",
 ]

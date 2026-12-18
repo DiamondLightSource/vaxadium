@@ -1,5 +1,6 @@
 """The experiment resolver, on the metadata of real I15-1 scans (tests/data/bluesky)."""
 
+import json
 import shutil
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from i15_1_processing_configuration.resolve import (
     ResolverError,
     catalogue,
     resolve,
+    scans,
 )
 from i15_1_processing_configuration.resolve.cli import main, parse_overrides
 
@@ -231,3 +233,52 @@ def test_cli_writes_experiment_toml(visit, capsys):
     assert main(args + ["--force"]) == 0
     assert "LaMgCuO" in capsys.readouterr().err  # the bare-list warning
     assert main([str(visit / f"{BARE}.nxs"), "-o", str(visit / "x.toml")]) == 1
+
+
+def test_scans_to_reduce_need_no_reduced_patterns(tmp_path):
+    shutil.copy(DATA / f"{SAMPLE}.nxs", tmp_path)
+    found = scans(tmp_path / f"{SAMPLE}.nxs")
+    assert [(s.role, s.scan.stem, s.filenumber) for s in found] == [
+        ("sample", SAMPLE, 100243),
+        ("container", EMPTY_CAPILLARY, 100221),
+        ("background", AIR, 100219),
+    ]
+    for s in found:
+        assert s.reduced_pattern == (
+            tmp_path / "processed" / s.scan.stem / "reduced_pattern.h5"
+        )
+        assert not s.reduced
+    _reduce(tmp_path, AIR, [_pattern("entry")])
+    assert [s.reduced for s in scans(tmp_path / f"{SAMPLE}.nxs")] == [
+        False,
+        False,
+        True,
+    ]
+
+
+def test_scans_without_auxiliary_scans_are_refused(visit):
+    with pytest.raises(ResolverError) as e:
+        scans(visit / f"{BARE}.nxs")
+    assert "'Empty Capillary'" in str(e.value) and "'Air'" in str(e.value)
+
+
+def test_cli_lists_scans_as_json(visit, capsys):
+    assert main([str(visit / f"{SAMPLE}.nxs"), "--scans"]) == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert [s["role"] for s in listed] == ["sample", "container", "background"]
+    assert listed[0] == {
+        "role": "sample",
+        "scan": str(visit / f"{SAMPLE}.nxs"),
+        "filenumber": 100243,
+        "reduced_pattern": str(visit / "processed" / SAMPLE / "reduced_pattern.h5"),
+        "reduced": True,
+    }
+    assert [s["reduced"] for s in listed] == [True, False, True]
+    out = visit / "scans.json"
+    args = [str(visit / f"{SAMPLE}.nxs"), "--scans", "-o", str(out)]
+    assert main(args) == 0
+    assert json.loads(out.read_text()) == listed
+    assert main(args) == 1  # will not overwrite
+    assert main(args + ["--force"]) == 0
+    assert main([str(visit / f"{BARE}.nxs"), "--scans"]) == 1
+    assert "'Air'" in capsys.readouterr().err
