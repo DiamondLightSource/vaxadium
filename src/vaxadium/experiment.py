@@ -48,6 +48,7 @@ class Experiment:
         mask=None,
         sim_attenuators=None,
         sensor_threshold=None,
+        counting=None,
     ):
         """the zeroth component is the  innermost. therfore a sample with no container
         will be :
@@ -70,6 +71,8 @@ class Experiment:
         self.sim_attenuators = sim_attenuators
         # the detector's lower energy threshold (keV), or None
         self.sensor_threshold = sensor_threshold
+        # the counting response's pixel settings (R(E) v2), or None (v1)
+        self.counting = counting
         self.tmaps_exps = None
         self.shell_model = None
         self.experimental_result = None
@@ -237,6 +240,7 @@ class Experiment:
             (sensor.material, sensor.density, sensor.thickness),
             cos_nodes(cos_alpha),
             self.sensor_threshold,
+            self.counting,
         )
         self.shell_model.check_coverage(tth[self._unmasked], phi[self._unmasked])
         logger.info("simulation model prepared")

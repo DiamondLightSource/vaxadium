@@ -102,6 +102,7 @@ def efficiency_ratio(
     cos_incidence=1.0,
     cross_section="total",
     threshold_kev=None,
+    counting=None,
 ):
     """R(E)/ε(E₀) as a function of energy (keV), for weighting a simulation's
     energy bins (vaxadium plan §2.4).
@@ -114,9 +115,30 @@ def efficiency_ratio(
     lower energy, is detected more efficiently) remains.
 
     ``threshold_kev``, the detector's lower energy threshold: photons below
-    it are not counted at all, so R(E) = 0 there (a sharp cut; charge sharing
-    near the threshold is not modelled).
+    it are not counted at all, so R(E) = 0 there.
+
+    ``counting`` (v2): the pixel's settings for
+    :class:`vaxadium.counting.CountingModel` (``pixel_size_um``,
+    ``charge_cloud_um``, ``threshold_noise_kev``). R then includes fluorescence
+    escape and charge sharing near the threshold, and the weighting is
+    R(E, α)/R(E₀, α): 1 at E₀, the absolute counting efficiency at E₀ being
+    the data's normalisation. It needs ``threshold_kev``. Without it (v1), R is
+    the same Beer–Lambert model as ε with a sharp cut at the threshold.
     """
+    if counting is not None:
+        if threshold_kev is None:
+            raise ValueError("the counting response needs the detector threshold")
+        from vaxadium.counting import CountingModel
+
+        model = CountingModel(
+            material,
+            float(density),
+            float(thickness_mm),
+            float(threshold_kev),
+            **counting,
+        )
+        return model.ratio(beam_energy_kev, float(np.mean(cos_incidence)))
+
     eps0 = detector_efficiency(
         material, density, thickness_mm, beam_energy_kev, cos_incidence, cross_section
     )

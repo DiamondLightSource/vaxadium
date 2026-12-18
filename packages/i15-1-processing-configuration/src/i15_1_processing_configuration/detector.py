@@ -1,7 +1,7 @@
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import Field, PositiveFloat
+from pydantic import Field, NonNegativeFloat, PositiveFloat
 
 from i15_1_processing_configuration.base import (
     BaseConfigurator,
@@ -67,4 +67,48 @@ class DetectorConfigurator(BaseConfigurator):
     )
     sensor_threshold_units: EnergyUnit = Field(
         description="The units of the threshold", default="keV", examples=["keV"]
+    )
+    response: Literal["counting", "absorption"] = Field(
+        description=(
+            "How the detector's counting of a photon depends on its energy."
+            " counting: a photon-counting pixel model (fluorescence escape and"
+            " charge sharing near the threshold; needs sensor_threshold)."
+            " absorption: every photon stopped in the sensor above the threshold"
+            " is counted (vaxadium's v1)"
+        ),
+        default="counting",
+        examples=["counting", "absorption"],
+    )
+    pixel_size: PositiveFloat = Field(
+        description="The pixel pitch, for the counting response",
+        default=75.0,
+        examples=[75.0, 55.0],
+    )
+    pixel_size_units: LengthUnit = Field(
+        description="The units of the pixel pitch", default="um", examples=["um"]
+    )
+    charge_cloud: NonNegativeFloat = Field(
+        description=(
+            "The Gaussian width (σ) of the charge cloud a photon makes in the"
+            " sensor, electron ranges included, for the counting response. Not"
+            " yet calibrated for the I15-1 EIGER: 10 µm is an assumption"
+        ),
+        default=10.0,
+        examples=[10.0],
+    )
+    charge_cloud_units: LengthUnit = Field(
+        description="The units of the charge cloud width",
+        default="um",
+        examples=["um"],
+    )
+    threshold_noise: NonNegativeFloat = Field(
+        description=(
+            "The rms spread of the threshold (noise and pixel-to-pixel"
+            " dispersion), for the counting response"
+        ),
+        default=1.0,
+        examples=[1.0],
+    )
+    threshold_noise_units: EnergyUnit = Field(
+        description="The units of the threshold noise", default="keV", examples=["keV"]
     )

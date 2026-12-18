@@ -18,6 +18,13 @@ def test_detector_configurator_keys():
         "sensor_thickness_units",
         "sensor_threshold",
         "sensor_threshold_units",
+        "response",
+        "pixel_size",
+        "pixel_size_units",
+        "charge_cloud",
+        "charge_cloud_units",
+        "threshold_noise",
+        "threshold_noise_units",
     }
 
     assert desired_keys == set(c.model_dump().keys())
@@ -34,6 +41,16 @@ def test_detector_configurator_default_values():
     assert c.sensor_density_units == "g / cm³"
     assert c.sensor_thickness is None
     assert c.sensor_thickness_units == "mm"
+    assert c.response == "counting"
+    assert (c.pixel_size, c.pixel_size_units) == (75.0, "um")
+    assert (c.charge_cloud, c.charge_cloud_units) == (10.0, "um")
+    assert (c.threshold_noise, c.threshold_noise_units) == (1.0, "keV")
+
+
+def test_detector_response_is_counting_or_absorption():
+    assert DetectorConfigurator(response="absorption").response == "absorption"
+    with pytest.raises(ValidationError):
+        DetectorConfigurator(response="other")
 
 
 def test_detector_has_no_shape_option():
