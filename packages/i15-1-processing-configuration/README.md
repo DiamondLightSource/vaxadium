@@ -45,8 +45,11 @@ i15-1-resolve-experiment SCAN.nxs --capillary bs1.0 --set sample.formula=La2CuO4
   `entry/plan_metadata/sample_info`.
 - **Container:** the capillary catalogue (`resolve/capillaries.toml`: code →
   material, formula, density, inner/outer diameter). The sample fills its bore.
-- **Data:** each scan's `processed/<scan>/reduced_pattern.h5`, for the sample,
-  its Empty Capillary scan (container) and its Air scan (background).
+- **Data:** each scan's `processed/<scan>/self-correction/reduced_pattern.h5`
+  (linked there by `i15-1-eiger-self-correction`), for the sample, its Empty
+  Capillary scan (container) and its Air scan (background). The experiment
+  records the run directory each file is linked to, not the link, so it says
+  exactly which reduction was used.
 - **Beam and detector:**
   - energy, polarisation and sensor model are taken from the sample's
     reduced pattern, i.e. what the data were corrected with;
@@ -60,6 +63,21 @@ i15-1-resolve-experiment SCAN.nxs --capillary bs1.0 --set sample.formula=La2CuO4
   overrides and warnings.
 - **Missing input:** whatever is still missing is listed, all at once. Nothing
   is guessed.
+
+Resolving needs those reduced patterns, so a workflow first asks which scans
+to reduce. `--scans` reads only the scan's metadata and prints them as JSON:
+`scans`, the sample, its Empty Capillary scan and its Air scan, in that order,
+each with its `role`, path, `filenumber`, where its `reduced_pattern` belongs
+and whether it is there yet (`reduced`); and `problems`, what will stop the
+experiment being resolved. Reduction needs no metadata, so whatever can be
+found is listed: with no Air scan recorded, say, the sample and the empty
+capillary are listed and the missing Air scan is a problem (and a warning),
+not a failure.
+
+```
+i15-1-resolve-experiment SCAN.nxs --scans            # to stdout
+i15-1-resolve-experiment SCAN.nxs --scans -o scans.json
+```
 
 Only bluesky-written scans are supported so far (GDA: open decision 7).
 

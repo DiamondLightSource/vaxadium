@@ -43,10 +43,53 @@ MAX_TEMPERATURE_DIFFERENCE = 5.0
 EMPTY_CAPILLARY, AIR = "Empty Capillary", "Air"
 
 
+#: The reduction whose patterns are read: its folder in processed/<scan>/
+REDUCTION = "self-correction"
+
+
 def default_pattern_path(scan: Path) -> Path:
     """Where eiger-correction's reduced pattern for a scan is linked
-    (i15-1-eiger-self-correction: processed/<scan>/reduced_pattern.h5)"""
-    return scan.parent / "processed" / scan.stem / "reduced_pattern.h5"
+    (i15-1-eiger-self-correction:
+    processed/<scan>/self-correction/reduced_pattern.h5)"""
+    return scan.parent / "processed" / scan.stem / REDUCTION / "reduced_pattern.h5"
+
+
+@dataclass
+class ScanToReduce:
+    """A scan whose reduced pattern the experiment needs"""
+
+    role: str  # "sample", "container" or "background"
+    scan: Path
+    filenumber: int
+    reduced_pattern: Path
+
+    @property
+    def reduced(self) -> bool:
+        return self.reduced_pattern.exists()
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "role": self.role,
+            "scan": str(self.scan),
+            "filenumber": self.filenumber,
+            "reduced_pattern": str(self.reduced_pattern),
+            "reduced": self.reduced,
+        }
+
+
+@dataclass
+class ScanList:
+    """The scans found by :func:`scans`, and what stops a PDF being made
+    from them (nothing stops them being reduced)"""
+
+    scans: List[ScanToReduce] = field(default_factory=list)
+    problems: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "scans": [s.to_dict() for s in self.scans],
+            "problems": list(self.problems),
+        }
 
 
 class ResolverError(ValueError):
@@ -159,7 +202,7 @@ def resolve(
             "volume_fraction": meta.packing_fraction,
             "shape": "cylinder",
             "dimensions": [0.0, inner, tube.dimensions[2]] if tube else None,
-            "dataset": {"source_type": "reduced_pattern", "path": sample_file},
+            "dataset": {"source_type": "reduced_pattern", "path": _run(sample_file)},
         },
         "containers": [
             {
@@ -169,10 +212,13 @@ def resolve(
                 "volume_fraction": 1.0,
                 "shape": "cylinder",
                 "dimensions": list(tube.dimensions) if tube else None,
-                "dataset": {"source_type": "reduced_pattern", "path": container_file},
+                "dataset": {
+                    "source_type": "reduced_pattern",
+                    "path": _run(container_file),
+                },
             }
         ],
-        "background": {"source_type": "reduced_pattern", "path": background_file},
+        "background": {"source_type": "reduced_pattern", "path": _run(background_file)},
     }
     if overrides:
         provenance["overrides"] = ", ".join(sorted(_flatten(overrides)))
@@ -199,7 +245,59 @@ def resolve(
     return Resolution(ExperimentConfiguration.model_validate(experiment), warnings)
 
 
+def scans(
+    scan, *, pattern_path: Callable[[Path], Path] = default_pattern_path
+) -> ScanList:
+    """The scans whose reduced patterns :func:`resolve` will read: the sample,
+    its empty capillary and its air scan, in that order, with where each
+    reduced pattern belongs and whether it is there yet.
+
+    Only the scan's metadata is read, so this can run before any reduction
+    (reduce these, then resolve). Reduction needs no metadata, so what can be
+    found is always listed: a missing auxiliary scan, metadata that cannot be
+    read or a scan name without a number goes in ``problems`` (what will stop
+    the experiment being resolved), not raised.
+    """
+    scan = Path(scan)
+    result = ScanList()
+    found = [("sample", scan)]
+    try:
+        meta = bluesky.read_scan(scan)
+    except ValueError as e:
+        result.problems.append(f"the auxiliary scans cannot be found: {e}")
+    else:
+        for role, kind in (("container", EMPTY_CAPILLARY), ("background", AIR)):
+            aux = meta.auxiliary.get(kind)
+            if aux is None:
+                result.problems.append(f"no {kind!r} scan is recorded with the sample")
+            else:
+                found.append((role, aux.path))
+    for role, path in found:
+        number = _filenumber(path)
+        if number is None:
+            result.problems.append(
+                f"the {role} scan {path} has no scan number in its name"
+            )
+            continue
+        result.scans.append(ScanToReduce(role, path, number, pattern_path(path)))
+    return result
+
+
 # ---------------------------------------------------------------- pieces
+
+
+def _run(path: Optional[Path]) -> Optional[Path]:
+    """A reduced pattern as the run that wrote it, not the link to the latest
+    run, so the experiment records exactly which reduction it used"""
+    if path is None or not Path(path).exists():
+        return path
+    return Path(path).resolve()
+
+
+def _filenumber(path: Path) -> Optional[int]:
+    """The scan number in a scan's name, e.g. 100243 for i15-1-100243.nxs"""
+    match = re.search(r"(\d+)$", path.stem)
+    return int(match.group(1)) if match else None
 
 
 def _patterns(path: Optional[Path], label: str, problems: List[str]):
